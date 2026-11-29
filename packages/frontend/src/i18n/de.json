@@ -872,6 +872,14 @@
     "connected": "Verbunden",
     "disconnected": "Getrennt",
     "printing": "Druckt",
+    "job": {
+      "paused": "Pausiert",
+      "remainingHours": "noch {{hours}} h {{minutes}} min",
+      "remainingMinutes": "noch {{minutes}} min",
+      "endsAt": "fertig gegen {{time}}",
+      "history": "Letzte Drucke",
+      "empty": "Noch keine erfassten Drucke. Erfasst wird, wenn im AMS-Fach eine passende Spule zugeordnet ist."
+    },
     "ams": {
       "title": "AMS-Zuordnung",
       "auto": "auto",

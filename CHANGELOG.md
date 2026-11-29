@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.47.0] - 2026-11-29
+
+### Hinzugefuegt
+- Drucker: Beim laufenden Druck stehen jetzt auch die Restzeit und das voraussichtliche Ende, ein pausierter Druck ist als „Pausiert“ gekennzeichnet.
+- Drucker: Jeder Drucker zeigt seine letzten fünf erfassten Drucke mit Name, Zeitpunkt, Spulen, Gramm und Kosten. Neue Drucke erscheinen ohne Neuladen.
+
 ## [0.46.0] - 2026-11-28
 
 ### Hinzugefuegt

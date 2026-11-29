@@ -872,6 +872,14 @@
     "connected": "Connected",
     "disconnected": "Disconnected",
     "printing": "Printing",
+    "job": {
+      "paused": "Paused",
+      "remainingHours": "{{hours}} h {{minutes}} min left",
+      "remainingMinutes": "{{minutes}} min left",
+      "endsAt": "done around {{time}}",
+      "history": "Recent prints",
+      "empty": "No prints recorded yet. A print is recorded when a matching spool is assigned to the AMS slot."
+    },
     "ams": {
       "title": "AMS assignment",
       "auto": "auto",

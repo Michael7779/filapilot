@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.47.0] - 2026-11-29
+
+### Added
+- Printers: a running print now also shows the time left and the expected end, and a paused print is marked "Paused".
+- Printers: every printer shows its last five recorded prints with name, time, spools, grams and cost. New prints appear without reloading.
+
 ## [0.46.0] - 2026-11-28
 
 ### Added

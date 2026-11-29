@@ -116,3 +116,14 @@ Threat-Model zu R19-R20: (1) Eingeloggte Benutzer koennten Buchungen wiederholt 
   Test: `tests/security/printHistoryScope.test.ts`.
 - OP-P12 ✅ (2026-11-28): An einem echten P1S erschien ein Druck mit Name, Drucker, Spule und Gramm in der Statistik (Zeit- und Farbangaben der Historie werden also gelesen). Er erschien von selbst, ohne Abgleich von Hand. Die Protokollzeile "Druckhistorie: ausgewertet" nennt die Gruende fuer Ausgelassenes in Anzahlen. Drucke ohne AMS-Angabe und abgebrochene Drucke werden nicht als Auftrag erfasst; ihr Verbrauch steckt bei Cloud-Spulen im Restgewicht.
 - OP-P8 (teilweise ✅, 2026-11-25): An einem echten P1S ueber die Bambu Cloud verbunden, Fuellstaende der vier AMS-Faecher kamen an. Material/Farbe in der Anzeige stimmten am 2026-11-27 mit dem Geraet ueberein. Die Erfassung nach einem echten Druck ist seit 2026-11-28 bestaetigt (OP-P12). Noch offen: Verhalten bei abgelaufenem Token; die China-Adresse des Brokers ist nicht belegt.
+
+## 1.5 Druckauftraege auf der Drucker-Seite (ab 0.47.0)
+
+Threat-Model: (1) Eingeloggte Benutzer ohne Zugriff koennten Druckauftraege fremder Drucker lesen oder Meldungen darueber empfangen. (2) Serverseitig erzwungen: Gelesen wird nur ueber die gepruefte Route `GET /api/print-jobs` (mindestens VIEWER, fremder Drucker 404); die Meldung "printjobs:changed" traegt nur die Lager-ID und geht nur an dieses Lager. (3) Negativ-Tests: `tests/security/printJobs.test.ts`, `tests/security/printJobsChangedEvent.test.ts`.
+
+- **R21**: Jede Drucker-Karte zeigt den laufenden Druck aus dem Live-Status: Name, Fortschritt, Restzeit und voraussichtliches Ende; ein pausierter Druck ist als "Pausiert" gekennzeichnet (ohne Ende). Unbekannte Angaben entfallen; getrennt oder ohne Druck erscheint nichts.
+  Test: `packages/frontend/tests/unit/printerPrintJobs.test.tsx`.
+- **R22**: Jede Drucker-Karte zeigt die letzten 5 erfassten Drucke dieses Druckers (Name, Beginn, Spulen, Gramm, Kosten, Fehlschlag). Eintraege eines mehrfarbigen Drucks erscheinen als ein Druck; fehlt bei einer Spule der Preis, werden keine Kosten genannt. Erfasst wird nach R7 bzw. R19 - was dort nicht gebucht wird, fehlt auch hier.
+  Test: `packages/frontend/tests/unit/printerPrintJobs.test.tsx`, `tests/security/printJobs.test.ts`.
+- **R23**: Neu erfasste Druckauftraege melden sich per "printjobs:changed"; offene Drucker-Seiten laden die Liste ohne Neuladen (auch nach einer Wiederverbindung).
+  Test: `tests/security/printJobsChangedEvent.test.ts`.

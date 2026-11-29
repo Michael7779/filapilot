@@ -1,6 +1,7 @@
 import type { PrinterLiveStatus, PrintState } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
 import { logger } from "../logger.js";
+import { broadcastPrintJobsChanged } from "../socket.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { schedulePrintHistoryCheck } from "./printHistory.js";
 
@@ -112,6 +113,7 @@ async function finalizeEnd(printer: TrackedPrinter, status: PrinterLiveStatus, j
     where: { printerId: printer.id, spoolId: { not: null } },
     include: { spool: true }
   });
+  let booked = false;
   for (const assignment of assignments) {
     const spool = assignment.spool;
     if (!spool || spool.inventoryId !== printer.inventoryId) {
@@ -150,6 +152,10 @@ async function finalizeEnd(printer: TrackedPrinter, status: PrinterLiveStatus, j
         data: { baselineRemainPercent: endPercent, baselineRemainingG: remainingAfter }
       });
     });
+    booked ||= consumedG > 0;
+  }
+  if (booked) {
+    broadcastPrintJobsChanged(printer.inventoryId);
   }
 }
 

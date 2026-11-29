@@ -1,6 +1,7 @@
 import { colorDistanceSquared, materialTypeOf } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
 import { logger } from "../logger.js";
+import { broadcastPrintJobsChanged } from "../socket.js";
 import { SYSTEM_ACTOR, recordAudit, type AuditActor } from "./auditService.js";
 import { getBambuCloudClient, logBambuFailure } from "./bambuCloudClient.js";
 import { getStoredToken } from "./bambuConnectionService.js";
@@ -173,6 +174,9 @@ async function runCheck(inventoryId: string, actor: AuditActor): Promise<number>
     await checkHistory(inventoryId, { inventory, actor, tally });
   } catch (err) {
     logger.error("Druckhistorie konnte nicht ausgewertet werden", { inventoryId, err: err instanceof Error ? err.message : String(err) });
+  }
+  if (tally.recorded > 0) {
+    broadcastPrintJobsChanged(inventoryId);
   }
   return tally.recorded;
 }

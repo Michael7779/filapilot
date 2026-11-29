@@ -15,7 +15,8 @@ import { accessibleInventoryIds } from "./services/inventoryAccess.js";
 // Mitglieder werden Verbindungen und Raeume neu abgeglichen. Negativ-Tests: kein Cookie, falsches Token, Passwortwechsel
 // offen -> abgelehnt; Raeume folgen der Mitgliedschaft. "ams:changed" traegt nur die Lager-ID (die Faecher selbst holt die
 // Seite ueber die geprueften Routen) und geht nur in den Raum dieses Lagers; abgelehnte Aenderungen loesen nichts aus
-// (tests/security/amsChangedEvent.test.ts).
+// (tests/security/amsChangedEvent.test.ts). "printjobs:changed" ist genauso aufgebaut: nur die Lager-ID, nur an dieses
+// Lager; die Auftraege selbst holt die Seite ueber die gepruefte Route (tests/security/printJobsChangedEvent.test.ts).
 
 const REVALIDATE_INTERVAL_MS = 60_000;
 const ROOM_PREFIX = "inventory:";
@@ -140,6 +141,13 @@ export function attachSocketServer(httpServer: HttpServer): SocketIoServer {
 export function broadcastAmsChanged(inventoryId: string | null): void {
   if (inventoryId) {
     io?.to(inventoryRoom(inventoryId)).emit("ams:changed", { inventoryId });
+  }
+}
+
+// Neue Druckauftraege in einem Lager - offene Drucker-Seiten laden ihre Liste neu.
+export function broadcastPrintJobsChanged(inventoryId: string | null): void {
+  if (inventoryId) {
+    io?.to(inventoryRoom(inventoryId)).emit("printjobs:changed", { inventoryId });
   }
 }
 

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { PrinterLiveStatus, PrinterPublic } from "@filapilot/shared";
 import { AmsSlotsPanel } from "./AmsSlotsPanel.js";
+import { CurrentPrintJob } from "./CurrentPrintJob.js";
+import { PrinterJobHistory } from "./PrinterJobHistory.js";
 
 interface PrinterCardProps {
   printer: PrinterPublic;
@@ -42,23 +44,7 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
             : t("printers.issueCloudRejected")}
         </p>
       )}
-      {status?.printing && (
-        <div className="mb-2">
-          <div className="mb-1 flex justify-between gap-2 text-xs text-[var(--color-text-secondary)]">
-            <span className="min-w-0 truncate">{status.currentJobName ?? t("printers.printing")}</span>
-            {status.progressPercent !== null && <span className="shrink-0">{Math.round(status.progressPercent)} %</span>}
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg)]">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${status.progressPercent ?? 0}%`,
-                backgroundColor: "var(--accent)"
-              }}
-            />
-          </div>
-        </div>
-      )}
+      <CurrentPrintJob status={status} />
       <div className="text-xs text-[var(--color-text-muted)]">
         {t("printers.syncMode")}:{" "}
         {printer.syncMode === "LIVE" ? t("printers.syncModeLive") : t("printers.syncModePeriodic")}
@@ -66,6 +52,7 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
       {printer.inventoryId && (
         <AmsSlotsPanel printerId={printer.id} inventoryId={printer.inventoryId} canEdit={canEdit} liveStatus={status} />
       )}
+      {printer.inventoryId && <PrinterJobHistory printerId={printer.id} inventoryId={printer.inventoryId} />}
       {onChangeConnection && (
         <button
           type="button"
