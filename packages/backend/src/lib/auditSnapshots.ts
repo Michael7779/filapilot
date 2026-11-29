@@ -64,6 +64,7 @@ export function printerSnapshot(
     name: printer.name,
     connectionMode: printer.connectionMode,
     ipAddress: printer.ipAddress,
+    cameraIpAddress: printer.cameraIpAddress,
     serialNumber: printer.serialNumber,
     syncMode: printer.syncMode,
     syncIntervalSeconds: printer.syncIntervalSeconds,

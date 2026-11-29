@@ -8,6 +8,18 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.48.0] - 2026-11-29
+
+### Geändert
+- Drucker: Die AMS wird jetzt grafisch dargestellt, ähnlich wie in der Bambu-App, mit Rollen in der Filamentfarbe, Füllstand und den Wegen zur Düse. Zum Zuordnen einer Spule das Fach antippen.
+
+### Hinzugefuegt
+- Drucker: Das gerade geladene Fach ist hervorgehoben, und die Luftfeuchte im AMS wird angezeigt, sofern der Drucker beides meldet.
+- Drucker: Das Kamerabild kann auf der Drucker-Seite angezeigt werden. Bei Druckern über die Bambu Cloud gibt der Besitzer dafür unter „Kamera einrichten“ IP-Adresse und Access Code an; der Server muss den Drucker im Heimnetz erreichen. Ob dein Drucker so ein Bild liefert, zeigt sich nach dem Einrichten.
+
+### Hinweis zum Update
+- Die Datenbank bekommt beim Update zwei neue, leere Felder für die Kamera; das geschieht automatisch. Für das Kamerabild verbindet sich der Server mit dem Drucker auf Port 6000.
+
 ## [0.47.1] - 2026-11-29
 
 ### Geändert

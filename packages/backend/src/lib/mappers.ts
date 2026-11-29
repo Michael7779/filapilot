@@ -107,7 +107,10 @@ export function toPublicSpool(spool: PrismaSpool): Spool {
 
 // Nie accessCode mitschicken - das ist das Passwort des Druckers.
 export function toPublicPrinter(printer: PrismaPrinter): PrinterPublic {
+  const local = printer.connectionMode === "LOCAL";
   return {
+    cameraIpAddress: local ? null : printer.cameraIpAddress,
+    hasCamera: local ? Boolean(printer.ipAddress && printer.accessCode) : Boolean(printer.cameraIpAddress && printer.cameraAccessCode),
     id: printer.id,
     name: printer.name,
     connectionMode: printer.connectionMode,

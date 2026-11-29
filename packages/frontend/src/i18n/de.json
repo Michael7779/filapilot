@@ -880,7 +880,22 @@
       "history": "Letzte Drucke",
       "empty": "Noch keine erfassten Drucke. Erfasst wird, wenn im AMS-Fach eine passende Spule zugeordnet ist."
     },
+    "camera": {
+      "ipPlaceholder": "z.B. 192.168.178.50",
+      "setup": "Kamera einrichten",
+      "settings": "Kamera-Einstellungen",
+      "show": "Kamera anzeigen",
+      "hide": "Kamera ausblenden",
+      "title": "Kamera von „{{name}}“",
+      "hint": "FilaPilot holt das Bild im Heimnetz direkt vom Drucker. IP-Adresse und Access Code stehen am Drucker-Display unter Einstellungen → WLAN. Der LAN-Only-Modus muss dafür nach heutigem Stand nicht eingeschaltet werden. Ob dein Drucker so ein Bild liefert, zeigt sich nach dem Speichern.",
+      "alt": "Kamerabild von {{name}}",
+      "loading": "Kamerabild wird geladen …",
+      "failed": "Kein Kamerabild.",
+      "saveFailed": "Die Kamera konnte nicht gespeichert werden.",
+      "remove": "Kamera entfernen"
+    },
     "ams": {
+      "spool": "Spule",
       "title": "AMS-Zuordnung",
       "auto": "auto",
       "autoHint": "Automatisch aus der Bambu Cloud zugeordnet. Eine selbst gewählte Spule bleibt, „Keine Spule“ gibt das Fach wieder frei.",
@@ -889,7 +904,12 @@
       "external": "Extern",
       "none": "Keine Spule",
       "loadFailed": "AMS-Zuordnung konnte nicht geladen werden.",
-      "assignFailed": "Zuordnung konnte nicht gespeichert werden."
+      "assignFailed": "Zuordnung konnte nicht gespeichert werden.",
+      "humidity": "Luftfeuchte {{percent}} %",
+      "loaded": "geladen",
+      "emptySlot": "leer",
+      "reported": "Der Drucker meldet",
+      "remaining": "Füllstand {{percent}} %"
     },
     "showGuide": "Wie verbinde ich einen Bambu-Lab-Drucker? (Anleitung anzeigen)",
     "hideGuide": "Anleitung ausblenden",

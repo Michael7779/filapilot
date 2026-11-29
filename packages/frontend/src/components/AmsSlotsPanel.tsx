@@ -12,8 +12,8 @@ import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { visibleAmsUnits } from "../lib/amsUnits.js";
 import { mergeLiveSlots } from "../lib/mergeLiveSlots.js";
 import { getSocket } from "../lib/socket.js";
-import { ReportedFilament } from "./ReportedFilament.js";
-import { sortAlphabetically } from "../lib/sortAlphabetically.js";
+import { AmsGraphic } from "./AmsGraphic.js";
+import { AmsSlotModal } from "./AmsSlotModal.js";
 
 interface AmsSlotsPanelProps {
   printerId: string;
@@ -39,11 +39,13 @@ function slotTitle(t: TFunction, slotIndex: number, multipleUnits: boolean): str
 
 // Zuordnung "welche Spule liegt in welchem AMS-Slot (bzw. extern)" - Grundlage der automatischen Verbrauchsbuchung.
 export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: AmsSlotsPanelProps): React.JSX.Element | null {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [slots, setSlots] = useState<AmsSlotView[] | null>(null);
   const [spools, setSpools] = useState<SpoolWithRelations[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [busySlot, setBusySlot] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [openSlot, setOpenSlot] = useState<number | null>(null);
+  const [assignError, setAssignError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -83,18 +85,24 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
     };
   }, [load, inventoryId]);
 
+  const closeModal = useCallback(() => {
+    setOpenSlot(null);
+    setAssignError(null);
+  }, []);
+
   async function assign(slotIndex: number, spoolId: string): Promise<void> {
-    setBusySlot(slotIndex);
-    setError(null);
+    setBusy(true);
+    setAssignError(null);
     try {
       setSlots(await apiRequest<AmsSlotView[]>(`/printers/${printerId}/ams-slots/${slotIndex}`, {
         method: "PUT",
         body: JSON.stringify({ spoolId: spoolId || null })
       }));
+      closeModal();
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : t("printers.ams.assignFailed"));
+      setAssignError(err instanceof ApiRequestError ? err.message : t("printers.ams.assignFailed"));
     } finally {
-      setBusySlot(null);
+      setBusy(false);
     }
   }
 
@@ -106,67 +114,40 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
   // AMS-Einheiten erscheinen, sobald der Drucker sie meldet.
   const views = mergeLiveSlots(slots, liveStatus);
   const units = visibleAmsUnits(views.map((slot) => slot.slotIndex));
-  const multipleUnits = units.length > 1;
-  const slotIndexes = [
-    ...units.flatMap((unit) =>
-      Array.from({ length: AMS_SLOTS_PER_UNIT }, (_, tray) => unit * AMS_SLOTS_PER_UNIT + tray)
-    ),
-    EXTERNAL_AMS_SLOT_INDEX
-  ];
-  const shown = slotIndexes.map(
-    (slotIndex) =>
-      views.find((slot) => slot.slotIndex === slotIndex) ?? {
-        slotIndex,
-        reportedMaterial: null,
-        reportedColorHex: null,
-        remainingPercent: null,
-        spoolId: null,
-        spoolLabel: null
-      }
-  );
-  const spoolOptions = sortAlphabetically(
-    spools,
-    (spool) => `${spool.materialName} ${spool.colorName}`,
-    i18n.language
-  );
+  const selected =
+    openSlot === null
+      ? null
+      : (views.find((slot) => slot.slotIndex === openSlot) ?? {
+          slotIndex: openSlot,
+          reportedMaterial: null,
+          reportedColorHex: null,
+          remainingPercent: null,
+          spoolId: null,
+          spoolLabel: null
+        });
 
   return (
     <div className="mt-2 flex flex-col gap-1.5 border-t border-[var(--color-border)] pt-2">
       <div className="text-xs font-semibold text-[var(--color-text-secondary)]">{t("printers.ams.title")}</div>
       {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
-      {shown.map((slot) => (
-        <div key={slot.slotIndex} className="flex items-center gap-2 text-xs">
-          <span className="w-24 shrink-0 text-[var(--color-text-muted)]">
-            <span className="block">{slotTitle(t, slot.slotIndex, multipleUnits)}</span>
-            <ReportedFilament material={slot.reportedMaterial} colorHex={slot.reportedColorHex} />
-          </span>
-          {canEdit ? (
-            <select
-              value={slot.spoolId ?? ""}
-              disabled={busySlot === slot.slotIndex}
-              onChange={(event) => void assign(slot.slotIndex, event.target.value)}
-              className="min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-white px-1.5 py-1 text-[var(--color-text-primary)]"
-            >
-              <option value="">{t("printers.ams.none")}</option>
-              {spoolOptions.map((spool) => (
-                <option key={spool.id} value={spool.id}>
-                  {spool.materialName} {spool.colorName}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="min-w-0 flex-1 truncate">{slot.spoolLabel ?? t("printers.ams.none")}</span>
-          )}
-          {slot.auto && (
-            <span className="shrink-0 text-[var(--color-text-muted)]" title={t("printers.ams.autoHint")}>
-              {t("printers.ams.auto")}
-            </span>
-          )}
-          {slot.remainingPercent !== null && (
-            <span className="shrink-0 text-[var(--color-text-muted)]">{Math.round(slot.remainingPercent)} %</span>
-          )}
-        </div>
-      ))}
+      <AmsGraphic
+        slots={views}
+        units={units}
+        activeSlotIndex={liveStatus?.connected ? (liveStatus.activeSlotIndex ?? null) : null}
+        humidity={liveStatus?.connected ? (liveStatus.amsHumidity ?? []) : []}
+        onSelect={canEdit ? setOpenSlot : undefined}
+      />
+      {selected && (
+        <AmsSlotModal
+          title={slotTitle(t, selected.slotIndex, units.length > 1)}
+          slot={selected}
+          spools={spools}
+          busy={busy}
+          error={assignError}
+          onAssign={(spoolId) => void assign(selected.slotIndex, spoolId)}
+          onClose={closeModal}
+        />
+      )}
     </div>
   );
 }

@@ -483,6 +483,9 @@ model Printer {
   // Ab diesem Zeitpunkt werden Drucke aus der Bambu-Cloud-Historie erfasst (nie rueckwirkend: wer damals im Fach lag,
   // ist unbekannt). Neu gesetzt beim Verschieben in ein anderes Lager und bei geaenderter Verbindungsart/Seriennummer.
   historyFrom         DateTime            @default(now())
+  // Kamerabild eines Cloud-Druckers (Heimnetz); lokale Drucker nutzen ipAddress/accessCode.
+  cameraIpAddress     String?
+  cameraAccessCode    String?
 
   @@index([inventoryId])
   @@map("printers")

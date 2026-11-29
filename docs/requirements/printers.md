@@ -130,3 +130,25 @@ Threat-Model: (1) Eingeloggte Benutzer ohne Zugriff koennten Druckauftraege frem
 - **R24**: Ab 0.47.1: Die Anleitung zum Verbinden erscheint auf der Drucker-Seite nur, solange keiner der angezeigten Drucker verbunden ist (auch ohne Drucker).
   Test: `packages/frontend/tests/unit/showSetupGuide.test.ts`.
 - Am echten P1S bestaetigt (2026-11-29): Prozent des laufenden Drucks aktualisieren sich ohne Neuladen (R21).
+
+## 1.6 AMS als Grafik (ab 0.48.0)
+
+Reine Anzeige; Lesen und Zuordnen bleiben bei den geprueften Routen `/api/printers/:id/ams-slots` (VIEWER bzw. EDITOR).
+
+- **R25**: Die Drucker-Karte zeigt die AMS angelehnt an die Bambu-App: je Fach Kuerzel (A1-D4, Ext), zugeordnete Spule, Fuellstand, Rolle mit gemeldetem Material und Farbe; bei einer AMS-Einheit auch die Filamentwege zur Duese. Mit Schreibrecht oeffnet ein Fach einen Dialog zum Zuordnen (ESC schliesst), ohne Schreibrecht sind die Faecher nicht anklickbar.
+  Test: `packages/frontend/tests/unit/amsGraphic.test.tsx`.
+- **R26**: Meldet der Drucker das geladene Fach (`tray_now`), ist es samt Weg hervorgehoben; meldet er die Luftfeuchte in Prozent (`humidity_raw`), steht sie ueber der AMS. Ohne Meldung entfaellt die Anzeige; die Stufe 1-5 (`humidity`) wird nicht gedeutet.
+  Test: `packages/backend/tests/unit/bambuConnector.test.ts`, `packages/frontend/tests/unit/amsGraphic.test.tsx`.
+- OP-P13: Beide Felder sind nicht dokumentiert und am echten P1S ueber die Cloud noch nicht bestaetigt.
+- OP-P14 (2026-11-29, offen): Am echten P1S ist noch nicht belegt, dass er im Cloud-Betrieb ohne LAN-Only-Modus ein Bild liefert. Quellen sind nur Community-Projekte und widersprechen sich fuer diesen Fall. Pruefen mit `scripts/test-p1s-camera.mjs <IP>` oder in der App; die NAS muss den Drucker im Heimnetz erreichen.
+
+## 1.7 Kamerabild (ab 0.48.0)
+
+Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Zuhause) sehen, den Access Code auslesen oder den Server zu beliebigen Adressen verbinden lassen. (2) Serverseitig erzwungen: Bild ab VIEWER im Lager des Druckers, Einrichten/Entfernen nur OWNER (ohne Zugriff 404), als Adresse nur IPv4 aus dem Heimnetz (10/8, 172.16/12, 192.168/16), Port fest 6000, Access Code nie in Antwort, Protokoll oder Log. (3) Negativ-Tests: `tests/security/printerCamera.test.ts`.
+
+- **R27**: `PUT/DELETE /api/printers/:id/camera` richtet bei Cloud-Druckern IP-Adresse und Access Code ein bzw. entfernt sie (`Printer.cameraIpAddress`, `Printer.cameraAccessCode`); ohne neuen Code bleibt der gespeicherte. Lokale Drucker nutzen `ipAddress`/`accessCode` der Verbindung. Aenderungen stehen im Aenderungsprotokoll, der Code nur als "geaendert".
+  Test: `tests/security/printerCamera.test.ts`.
+- **R28**: `GET /api/printers/:id/camera/frame` liefert das juengste Bild als JPEG (`no-store`); je Drucker eine geteilte Verbindung, die nach 20 s ohne Abruf, nach 15 s ohne Bild oder bei Aenderung/Loeschen des Druckers endet. Fehlschlag: 409 mit dem Grund (nicht erreichbar, abgewiesen, kein Bild, unbekanntes Format), ohne Adresse oder Code; nicht eingerichtet: 404.
+  Test: `tests/unit/bambuCamera.test.ts`, `tests/security/printerCamera.test.ts`.
+- **R29**: Die Drucker-Karte zeigt das Bild (etwa alle 2 s neu, nach Fehler nach 10 s, nicht bei verdeckter Seite), laesst es ausblenden (je Browser gemerkt) und bietet dem Besitzer eines Cloud-Druckers die Einrichtung an.
+  Test: `packages/frontend/tests/unit/printerCamera.test.tsx`, `packages/frontend/tests/unit/cameraPolling.test.ts`.

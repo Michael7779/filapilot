@@ -880,7 +880,22 @@
       "history": "Recent prints",
       "empty": "No prints recorded yet. A print is recorded when a matching spool is assigned to the AMS slot."
     },
+    "camera": {
+      "ipPlaceholder": "e.g. 192.168.178.50",
+      "setup": "Set up camera",
+      "settings": "Camera settings",
+      "show": "Show camera",
+      "hide": "Hide camera",
+      "title": "Camera of “{{name}}”",
+      "hint": "FilaPilot fetches the picture directly from the printer on your home network. IP address and access code are shown on the printer's screen under Settings → WLAN. As far as known today, LAN Only mode does not have to be enabled. Whether your printer delivers a picture this way shows after saving.",
+      "alt": "Camera picture of {{name}}",
+      "loading": "Loading camera picture …",
+      "failed": "No camera picture.",
+      "saveFailed": "Couldn't save the camera.",
+      "remove": "Remove camera"
+    },
     "ams": {
+      "spool": "Spool",
       "title": "AMS assignment",
       "auto": "auto",
       "autoHint": "Assigned automatically from the Bambu Cloud. A spool you pick yourself stays, \"No spool\" releases the slot again.",
@@ -889,7 +904,12 @@
       "external": "External",
       "none": "No spool",
       "loadFailed": "Couldn't load the AMS assignment.",
-      "assignFailed": "Couldn't save the assignment."
+      "assignFailed": "Couldn't save the assignment.",
+      "humidity": "Humidity {{percent}} %",
+      "loaded": "loaded",
+      "emptySlot": "empty",
+      "reported": "The printer reports",
+      "remaining": "Fill level {{percent}} %"
     },
     "showGuide": "How do I connect a Bambu Lab printer? (show guide)",
     "hideGuide": "Hide guide",

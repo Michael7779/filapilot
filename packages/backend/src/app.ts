@@ -25,6 +25,7 @@ import { spoolsBulkRouter } from "./routes/spoolsBulk.js";
 import { spoolmanImportRouter } from "./routes/spoolmanImport.js";
 import { inventoryAuditRouter } from "./routes/inventoryAudit.js";
 import { printersRouter } from "./routes/printers.js";
+import { printerCameraRouter } from "./routes/printerCamera.js";
 import { printJobsRouter } from "./routes/printJobs.js";
 import { customFieldDefinitionsRouter } from "./routes/customFieldDefinitions.js";
 import { wishlistRouter } from "./routes/wishlist.js";
@@ -71,7 +72,7 @@ export function createApp() {
   app.use("/api/spools", ...filament, spoolWeighRouter);
   app.use("/api/spools", ...filament, spoolsBulkRouter);
   app.use("/api/spools", ...filament, spoolsRouter);
-  app.use("/api/printers", ...filament, printersRouter);
+  app.use("/api/printers", ...filament, printerCameraRouter, printersRouter);
   app.use("/api/print-jobs", ...filament, printJobsRouter);
   app.use("/api/custom-field-definitions", ...filament, customFieldDefinitionsRouter);
   app.use("/api/wishlist", ...filament, wishlistRouter);

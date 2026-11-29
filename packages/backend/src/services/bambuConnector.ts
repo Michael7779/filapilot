@@ -105,6 +105,34 @@ function parseAmsSlots(print: Record<string, unknown>): AmsSlotStatus[] {
   return slots;
 }
 
+// "tray_now": 0-15 = Einheit * 4 + Fach, 254 = externe Spule, 255 = nichts geladen. Andere Kennungen (z.B. AMS HT) bleiben aussen vor.
+function toActiveSlot(print: Record<string, unknown>): number | null {
+  const index = toIntegerId((print.ams as { tray_now?: unknown } | undefined)?.tray_now);
+  if (index === null) {
+    return null;
+  }
+  const inAms = index >= 0 && index < AMS_SLOTS_PER_UNIT * MAX_AMS_UNITS;
+  return inAms || index === EXTERNAL_AMS_SLOT_INDEX ? index : null;
+}
+
+// "humidity_raw" ist die Luftfeuchte in Prozent. Das aeltere Feld "humidity" ist nur eine Stufe 1-5 und wird nicht gedeutet.
+function parseHumidity(print: Record<string, unknown>): { unit: number; percent: number }[] {
+  const units = (print.ams as { ams?: unknown } | undefined)?.ams;
+  if (!Array.isArray(units)) {
+    return [];
+  }
+  return units.flatMap((raw: unknown, position) => {
+    if (typeof raw !== "object" || raw === null) {
+      return [];
+    }
+    const { id, humidity_raw: value } = raw as { id?: unknown; humidity_raw?: unknown };
+    const unit = id === undefined ? position : toIntegerId(id);
+    const percent = toIntegerId(value);
+    const known = unit !== null && unit >= 0 && unit < MAX_AMS_UNITS && percent !== null && percent >= 0 && percent <= 100;
+    return known ? [{ unit, percent }] : [];
+  });
+}
+
 // Die Verbindung (lokal bzw. Cloud) liegt in bambuLocalConnector.ts/bambuCloudConnector.ts, das Zusammenfuehren von Teil-Reports in
 // bambuReportStream.ts. Dieses Parsen ist isoliert vom MQTT-Transport gehalten, damit es mit einem Mock-Payload unit-testbar ist
 // (siehe tests/unit/bambuConnector.test.ts) - ohne echten Drucker oder echte Verbindung. Die Feld-Zuordnung
@@ -129,6 +157,8 @@ export function parseBambuReport(printerId: string, raw: unknown): PrinterLiveSt
     progressPercent: typeof print.mc_percent === "number" ? print.mc_percent : null,
     remainingSeconds:
       typeof print.mc_remaining_time === "number" ? print.mc_remaining_time * 60 : null,
-    amsSlots: parseAmsSlots(print)
+    amsSlots: parseAmsSlots(print),
+    activeSlotIndex: toActiveSlot(print),
+    amsHumidity: parseHumidity(print)
   };
 }

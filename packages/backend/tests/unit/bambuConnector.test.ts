@@ -123,4 +123,33 @@ describe("parseBambuReport", () => {
     const status = parseBambuReport("printer-1", { print: { gcode_state: "IDLE" } });
     assert.deepEqual(status?.amsSlots, []);
   });
+
+  it("liest das geladene Fach (tray_now) und die Luftfeuchte je AMS (humidity_raw)", () => {
+    const status = parseBambuReport("p", {
+      print: {
+        ams: {
+          tray_now: "6",
+          ams: [
+            { id: "0", humidity: "4", humidity_raw: "38", tray: [] },
+            { id: "1", humidity_raw: 21, tray: [] }
+          ]
+        }
+      }
+    });
+    assert.equal(status?.activeSlotIndex, 6);
+    assert.deepEqual(status?.amsHumidity, [
+      { unit: 0, percent: 38 },
+      { unit: 1, percent: 21 }
+    ]);
+  });
+
+  it("kennt die externe Spule als geladen und laesst unbekannte oder unsinnige Angaben weg", () => {
+    const loaded = (tray_now: unknown) => parseBambuReport("p", { print: { ams: { tray_now, ams: [] } } })?.activeSlotIndex;
+    assert.equal(loaded("254"), 254);
+    assert.deepEqual(["255", "128", "-1", "x", "", undefined].map(loaded), [null, null, null, null, null, null]);
+    const status = parseBambuReport("p", {
+      print: { ams: { ams: [{ id: "0", humidity: "4", tray: [] }, { id: "1", humidity_raw: "180", tray: [] }] } }
+    });
+    assert.deepEqual(status?.amsHumidity, []);
+  });
 });

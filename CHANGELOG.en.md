@@ -7,6 +7,15 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.48.0] - 2026-11-29
+
+### Changed
+- Printers: the AMS is now shown as a graphic, similar to the Bambu app, with spools in the filament color, fill level and the paths to the nozzle. Tap a slot to assign a spool.
+
+### Added
+- Printers: the currently loaded slot is highlighted and the humidity inside the AMS is shown, if the printer reports them.
+- Printers: the camera picture can be shown on the printer page. For printers connected through the Bambu Cloud, the owner enters IP address and access code under “Set up camera”; the server has to reach the printer on the home network. Whether your printer delivers a picture this way shows after the setup.
+
 ## [0.47.1] - 2026-11-29
 
 ### Changed

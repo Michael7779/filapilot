@@ -30,7 +30,10 @@ export type Printer = z.infer<typeof printerSchema>;
 // Oeffentliche Sicht ohne accessCode - der Access-Code ist das Passwort des Druckers und geht
 // nie an den Client zurueck, nur einmalig beim Anlegen/Aendern vom Client zum Server (siehe
 // CLAUDE.md: "DB-Felder explizit gemappt, kein ganzes DB-Objekt an Client").
-export const printerPublicSchema = printerSchema.omit({ accessCode: true });
+// Zur Kamera nur die Adresse (Cloud-Drucker) und ob sie eingerichtet ist - nie ein Access-Code.
+export const printerPublicSchema = printerSchema
+  .omit({ accessCode: true })
+  .extend({ cameraIpAddress: z.string().nullable(), hasCamera: z.boolean() });
 export type PrinterPublic = z.infer<typeof printerPublicSchema>;
 
 // Gemeinsame Felder fuer Anlegen und Aendern. Hier bewusst ohne Standardwert fuer connectionMode: ein `.partial()` darauf
@@ -118,6 +121,9 @@ export const printerLiveStatusSchema = z.object({
   progressPercent: z.number().min(0).max(100).nullable(),
   remainingSeconds: z.number().int().min(0).nullable(),
   amsSlots: z.array(amsSlotStatusSchema),
+  // Fach, aus dem gerade geladen ist (null = keins/unbekannt), und Luftfeuchte je AMS-Einheit - beides nur, wenn der Drucker es meldet.
+  activeSlotIndex: z.number().int().nullable().optional(),
+  amsHumidity: z.array(z.object({ unit: z.number().int().min(0), percent: z.number().min(0).max(100) })).optional(),
   // Warum ein Cloud-Drucker nicht verbindet (nur bei connectionMode CLOUD): keine Bambu-Verbindung im Lager gespeichert, oder die
   // Cloud hat das Token abgelehnt (abgelaufen). Fehlt, solange es keinen bekannten Grund gibt.
   issue: z.enum(["cloud_no_account", "cloud_rejected"]).optional()

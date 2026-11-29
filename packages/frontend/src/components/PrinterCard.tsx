@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { PrinterLiveStatus, PrinterPublic } from "@filapilot/shared";
 import { AmsSlotsPanel } from "./AmsSlotsPanel.js";
 import { CurrentPrintJob } from "./CurrentPrintJob.js";
+import { PrinterCamera } from "./PrinterCamera.js";
 import { PrinterJobHistory } from "./PrinterJobHistory.js";
 
 interface PrinterCardProps {
@@ -44,6 +45,7 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
             : t("printers.issueCloudRejected")}
         </p>
       )}
+      <PrinterCamera printer={printer} canConfigure={Boolean(onChangeConnection)} />
       <CurrentPrintJob status={status} />
       <div className="text-xs text-[var(--color-text-muted)]">
         {t("printers.syncMode")}:{" "}

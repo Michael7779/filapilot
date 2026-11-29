@@ -13,6 +13,7 @@ export * from "./statsPeriod.js";
 export * from "./schemas/stats.js";
 export * from "./schemas/spool.js";
 export * from "./schemas/printer.js";
+export * from "./schemas/printerCamera.js";
 export * from "./schemas/printJob.js";
 export * from "./schemas/settings.js";
 export * from "./materialType.js";

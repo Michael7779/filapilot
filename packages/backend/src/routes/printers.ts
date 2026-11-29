@@ -15,6 +15,7 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { sendData, AppError } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { toPublicPrinter } from "../lib/mappers.js";
+import { findPrinterOrThrow } from "../lib/findPrinter.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import {
   connectPrinter,
@@ -40,14 +41,6 @@ const slotIndexParamSchema = z.coerce
   .number()
   .int()
   .refine(isValidAmsSlotIndex, "Ungueltiger Slot");
-
-async function findPrinterOrThrow(id: string) {
-  const printer = await prisma.printer.findUnique({ where: { id }, include: { inventory: true } });
-  if (!printer) {
-    throw new AppError("NOT_FOUND", "Drucker wurde nicht gefunden.");
-  }
-  return printer;
-}
 
 // Beim Verschieben in ein anderes Lager werden die AMS-Zuordnungen im selben Schritt geleert: sie verweisen auf Spulen des alten
 // Lagers (die Pruefung "Spule im Lager des Druckers" wuerde sonst bei der Verbrauchserfassung ins Leere laufen).
