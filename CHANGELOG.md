@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.47.1] - 2026-11-29
+
+### Geändert
+- Drucker: Die Anleitung zum Verbinden wird ausgeblendet, sobald ein Drucker verbunden ist.
+
 ## [0.47.0] - 2026-11-29
 
 ### Hinzugefuegt

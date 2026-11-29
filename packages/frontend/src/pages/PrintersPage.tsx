@@ -9,6 +9,7 @@ import { NewPrinterModal } from "../components/NewPrinterModal.js";
 import { PrinterMoveModal } from "../components/PrinterMoveModal.js";
 import { PrinterConnectionModal } from "../components/PrinterConnectionModal.js";
 import { useInventoryStore } from "../stores/useInventoryStore.js";
+import { showSetupGuide } from "../lib/showSetupGuide.js";
 
 function MqttSetupGuide(): React.JSX.Element {
   const { t } = useTranslation();
@@ -114,7 +115,7 @@ export function PrintersPage(): React.JSX.Element {
         )}
       </div>
 
-      <MqttSetupGuide />
+      {showSetupGuide(printers, statusByPrinter) && <MqttSetupGuide />}
 
       {printers.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.empty")}</p>

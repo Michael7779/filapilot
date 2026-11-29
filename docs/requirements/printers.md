@@ -127,3 +127,6 @@ Threat-Model: (1) Eingeloggte Benutzer ohne Zugriff koennten Druckauftraege frem
   Test: `packages/frontend/tests/unit/printerPrintJobs.test.tsx`, `tests/security/printJobs.test.ts`.
 - **R23**: Neu erfasste Druckauftraege melden sich per "printjobs:changed"; offene Drucker-Seiten laden die Liste ohne Neuladen (auch nach einer Wiederverbindung).
   Test: `tests/security/printJobsChangedEvent.test.ts`.
+- **R24**: Ab 0.47.1: Die Anleitung zum Verbinden erscheint auf der Drucker-Seite nur, solange keiner der angezeigten Drucker verbunden ist (auch ohne Drucker).
+  Test: `packages/frontend/tests/unit/showSetupGuide.test.ts`.
+- Am echten P1S bestaetigt (2026-11-29): Prozent des laufenden Drucks aktualisieren sich ohne Neuladen (R21).
