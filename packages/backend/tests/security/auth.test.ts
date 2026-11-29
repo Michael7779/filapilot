@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 
 // Benoetigt eine echte Test-Datenbank (DATABASE_URL) - keine DB-Mocks (siehe CLAUDE.md Tests).
 // Vor dem Lauf: `pnpm --filter backend exec prisma db push` gegen eine Test-DB.
@@ -16,7 +16,7 @@ describe("Auth - Negativ-Tests", () => {
       data: {
         username: "normaluser",
         email: "normal@example.test",
-        passwordHash: await hashPassword("correct-horse-battery-staple"),
+        passwordHash: await testPasswordHash("correct-horse-battery-staple"),
         role: "USER",
         mustChangePassword: false
       }
@@ -101,7 +101,7 @@ describe("Auth - Negativ-Tests", () => {
       data: {
         username: "frischerAdmin",
         email: "frisch@example.test",
-        passwordHash: await hashPassword("start-passwort-123456"),
+        passwordHash: await testPasswordHash("start-passwort-123456"),
         role: "ADMIN",
         mustChangePassword: true
       }
@@ -131,7 +131,7 @@ describe("Auth - Negativ-Tests", () => {
       data: {
         username: "adminFuerUserTest",
         email: "admin-user-test@example.test",
-        passwordHash: await hashPassword("correct-horse-battery-staple"),
+        passwordHash: await testPasswordHash("correct-horse-battery-staple"),
         role: "ADMIN",
         mustChangePassword: false
       }
@@ -169,11 +169,11 @@ describe("Auth - Negativ-Tests", () => {
     before(async () => {
       await prisma.user.deleteMany({ where: { username: { in: ["verwadmin", "verwuser", "verwziel"] } } });
       const admin = await prisma.user.create({
-        data: { username: "verwadmin", email: "verwadmin@example.test", passwordHash: await hashPassword(pw), role: "ADMIN", mustChangePassword: false }
+        data: { username: "verwadmin", email: "verwadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
       });
       adminId = admin.id;
       const user = await prisma.user.create({
-        data: { username: "verwuser", email: "verwuser@example.test", passwordHash: await hashPassword(pw), role: "USER", mustChangePassword: false }
+        data: { username: "verwuser", email: "verwuser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }
       });
       userId = user.id;
       adminCookie = (await request(app).post("/api/auth/login").send({ username: "verwadmin", password: pw })).headers["set-cookie"];

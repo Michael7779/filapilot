@@ -1,7 +1,7 @@
 import { describe, it, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { ensureDefaultInventory } from "../../src/services/inventoryService.js";
 import { createCatalogEntries, resetInventoryData } from "../helpers/fixtures.js";
 
@@ -15,7 +15,7 @@ describe("Hauptlager beim Start", () => {
 
   beforeEach(async () => {
     await resetInventoryData();
-    const hash = await hashPassword("correct-horse-battery-staple");
+    const hash = await testPasswordHash("correct-horse-battery-staple");
     adminId = (await prisma.user.create({ data: { username: "migadmin", email: "migadmin@example.test", passwordHash: hash, role: "ADMIN", mustChangePassword: false } })).id;
     userId = (await prisma.user.create({ data: { username: "miguser", email: "miguser@example.test", passwordHash: hash, role: "USER", mustChangePassword: false } })).id;
   });

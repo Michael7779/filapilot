@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 
 describe("Spools - Negativ-Tests", () => {
   const app = createApp();
@@ -32,7 +32,7 @@ describe("Spools - Negativ-Tests", () => {
       data: {
         username: "spooluser",
         email: "spooluser@example.test",
-        passwordHash: await hashPassword("correct-horse-battery-staple"),
+        passwordHash: await testPasswordHash("correct-horse-battery-staple"),
         role: "USER",
         mustChangePassword: false
       }
@@ -71,7 +71,7 @@ describe("Spools - Negativ-Tests", () => {
       data: {
         username: "frischerNutzer",
         email: "frisch2@example.test",
-        passwordHash: await hashPassword("start-passwort-123456"),
+        passwordHash: await testPasswordHash("start-passwort-123456"),
         role: "USER",
         mustChangePassword: true
       }

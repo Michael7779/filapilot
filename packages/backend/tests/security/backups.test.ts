@@ -7,7 +7,7 @@ import path from "node:path";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { NO_TAR } from "../helpers/platform.js";
 
 describe("Backups (Uebersicht + Wiederherstellung) - Negativ-Tests", () => {
@@ -21,10 +21,10 @@ describe("Backups (Uebersicht + Wiederherstellung) - Negativ-Tests", () => {
   before(async () => {
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "bkadmin", email: "bkadmin@example.test", passwordHash: await hashPassword(pw), role: "ADMIN", mustChangePassword: false }
+      data: { username: "bkadmin", email: "bkadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
     });
     await prisma.user.create({
-      data: { username: "bkuser", email: "bkuser@example.test", passwordHash: await hashPassword(pw), role: "USER", mustChangePassword: false }
+      data: { username: "bkuser", email: "bkuser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }
     });
     adminCookie = (await request(app).post("/api/auth/login").send({ username: "bkadmin", password: pw })).headers["set-cookie"];
     userCookie = (await request(app).post("/api/auth/login").send({ username: "bkuser", password: pw })).headers["set-cookie"];

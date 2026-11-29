@@ -6,7 +6,7 @@ import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { env } from "../../src/env.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { MAX_PHOTO_BYTES } from "../../src/services/spoolPhotoService.js";
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("testdaten")]);
@@ -28,7 +28,7 @@ describe("Spulen-Fotos - Negativ-Tests", () => {
     const material = await prisma.material.create({ data: { name: "Foto PLA", printTempMinC: 190, printTempMaxC: 220 } });
     const manufacturer = await prisma.manufacturer.create({ data: { name: "Foto Hersteller" } });
     const photoUser = await prisma.user.create({
-      data: { username: "photouser", email: "photo@example.test", passwordHash: await hashPassword("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
+      data: { username: "photouser", email: "photo@example.test", passwordHash: await testPasswordHash("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
     });
     const inventory = await prisma.inventory.create({
       data: { name: "Foto-Testlager", members: { create: { userId: photoUser.id, role: "EDITOR" } } }
@@ -132,7 +132,7 @@ describe("Spulen-Fotos - Einstellung fuer die Oberflaeche", () => {
     assert.equal((await request(app).get("/api/spools/photo-settings")).status, 401);
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "photoset", email: "photoset@example.test", passwordHash: await hashPassword("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
+      data: { username: "photoset", email: "photoset@example.test", passwordHash: await testPasswordHash("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
     });
     const manufacturer = await prisma.manufacturer.create({ data: { name: "Photoset-Hersteller" } });
     await prisma.settings.upsert({

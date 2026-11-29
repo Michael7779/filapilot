@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { updateSettings } from "../../src/services/settingsService.js";
 
 describe("Sitzungs-Cookie beim Login", () => {
@@ -13,7 +13,7 @@ describe("Sitzungs-Cookie beim Login", () => {
   before(async () => {
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "cookieuser", email: "cookie@example.test", passwordHash: await hashPassword(pw), role: "USER", mustChangePassword: false }
+      data: { username: "cookieuser", email: "cookie@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }
     });
   });
 

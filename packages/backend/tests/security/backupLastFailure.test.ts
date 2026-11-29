@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { recordBackupFailure } from "../../src/services/backupStatusService.js";
 
 describe("Letzter Backup-Fehler (Admin-Route) - Negativ-Tests", () => {
@@ -18,7 +18,7 @@ describe("Letzter Backup-Fehler (Admin-Route) - Negativ-Tests", () => {
       data: {
         username: "lfadmin",
         email: "lfadmin@example.test",
-        passwordHash: await hashPassword(pw),
+        passwordHash: await testPasswordHash(pw),
         role: "ADMIN",
         mustChangePassword: false
       }
@@ -27,7 +27,7 @@ describe("Letzter Backup-Fehler (Admin-Route) - Negativ-Tests", () => {
       data: {
         username: "lfuser",
         email: "lfuser@example.test",
-        passwordHash: await hashPassword(pw),
+        passwordHash: await testPasswordHash(pw),
         role: "USER",
         mustChangePassword: false
       }

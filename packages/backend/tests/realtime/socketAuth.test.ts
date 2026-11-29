@@ -1,7 +1,8 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/prisma.js";
-import { createSession, hashPassword } from "../../src/services/authService.js";
+import { createSession } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { authenticateSocket, parseCookieHeader } from "../../src/socket.js";
 
 type FakeSocket = Parameters<typeof authenticateSocket>[0];
@@ -24,10 +25,10 @@ describe("Socket.IO-Anmeldung - Negativ-Tests", () => {
   before(async () => {
     await prisma.user.deleteMany();
     const good = await prisma.user.create({
-      data: { username: "sockuser", email: "sock@example.test", passwordHash: await hashPassword("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
+      data: { username: "sockuser", email: "sock@example.test", passwordHash: await testPasswordHash("correct-horse-battery-staple"), role: "USER", mustChangePassword: false }
     });
     const pending = await prisma.user.create({
-      data: { username: "sockpending", email: "sockp@example.test", passwordHash: await hashPassword("correct-horse-battery-staple"), role: "USER", mustChangePassword: true }
+      data: { username: "sockpending", email: "sockp@example.test", passwordHash: await testPasswordHash("correct-horse-battery-staple"), role: "USER", mustChangePassword: true }
     });
     goodToken = await createSession(good.id);
     pendingToken = await createSession(pending.id);

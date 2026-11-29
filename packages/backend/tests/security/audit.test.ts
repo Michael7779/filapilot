@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { disconnectAllPrinters } from "../../src/services/printerRuntime.js";
 
 interface Item {
@@ -39,10 +39,10 @@ describe("Aenderungsprotokoll - Negativ-Tests und Aufzeichnung", () => {
     await prisma.inventory.deleteMany();
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "auditadmin", email: "auditadmin@example.test", passwordHash: await hashPassword(pw), role: "ADMIN", mustChangePassword: false }
+      data: { username: "auditadmin", email: "auditadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
     });
     const auditUser = await prisma.user.create({
-      data: { username: "audituser", email: "audituser@example.test", passwordHash: await hashPassword(pw), role: "USER", mustChangePassword: false }
+      data: { username: "audituser", email: "audituser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }
     });
     inventoryId = (
       await prisma.inventory.create({ data: { name: "Audit-Lager", members: { create: { userId: auditUser.id, role: "EDITOR" } } } })

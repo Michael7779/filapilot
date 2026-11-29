@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { TEST_PASSWORD, createCatalogEntries, createInventoryWithMembers, createLoggedInUser, resetInventoryData, type TestUser } from "../helpers/fixtures.js";
 
 interface Suggestion {
@@ -58,7 +58,7 @@ describe("Spulen: Preis-Vorschlaege und Nachfuellung - Negativ-Tests", () => {
   it("lehnt anonymen Zugriff ab (401) und verlangt abgeschlossenen Passwortwechsel (403)", async () => {
     assert.equal((await request(app).get("/api/spools/price-suggestions")).status, 401);
     await prisma.user.create({
-      data: { username: "preisfrisch", email: "preisfrisch@example.test", passwordHash: await hashPassword(TEST_PASSWORD), role: "USER", mustChangePassword: true }
+      data: { username: "preisfrisch", email: "preisfrisch@example.test", passwordHash: await testPasswordHash(TEST_PASSWORD), role: "USER", mustChangePassword: true }
     });
     const login = await request(app).post("/api/auth/login").send({ username: "preisfrisch", password: TEST_PASSWORD });
     const res = await request(app).get("/api/spools/price-suggestions").set("Cookie", login.headers["set-cookie"] as unknown as string[]);

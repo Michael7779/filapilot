@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { TEST_PASSWORD, createInventoryWithMembers, createLoggedInUser, resetInventoryData, type TestUser } from "../helpers/fixtures.js";
 
 describe("Spulen: Mehrfach-Anlage (POST /api/spools/bulk) - Negativ-Tests", () => {
@@ -58,7 +58,7 @@ describe("Spulen: Mehrfach-Anlage (POST /api/spools/bulk) - Negativ-Tests", () =
   it("lehnt anonymen Zugriff (401) und mustChangePassword (403) ab", async () => {
     assert.equal((await post(null, { inventoryId: lager, items: [item()] })).status, 401);
     await prisma.user.create({
-      data: { username: "bulkfrisch", email: "bulkfrisch@example.test", passwordHash: await hashPassword(TEST_PASSWORD), role: "USER", mustChangePassword: true }
+      data: { username: "bulkfrisch", email: "bulkfrisch@example.test", passwordHash: await testPasswordHash(TEST_PASSWORD), role: "USER", mustChangePassword: true }
     });
     const login = await request(app).post("/api/auth/login").send({ username: "bulkfrisch", password: TEST_PASSWORD });
     const res = await request(app).post("/api/spools/bulk").set("Cookie", login.headers["set-cookie"] as unknown as string[]).send({ inventoryId: lager, items: [item()] });

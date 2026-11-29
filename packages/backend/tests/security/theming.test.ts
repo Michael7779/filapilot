@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 
 describe("Theming - Negativ-Tests", () => {
   const app = createApp();
@@ -16,7 +16,7 @@ describe("Theming - Negativ-Tests", () => {
       data: {
         username: "themeUserA",
         email: "themeA@example.test",
-        passwordHash: await hashPassword("correct-horse-battery-staple"),
+        passwordHash: await testPasswordHash("correct-horse-battery-staple"),
         role: "USER",
         mustChangePassword: false
       }
@@ -25,7 +25,7 @@ describe("Theming - Negativ-Tests", () => {
       data: {
         username: "themeUserB",
         email: "themeB@example.test",
-        passwordHash: await hashPassword("correct-horse-battery-staple"),
+        passwordHash: await testPasswordHash("correct-horse-battery-staple"),
         role: "USER",
         mustChangePassword: false,
         themeAccentColor: "#000000"

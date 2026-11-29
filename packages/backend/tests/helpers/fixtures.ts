@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import request from "supertest";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "./passwords.js";
 
 // Nur fuer Testkonten in der Test-Datenbank, kein echtes Passwort.
 // eslint-disable-next-line sonarjs/no-hardcoded-passwords
@@ -30,7 +30,7 @@ export async function createLoggedInUser(
     data: {
       username,
       email: `${username}@example.test`,
-      passwordHash: await hashPassword(TEST_PASSWORD),
+      passwordHash: await testPasswordHash(TEST_PASSWORD),
       role,
       ...access,
       mustChangePassword: false

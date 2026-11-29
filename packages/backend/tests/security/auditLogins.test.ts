@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 
 describe("Protokoll: An- und Abmeldungen", () => {
   const app = createApp();
@@ -13,7 +13,7 @@ describe("Protokoll: An- und Abmeldungen", () => {
     await prisma.auditLog.deleteMany();
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "loginlog", email: "loginlog@example.test", passwordHash: await hashPassword(pw), role: "ADMIN", mustChangePassword: false }
+      data: { username: "loginlog", email: "loginlog@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
     });
   });
 

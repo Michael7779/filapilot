@@ -8,7 +8,7 @@ import path from "node:path";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { hashPassword } from "../../src/services/authService.js";
+import { testPasswordHash } from "../helpers/passwords.js";
 import { validateArchiveEntries } from "../../src/services/backupImportService.js";
 import { NO_TAR } from "../helpers/platform.js";
 
@@ -24,8 +24,8 @@ describe("Sicherung hochladen - Negativ-Tests", () => {
 
   before(async () => {
     await prisma.user.deleteMany();
-    await prisma.user.create({ data: { username: "upadmin", email: "upadmin@example.test", passwordHash: await hashPassword(pw), role: "ADMIN", mustChangePassword: false } });
-    await prisma.user.create({ data: { username: "upuser", email: "upuser@example.test", passwordHash: await hashPassword(pw), role: "USER", mustChangePassword: false } });
+    await prisma.user.create({ data: { username: "upadmin", email: "upadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false } });
+    await prisma.user.create({ data: { username: "upuser", email: "upuser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false } });
     adminCookie = (await request(app).post("/api/auth/login").send({ username: "upadmin", password: pw })).headers["set-cookie"];
     userCookie = (await request(app).post("/api/auth/login").send({ username: "upuser", password: pw })).headers["set-cookie"];
     folder = await fs.mkdtemp(path.join(os.tmpdir(), "filapilot-up-folder-"));
