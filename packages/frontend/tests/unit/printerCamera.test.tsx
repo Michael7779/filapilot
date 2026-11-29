@@ -34,6 +34,19 @@ describe("Kamera auf der Drucker-Karte", () => {
     assert.equal(render(printer({ connectionMode: "LOCAL" }), true), "");
   });
 
+  it("hebt die Einrichtung als Feld an der Stelle des Bildes mit deutlichem Button hervor", () => {
+    const html = render(printer(), true);
+    assert.match(html, /border-dashed/);
+    assert.match(html, /<svg[^>]*aria-hidden="true"/);
+    assert.match(html, /<button[^>]*style="background-color:var\(--accent\)"[^>]*>Kamera einrichten<\/button>/);
+  });
+
+  it("zeigt Ausblenden und Einstellungen als erkennbare Buttons mit Rahmen, ohne das Einrichtungs-Feld", () => {
+    const html = render(printer({ hasCamera: true, cameraIpAddress: "192.168.1.50" }), true);
+    assert.equal(html.match(/<button[^>]*class="[^"]*rounded-lg border [^"]*"/g)?.length, 2);
+    assert.doesNotMatch(html, /border-dashed/);
+  });
+
   it("zeigt eine eingerichtete Kamera allen, die Einstellungen nur dem Besitzer", () => {
     const set = printer({ hasCamera: true, cameraIpAddress: "192.168.1.50" });
     assert.match(render(set, false), /Kamera ausblenden/);

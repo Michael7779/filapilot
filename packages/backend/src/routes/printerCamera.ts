@@ -18,7 +18,7 @@ const requireActiveUser = [requireAuth, requirePasswordAlreadyChanged] as const;
 const idParamSchema = z.string().uuid();
 
 const FAILURE_MESSAGES: Record<CameraFailure, string> = {
-  unreachable: "Der Drucker nimmt keine Kameraverbindung an. Adresse pruefen; der Server muss im selben Netz wie der Drucker sein.",
+  unreachable: "Der Drucker nimmt keine Kameraverbindung an. Adresse prüfen; der Server muss im selben Netz wie der Drucker sein.",
   rejected: "Der Drucker hat die Verbindung beendet: Access Code falsch, oder der Drucker gibt die Kamera so nicht frei.",
   noImage: "Der Drucker sendet gerade kein Bild.",
   format: "Der Drucker antwortet in einem unbekannten Format."

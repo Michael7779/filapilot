@@ -4,7 +4,16 @@ import type { PrinterPublic } from "@filapilot/shared";
 import { CameraImage } from "./CameraImage.js";
 import { PrinterCameraModal } from "./PrinterCameraModal.js";
 
-const buttonClass = "text-xs font-medium text-[var(--color-text-secondary)] underline-offset-2 hover:underline";
+const buttonClass = "rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]";
+
+function CameraIcon(): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M4 8 H7.5 L9 5.5 H15 L16.5 8 H20 a1 1 0 0 1 1 1 V18 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 V9 a1 1 0 0 1 1 -1 Z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
 
 // "Kamera ausgeblendet" merkt sich der Browser je Drucker; ohne Speicher (privater Modus) bleibt sie sichtbar.
 function readHidden(key: string): boolean {
@@ -52,21 +61,34 @@ export function PrinterCamera({ printer, canConfigure }: PrinterCameraProps): Re
   }
 
   return (
-    <div className="mb-2 flex flex-col gap-1">
+    <div className="mb-2 flex flex-col gap-2">
       {/* Nach geaenderter Adresse neu aufbauen, damit kein altes Bild stehen bleibt */}
       {current.hasCamera && !hidden && <CameraImage key={current.cameraIpAddress ?? "local"} printerId={current.id} name={current.name} />}
-      <div className="flex gap-3">
-        {current.hasCamera && (
+      {current.hasCamera ? (
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={toggle} className={buttonClass}>
             {hidden ? t("printers.camera.show") : t("printers.camera.hide")}
           </button>
-        )}
-        {setupAllowed && (
-          <button type="button" onClick={() => setConfiguring(true)} className={buttonClass}>
-            {current.hasCamera ? t("printers.camera.settings") : t("printers.camera.setup")}
+          {setupAllowed && (
+            <button type="button" onClick={() => setConfiguring(true)} className={buttonClass}>
+              {t("printers.camera.settings")}
+            </button>
+          )}
+        </div>
+      ) : (
+        // Noch nicht eingerichtet: ein Feld dort, wo spaeter das Bild erscheint
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--color-text-muted)] bg-[var(--color-bg)] py-4">
+          <CameraIcon />
+          <button
+            type="button"
+            onClick={() => setConfiguring(true)}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            {t("printers.camera.setup")}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {configuring && (
         <PrinterCameraModal
           printer={current}

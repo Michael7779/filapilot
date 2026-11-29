@@ -150,5 +150,5 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
   Test: `tests/security/printerCamera.test.ts`.
 - **R28**: `GET /api/printers/:id/camera/frame` liefert das juengste Bild als JPEG (`no-store`); je Drucker eine geteilte Verbindung, die nach 20 s ohne Abruf, nach 15 s ohne Bild oder bei Aenderung/Loeschen des Druckers endet. Fehlschlag: 409 mit dem Grund (nicht erreichbar, abgewiesen, kein Bild, unbekanntes Format), ohne Adresse oder Code; nicht eingerichtet: 404.
   Test: `tests/unit/bambuCamera.test.ts`, `tests/security/printerCamera.test.ts`.
-- **R29**: Die Drucker-Karte zeigt das Bild (etwa alle 2 s neu, nach Fehler nach 10 s, nicht bei verdeckter Seite), laesst es ausblenden (je Browser gemerkt) und bietet dem Besitzer eines Cloud-Druckers die Einrichtung an.
+- **R29**: Die Drucker-Karte zeigt das Bild (etwa alle 2 s neu, nach Fehler nach 10 s, nicht bei verdeckter Seite), laesst es ausblenden (je Browser gemerkt) und bietet dem Besitzer eines Cloud-Druckers die Einrichtung an: ab 0.48.1 als gestricheltes Feld mit Kamerasymbol und Button an der Stelle des Bildes; Ausblenden und Einstellungen sind Buttons mit Rahmen.
   Test: `packages/frontend/tests/unit/printerCamera.test.tsx`, `packages/frontend/tests/unit/cameraPolling.test.ts`.

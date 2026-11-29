@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.48.1] - 2026-11-29
+
+### Geändert
+- Drucker: „Kamera einrichten“ ist jetzt gut zu erkennen: ein Feld mit Button an der Stelle, an der später das Bild erscheint. Auch Ausblenden und Einstellungen der Kamera sind jetzt als Buttons erkennbar.
+
 ## [0.48.0] - 2026-11-29
 
 ### Geändert

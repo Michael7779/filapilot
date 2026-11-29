@@ -12,6 +12,6 @@ export function isPrivateIpv4(value: string): boolean {
 // Kamera eines Druckers, der ueber die Bambu Cloud verbunden ist. Ohne accessCode bleibt der gespeicherte erhalten.
 export const printerCameraInputSchema = z.object({
   ipAddress: z.string().refine(isPrivateIpv4, "Bitte eine IP-Adresse aus dem Heimnetz angeben (z.B. 192.168.178.50)."),
-  accessCode: z.string().trim().min(1).max(32).regex(/^[\x21-\x7e]+$/, "Ungueltiger Access Code.").optional()
+  accessCode: z.string().trim().min(1).max(32).regex(/^[\x21-\x7e]+$/, "Ungültiger Access Code.").optional()
 });
 export type PrinterCameraInput = z.infer<typeof printerCameraInputSchema>;

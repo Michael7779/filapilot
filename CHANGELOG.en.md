@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.48.1] - 2026-11-29
+
+### Changed
+- Printers: "Set up camera" is now easy to spot: a box with a button where the picture will appear later. Hiding the camera and its settings now look like buttons too.
+
 ## [0.48.0] - 2026-11-29
 
 ### Changed
