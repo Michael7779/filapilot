@@ -1,0 +1,63 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { parseBambuReport } from "../../src/services/bambuConnector.js";
+import { chamberLightCommand, requestTopic } from "../../src/services/bambuCommands.js";
+
+const telemetry = (print: Record<string, unknown>) => parseBambuReport("p", { print })?.telemetry;
+
+describe("Messwerte des Druckers", () => {
+  it("liest Temperaturen, Luefter (0-15 als Prozent in Zehnerschritten), Geschwindigkeit und Licht", () => {
+    assert.deepEqual(
+      telemetry({
+        nozzle_temper: 202.3,
+        nozzle_target_temper: 220,
+        bed_temper: 17.6,
+        bed_target_temper: 0,
+        cooling_fan_speed: "15",
+        big_fan1_speed: "7",
+        big_fan2_speed: 0,
+        spd_lvl: 2,
+        spd_mag: 100,
+        lights_report: [{ node: "work_light", mode: "flashing" }, { node: "chamber_light", mode: "on" }]
+      }),
+      {
+        nozzleC: 202,
+        nozzleTargetC: 220,
+        bedC: 18,
+        bedTargetC: 0,
+        fans: { part: 100, aux: 50, chamber: 0 },
+        speedLevel: 2,
+        speedPercent: 100,
+        lightOn: true
+      }
+    );
+  });
+
+  it("laesst Fehlendes und Unsinniges weg, statt zu raten", () => {
+    const empty = { nozzleC: null, nozzleTargetC: null, bedC: null, bedTargetC: null, fans: { part: null, aux: null, chamber: null }, speedLevel: null, speedPercent: null, lightOn: null };
+    assert.deepEqual(telemetry({}), empty);
+    assert.deepEqual(
+      telemetry({ nozzle_temper: "heiss", bed_temper: 9999, cooling_fan_speed: "99", big_fan1_speed: "x", spd_lvl: 9, spd_mag: -5, lights_report: "on" }),
+      empty
+    );
+    assert.equal(telemetry({ lights_report: [{ node: "chamber_light", mode: "off" }] })?.lightOn, false);
+    assert.equal(telemetry({ lights_report: [{ node: "work_light", mode: "on" }] })?.lightOn, null);
+  });
+
+  it("kennt nur den festen Befehl fuer das Kammerlicht und sein Thema", () => {
+    assert.deepEqual(chamberLightCommand(true), {
+      system: {
+        sequence_id: "0",
+        command: "ledctrl",
+        led_node: "chamber_light",
+        led_mode: "on",
+        led_on_time: 500,
+        led_off_time: 500,
+        loop_times: 0,
+        interval_time: 0
+      }
+    });
+    assert.equal(chamberLightCommand(false).system.led_mode, "off");
+    assert.equal(requestTopic("SER1"), "device/SER1/request");
+  });
+});

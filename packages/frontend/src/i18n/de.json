@@ -894,7 +894,25 @@
       "saveFailed": "Die Kamera konnte nicht gespeichert werden.",
       "remove": "Kamera entfernen"
     },
+    "values": {
+      "nozzle": "Düse",
+      "bed": "Druckbett",
+      "fans": "Lüfter",
+      "fan_part": "Bauteil",
+      "fan_aux": "Aux",
+      "fan_chamber": "Gehäuse",
+      "speed": "Geschwindigkeit",
+      "speedSilent": "Leise",
+      "speedStandard": "Standard",
+      "speedSport": "Sport",
+      "speedLudicrous": "Wahnsinnig",
+      "lightOn": "Licht an",
+      "lightOff": "Licht aus",
+      "lightFailed": "Das Licht konnte nicht geschaltet werden.",
+      "lightNoAnswer": "Keine Rückmeldung vom Drucker - er hat den Befehl vielleicht nicht angenommen."
+    },
     "ams": {
+      "loadedNow": "Geladen: {{slot}}",
       "changeLoading": "Filament wird geladen …",
       "changeUnloading": "Filament wird entladen …",
       "changeChanging": "Filament wird gewechselt …",

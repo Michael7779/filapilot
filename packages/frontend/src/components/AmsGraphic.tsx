@@ -3,6 +3,7 @@ import { AMS_SLOTS_PER_UNIT, EXTERNAL_AMS_SLOT_INDEX, type AmsSlotView } from "@
 import { AmsSlotTile } from "./AmsSlotTile.js";
 import { AmsFilamentPaths } from "./AmsFilamentPaths.js";
 import { AmsChangeNotice, type FilamentChange } from "./AmsChangeNotice.js";
+import { amsSlotCode } from "../lib/amsDisplay.js";
 
 interface AmsGraphicProps {
   slots: AmsSlotView[];
@@ -45,6 +46,8 @@ export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, se
   );
   // Waehrend eines Wechsels zeigt der Weg des betroffenen Fachs nur bis zum Verteiler, sonst der des geladenen bis zur Duese.
   const pathSlot = change ? change.slotIndex : activeSlotIndex;
+  const loaded = !change && activeSlotIndex !== null ? view(activeSlotIndex) : null;
+  const { t } = useTranslation();
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,6 +71,13 @@ export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, se
         );
       })}
       {change && <AmsChangeNotice change={change} />}
+      {loaded && (
+        <p className="text-sm font-medium text-[var(--color-ams-active-text)]">
+          {t("printers.ams.loadedNow", {
+            slot: [amsSlotCode(loaded.slotIndex), loaded.spoolLabel ?? loaded.reportedMaterial].filter(Boolean).join(" · ")
+          })}
+        </p>
+      )}
     </div>
   );
 }

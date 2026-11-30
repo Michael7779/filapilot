@@ -6,6 +6,7 @@ import {
   type PrinterLiveStatus,
   type PrintState
 } from "@filapilot/shared";
+import { parseTelemetry } from "./bambuTelemetry.js";
 
 const GCODE_STATE_MAP: Record<string, PrintState> = {
   RUNNING: "running",
@@ -197,6 +198,7 @@ export function parseBambuReport(printerId: string, raw: unknown): PrinterLiveSt
     amsSlots: parseAmsSlots(print),
     activeSlotIndex: toSlotId(amsTray(print, "tray_now")),
     filamentChange: toFilamentChange(print),
+    telemetry: parseTelemetry(print),
     amsHumidity: parseHumidity(print)
   };
 }

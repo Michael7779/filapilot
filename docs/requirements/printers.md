@@ -157,6 +157,16 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
 
 - **R30**: Meldet der Drucker einen Filamentwechsel, steht unter der AMS "Filament wird geladen / entladen / gewechselt …" mit dem Fach, soweit bekannt; dessen Weg ist bis zum Verteiler gezeichnet. Erkannt aus `stg_cur` (24 laden, 22 entladen, 4 wechseln), sonst aus dem oberen Byte von `ams_status` (1) mit dem Ziel `tray_tar` (255 = entladen). Nur mit bestehender Verbindung.
   Test: `packages/backend/tests/unit/bambuConnector.test.ts`, `packages/frontend/tests/unit/amsGraphic.test.tsx`.
-- **R31**: Wie in Bambu Studio zeigt nur der Weg bis zur Duese (in der Filamentfarbe) das geladene Fach; der gruene Rahmen (`--color-ams-active`) heisst "ausgewaehlt" und erscheint, solange der Dialog zum Fach offen ist. Die Auswahl in Bambu Studio selbst meldet der Drucker nicht. Laden/Entladen aus FilaPilot heraus gibt es nicht (Bambu sperrt Steuerbefehle fuer Programme Dritter im Cloud-Betrieb).
+- **R31**: Das geladene Fach zeigt der Weg bis zur Duese (Filamentfarbe mit gruenem Rand), dazu ab 0.50.0 das gruen ausgefuellte Kuerzel und die Zeile "Geladen: <Fach> · <Spule>"; der gruene Rahmen (`--color-ams-active`) heisst "ausgewaehlt" und erscheint, solange der Dialog zum Fach offen ist. Die Auswahl in Bambu Studio selbst meldet der Drucker nicht. Laden/Entladen aus FilaPilot heraus gibt es nicht (Bambu sperrt Steuerbefehle fuer Programme Dritter im Cloud-Betrieb).
   Test: `packages/frontend/tests/unit/amsGraphic.test.tsx`.
-- OP-P15: Offen am echten P1S: ob beim Laden/Entladen aus Bambu Studio oder am Drucker der Hinweis erscheint (nur aus Quellcode von Bambu Studio und ha-bambulab abgeleitet).
+- OP-P15 ✅ (2026-11-30): Am echten P1S ueber die Cloud erschien beim Laden "Filament wird geladen … (A3)" mit dem Weg bis zum Verteiler.
+
+## 1.9 Messwerte und Kammerlicht (ab 0.50.0)
+
+Threat-Model: (1) Fremde oder Betrachter koennten am Geraet schalten oder eigene Befehle einschleusen. (2) Serverseitig erzwungen: EDITOR im Lager des Druckers (ohne Zugriff 404), der Client schickt nur `{ on }` ohne weitere Felder, der Befehl entsteht allein im Server und kann nur das Kammerlicht schalten, jedes Schalten steht im Aenderungsprotokoll. (3) Negativ-Tests: `tests/security/printerLight.test.ts`.
+
+- **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; 0-15 als Prozent in Zehnerschritten) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
+  Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
+- **R33**: `POST /api/printers/:id/light` schaltet das Kammerlicht ueber die bestehende Verbindung (409, wenn getrennt). Der Schalter zeigt den vom Drucker gemeldeten Zustand; bleibt die Rueckmeldung 8 s aus, erscheint ein Hinweis. Weitere Steuerbefehle gibt es nicht (Bambu sperrt sie im Cloud-Betrieb).
+  Test: `tests/security/printerLight.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
+- OP-P16: Offen am echten P1S: ob die Bambu Cloud den Licht-Befehl annimmt und die Werte (Format nur aus Community-Quellen) stimmen.

@@ -8,6 +8,13 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.50.0] - 2026-11-30
+
+### Hinzugefuegt
+- Drucker: Die Karte zeigt jetzt Düsen- und Betttemperatur, die Lüfter und die Geschwindigkeit.
+- Drucker: Das geladene Filament ist deutlicher zu erkennen: Kürzel des Fachs in Grün, Weg zur Düse mit grünem Rand und eine Zeile „Geladen: …“.
+- Drucker: Das Licht in der Druckkammer lässt sich ein- und ausschalten (ab Bearbeiter). Ob dein Drucker den Befehl über die Bambu Cloud annimmt, zeigt sich beim ersten Versuch. Weitere Steuerungen sperrt Bambu für andere Programme.
+
 ## [0.49.0] - 2026-11-30
 
 ### Hinzugefuegt

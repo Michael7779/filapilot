@@ -110,4 +110,17 @@ describe("AMS als Grafik", () => {
     assert.match(render({ change: { action: "changing", slotIndex: null } }), />Filament wird gewechselt …</);
     assert.doesNotMatch(render(), /role="status"/);
   });
+
+  it("macht das geladene Fach auch bei weissem Filament deutlich: Klartext, gruenes Kuerzel, Weg mit gruenem Rand", () => {
+    const html = render({ activeSlotIndex: 0 });
+    assert.ok(html.includes(">Geladen: A1 · PLA Basic Weiss<"));
+    assert.equal(html.match(/data-loaded-code="true"/g)?.length, 1);
+    assert.match(html, /data-path-edge="0"[^>]*stroke="var\(--color-ams-active\)"/);
+  });
+
+  it("nennt ohne zugeordnete Spule das gemeldete Material und schweigt ohne geladenes Fach oder waehrend eines Wechsels", () => {
+    assert.ok(render({ activeSlotIndex: 254 }).includes(">Geladen: Ext · TPU<"));
+    assert.doesNotMatch(render(), /Geladen:|data-loaded-code="true"|data-path-edge/);
+    assert.doesNotMatch(render({ activeSlotIndex: 1, change: { action: "unloading", slotIndex: 1 } }), /Geladen:/);
+  });
 });

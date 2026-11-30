@@ -3,6 +3,7 @@ import type { PrinterLiveStatus, PrinterPublic } from "@filapilot/shared";
 import { AmsSlotsPanel } from "./AmsSlotsPanel.js";
 import { CurrentPrintJob } from "./CurrentPrintJob.js";
 import { PrinterCamera } from "./PrinterCamera.js";
+import { PrinterTelemetry } from "./PrinterTelemetry.js";
 import { PrinterJobHistory } from "./PrinterJobHistory.js";
 
 interface PrinterCardProps {
@@ -51,6 +52,7 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
         {t("printers.syncMode")}:{" "}
         {printer.syncMode === "LIVE" ? t("printers.syncModeLive") : t("printers.syncModePeriodic")}
       </div>
+      <PrinterTelemetry printerId={printer.id} status={status} canControl={canEdit} />
       {printer.inventoryId && (
         <AmsSlotsPanel printerId={printer.id} inventoryId={printer.inventoryId} canEdit={canEdit} liveStatus={status} />
       )}

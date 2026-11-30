@@ -1,7 +1,5 @@
 import type { Printer } from "@prisma/client";
 import type { BambuRegion, PrinterLiveStatus } from "@filapilot/shared";
-import { connectToBambuPrinter } from "./bambuLocalConnector.js";
-import { connectToBambuCloud } from "./bambuCloudConnector.js";
 import { BambuCloudError, getBambuCloudClient } from "./bambuCloudClient.js";
 import { getStoredToken } from "./bambuConnectionService.js";
 import { broadcastPrinterStatus } from "../socket.js";
@@ -9,12 +7,15 @@ import { prisma } from "../prisma.js";
 import { logger } from "../logger.js";
 import { processPrinterStatus } from "./printJobTracker.js";
 import { closeCamera } from "./bambuCamera.js";
+import { type PrinterCommand } from "./bambuCommands.js";
+import { printerConnectors, publishCommand, type PrinterClient } from "./printerConnectors.js";
 
 // Haelt pro Drucker die aktive MQTT-Verbindung, den zuletzt bekannten Status und (bei
 // SyncMode PERIODIC) den Broadcast-Timer. Bewusst In-Memory statt DB - das ist Laufzeitzustand,
 // keine dauerhaften Daten, und wird beim Serverstart aus der DB neu aufgebaut.
 interface ActiveConnection {
   end(): void;
+  send(command: PrinterCommand): void;
   // Erst gesetzt, wenn der (asynchrone) Verbindungsaufbau angestossen wurde - nur zum Abwarten in Tests.
   started?: Promise<void>;
 }
@@ -83,7 +84,7 @@ function connectLocal(printer: Printer): ActiveConnection | null {
   }
   // Nach einem gewollten Trennen meldet der alte Client nichts mehr (er koennte sonst den Nachfolger "trennen").
   let ended = false;
-  const client = connectToBambuPrinter(
+  const client = printerConnectors().local(
     {
       printerId: printer.id,
       ipAddress: printer.ipAddress,
@@ -98,6 +99,7 @@ function connectLocal(printer: Printer): ActiveConnection | null {
     }
   );
   return {
+    send: (command) => publishCommand(client, printer.serialNumber, command),
     end: () => {
       ended = true;
       client.end(true);
@@ -122,6 +124,7 @@ function connectCloud(printer: Printer): ActiveConnection {
   let ended = false;
   let end: () => void = () => undefined;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let cloudClient: PrinterClient | null = null;
 
   async function start(): Promise<void> {
     try {
@@ -137,7 +140,7 @@ function connectCloud(printer: Printer): ActiveConnection {
       if (ended) {
         return;
       }
-      const client = connectToBambuCloud(
+      const client = printerConnectors().cloud(
         { printerId: printer.id, serialNumber: printer.serialNumber, region: stored.region, userId, token: stored.token },
         (status) => reportPrinterStatus(printer, status),
         () => reportIssue(printer, "cloud_rejected"),
@@ -148,6 +151,7 @@ function connectCloud(printer: Printer): ActiveConnection {
         }
       );
       end = () => client.end(true);
+      cloudClient = client;
     } catch (err) {
       if (err instanceof BambuCloudError && err.kind === "unauthorized") {
         reportIssue(printer, "cloud_rejected");
@@ -166,6 +170,11 @@ function connectCloud(printer: Printer): ActiveConnection {
   const started = start();
   return {
     started,
+    send: (command) => {
+      if (cloudClient) {
+        publishCommand(cloudClient, printer.serialNumber, command);
+      }
+    },
     end: () => {
       ended = true;
       if (retryTimer) {
@@ -210,6 +219,16 @@ export async function whenPrinterConnectStarted(printerId: string, maxMs?: numbe
   });
   await Promise.race([started, limit]);
   clearTimeout(timer);
+}
+
+// Befehl an einen Drucker mit bestehender Verbindung. false: nicht verbunden, nichts gesendet.
+export function sendPrinterCommand(printerId: string, command: PrinterCommand): boolean {
+  const connection = activeConnections.get(printerId);
+  if (!connection || !latestStatus.has(printerId)) {
+    return false;
+  }
+  connection.send(command);
+  return true;
 }
 
 export function disconnectPrinter(printerId: string): void {

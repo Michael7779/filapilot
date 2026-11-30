@@ -129,11 +129,29 @@ export const printerLiveStatusSchema = z.object({
     .object({ action: z.enum(["loading", "unloading", "changing"]), slotIndex: z.number().int().nullable() })
     .nullable()
     .optional(),
+  // Messwerte zum Anzeigen; null = vom Drucker nicht (plausibel) gemeldet.
+  telemetry: z
+    .object({
+      nozzleC: z.number().nullable(),
+      nozzleTargetC: z.number().nullable(),
+      bedC: z.number().nullable(),
+      bedTargetC: z.number().nullable(),
+      fans: z.object({ part: z.number().nullable(), aux: z.number().nullable(), chamber: z.number().nullable() }),
+      // 1 Leise, 2 Standard, 3 Sport, 4 Wahnsinnig
+      speedLevel: z.number().int().min(1).max(4).nullable(),
+      speedPercent: z.number().nullable(),
+      lightOn: z.boolean().nullable()
+    })
+    .optional(),
   // Warum ein Cloud-Drucker nicht verbindet (nur bei connectionMode CLOUD): keine Bambu-Verbindung im Lager gespeichert, oder die
   // Cloud hat das Token abgelehnt (abgelaufen). Fehlt, solange es keinen bekannten Grund gibt.
   issue: z.enum(["cloud_no_account", "cloud_rejected"]).optional()
 });
 export type PrinterLiveStatus = z.infer<typeof printerLiveStatusSchema>;
+
+// Kammerlicht schalten: nur an oder aus, nichts weiter (der Befehl entsteht allein im Server).
+export const printerLightInputSchema = z.strictObject({ on: z.boolean() });
+export type PrinterLightInput = z.infer<typeof printerLightInputSchema>;
 
 // Ein AMS-Slot (bzw. die externe Spule) aus Sicht der Oberflaeche: Rohangaben des Druckers + die zugeordnete FilaPilot-Spule.
 export const amsSlotViewSchema = z.object({

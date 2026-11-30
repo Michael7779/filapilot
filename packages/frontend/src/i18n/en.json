@@ -894,7 +894,25 @@
       "saveFailed": "Couldn't save the camera.",
       "remove": "Remove camera"
     },
+    "values": {
+      "nozzle": "Nozzle",
+      "bed": "Bed",
+      "fans": "Fans",
+      "fan_part": "Part",
+      "fan_aux": "Aux",
+      "fan_chamber": "Chamber",
+      "speed": "Speed",
+      "speedSilent": "Silent",
+      "speedStandard": "Standard",
+      "speedSport": "Sport",
+      "speedLudicrous": "Ludicrous",
+      "lightOn": "Light on",
+      "lightOff": "Light off",
+      "lightFailed": "Couldn't switch the light.",
+      "lightNoAnswer": "No answer from the printer - it may not have accepted the command."
+    },
     "ams": {
+      "loadedNow": "Loaded: {{slot}}",
       "changeLoading": "Loading filament …",
       "changeUnloading": "Unloading filament …",
       "changeChanging": "Changing filament …",

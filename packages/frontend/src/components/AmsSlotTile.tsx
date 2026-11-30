@@ -29,7 +29,14 @@ export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSl
 
   const content = (
     <>
-      <span className="rounded-full border border-[var(--color-border)] bg-white px-1.5 text-[10px] font-semibold text-[var(--color-text-secondary)]">
+      <span
+        data-loaded-code={loaded}
+        className={`rounded-full border px-1.5 text-[10px] font-semibold ${
+          loaded
+            ? "border-[var(--color-ams-active-text)] bg-[var(--color-ams-active-text)] text-white"
+            : "border-[var(--color-border)] bg-white text-[var(--color-text-secondary)]"
+        }`}
+      >
         {code}
       </span>
       <span

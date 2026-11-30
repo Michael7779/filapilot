@@ -1,5 +1,4 @@
 import { AMS_SLOTS_PER_UNIT, EXTERNAL_AMS_SLOT_INDEX } from "@filapilot/shared";
-import { isVeryLight } from "../lib/amsDisplay.js";
 
 // Koordinaten in einer 500 Einheiten breiten Flaeche: fuenf gleich breite Spalten (vier Faecher + extern). Wie in Bambu
 // Studio laufen die AMS-Faecher in einem Verteiler zusammen; die Duese steht zwischen AMS und externer Spule.
@@ -53,13 +52,13 @@ export function AmsFilamentPaths({ unit, withExternal, slotIndex, color, partial
         ))}
         {activePath && (
           <>
-            {/* dunkler Rand nur bei sehr hellem Filament, sonst waere der Weg kaum zu sehen */}
-            {isVeryLight(color) && <path d={activePath} stroke="var(--color-text-muted)" strokeWidth="6" vectorEffect="non-scaling-stroke" />}
+            {/* gruener Rand, damit der Weg bei jeder Filamentfarbe auffaellt - auch bei Weiss */}
+            <path d={activePath} data-path-edge={slotIndex} stroke="var(--color-ams-active)" strokeWidth="10" vectorEffect="non-scaling-stroke" />
             <path
               d={activePath}
               {...(partial ? { "data-partial-path": slotIndex } : { "data-active-path": slotIndex })}
               stroke={filament}
-              strokeWidth="4"
+              strokeWidth="5"
               vectorEffect="non-scaling-stroke"
             />
           </>
@@ -69,7 +68,14 @@ export function AmsFilamentPaths({ unit, withExternal, slotIndex, color, partial
       <svg viewBox="0 0 20 24" className="relative left-[80%] block h-6 w-5 -translate-x-1/2" data-nozzle={nozzle}>
         <rect x="2" y="1" width="16" height="15" rx="3" fill="var(--color-text-muted)" />
         <path d="M6 16 H14 L10 23 Z" fill="var(--color-text-muted)" />
-        <circle cx="10" cy="8.5" r="4.5" fill={nozzle === "empty" ? "#FFFFFF" : nozzle} stroke="#555555" strokeWidth="0.75" />
+        <circle
+          cx="10"
+          cy="8.5"
+          r="4.5"
+          fill={nozzle === "empty" ? "#FFFFFF" : nozzle}
+          stroke={nozzle === "empty" ? "#555555" : "var(--color-ams-active)"}
+          strokeWidth={nozzle === "empty" ? 0.75 : 2}
+        />
       </svg>
     </div>
   );

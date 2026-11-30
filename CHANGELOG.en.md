@@ -7,6 +7,13 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.50.0] - 2026-11-30
+
+### Added
+- Printers: the card now shows nozzle and bed temperature, the fans and the speed.
+- Printers: the loaded filament is easier to spot: green slot code, green edge on the path to the nozzle and a line “Loaded: …”.
+- Printers: the chamber light can be switched on and off (editor and above). Whether your printer accepts the command through the Bambu Cloud shows on the first try. Bambu blocks further controls for other programs.
+
 ## [0.49.0] - 2026-11-30
 
 ### Added
