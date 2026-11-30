@@ -50,11 +50,26 @@ describe("AMS als Grafik", () => {
     assert.match(html, /width:54%/);
   });
 
-  it("hebt nur das geladene Fach und seinen Filamentweg hervor", () => {
-    assert.doesNotMatch(render(), /data-loaded="true"|data-active-path/);
-    const html = render({ activeSlotIndex: 3 });
+  const GREEN = /border-\[var\(--color-ams-active\)\]/g;
+
+  it("zeigt das geladene Fach wie Bambu Studio nur am Weg bis zur Duese, ohne Rahmen", () => {
+    assert.doesNotMatch(render(), /data-loaded="true"|data-active-path|data-partial-path/);
+    const html = render({ activeSlotIndex: 1 });
     assert.equal(html.match(/data-loaded="true"/g)?.length, 1);
-    assert.match(html, /data-active-path="3"[^>]*stroke="#C12E1F"/);
+    assert.match(html, /<path d="M 150 0 V 12 H 200 V 24 H 400 V 36" data-active-path="1"[^>]*stroke="#9B9EA0"/);
+    assert.match(html, /data-nozzle="#9B9EA0"/);
+    assert.equal(html.match(GREEN), null);
+  });
+
+  it("zeichnet auch den Weg der externen Spule bis zur Duese", () => {
+    assert.match(render({ activeSlotIndex: 254 }), /<path d="M 450 0 V 24 H 400 V 36" data-active-path="254"/);
+  });
+
+  it("rahmt nur das ausgewaehlte Fach gruen, unabhaengig davon, welches geladen ist", () => {
+    const html = render({ activeSlotIndex: 1, selectedSlotIndex: 3, onSelect: () => undefined });
+    assert.equal(html.match(GREEN)?.length, 1);
+    assert.match(html, /aria-label="A4, PLA Basic Rot"[^>]*aria-pressed="true"/);
+    assert.equal(render({ onSelect: () => undefined }).match(GREEN), null);
   });
 
   it("zeigt die Luftfeuchte nur, wenn der Drucker sie meldet", () => {
@@ -71,5 +86,28 @@ describe("AMS als Grafik", () => {
     const html = render({ units: [0, 1], onSelect: () => undefined });
     assert.ok(html.includes("B4"));
     assert.equal(html.match(/<button/g)?.length, 9);
+    // Der Weg erscheint nur in der Reihe, zu der das geladene Fach gehoert.
+    assert.equal(render({ units: [0, 1], activeSlotIndex: 5 }).match(/data-active-path="5"/g)?.length, 1);
+  });
+
+  it("zeigt waehrend des Ladens den Hinweis und den Weg nur bis zum Verteiler", () => {
+    const html = render({ change: { action: "loading", slotIndex: 1 } });
+    assert.match(html, /role="status"[^>]*>Filament wird geladen … \(A2\)</);
+    assert.match(html, /<path d="M 150 0 V 12 H 200" data-partial-path="1"[^>]*stroke="#9B9EA0"/);
+    assert.doesNotMatch(html, /data-active-path|data-nozzle="#/);
+    assert.equal(html.match(/data-pending="true"/g)?.length, 1);
+    assert.equal(html.match(GREEN), null);
+  });
+
+  it("nimmt waehrend eines Wechsels den halben Weg, auch wenn das Fach noch als geladen gemeldet ist", () => {
+    const html = render({ activeSlotIndex: 3, change: { action: "unloading", slotIndex: 3 } });
+    assert.match(html, /data-partial-path="3"/);
+    assert.doesNotMatch(html, /data-active-path/);
+  });
+
+  it("nennt Entladen und Wechseln, ohne Fach ohne Kuerzel, und sonst nichts", () => {
+    assert.match(render({ change: { action: "unloading", slotIndex: 254 } }), />Filament wird entladen … \(Ext\)</);
+    assert.match(render({ change: { action: "changing", slotIndex: null } }), />Filament wird gewechselt …</);
+    assert.doesNotMatch(render(), /role="status"/);
   });
 });

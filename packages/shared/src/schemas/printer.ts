@@ -124,6 +124,11 @@ export const printerLiveStatusSchema = z.object({
   // Fach, aus dem gerade geladen ist (null = keins/unbekannt), und Luftfeuchte je AMS-Einheit - beides nur, wenn der Drucker es meldet.
   activeSlotIndex: z.number().int().nullable().optional(),
   amsHumidity: z.array(z.object({ unit: z.number().int().min(0), percent: z.number().min(0).max(100) })).optional(),
+  // Laeuft gerade ein Filamentwechsel? slotIndex = das betroffene Fach, soweit bekannt.
+  filamentChange: z
+    .object({ action: z.enum(["loading", "unloading", "changing"]), slotIndex: z.number().int().nullable() })
+    .nullable()
+    .optional(),
   // Warum ein Cloud-Drucker nicht verbindet (nur bei connectionMode CLOUD): keine Bambu-Verbindung im Lager gespeichert, oder die
   // Cloud hat das Token abgelehnt (abgelaufen). Fehlt, solange es keinen bekannten Grund gibt.
   issue: z.enum(["cloud_no_account", "cloud_rejected"]).optional()

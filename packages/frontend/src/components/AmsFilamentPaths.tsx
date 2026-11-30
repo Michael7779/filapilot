@@ -1,52 +1,75 @@
 import { AMS_SLOTS_PER_UNIT, EXTERNAL_AMS_SLOT_INDEX } from "@filapilot/shared";
+import { isVeryLight } from "../lib/amsDisplay.js";
 
-// Koordinaten in einer 500 Einheiten breiten Flaeche: fuenf gleich breite Spalten (vier Faecher + extern), Duese unter x = 300.
+// Koordinaten in einer 500 Einheiten breiten Flaeche: fuenf gleich breite Spalten (vier Faecher + extern). Wie in Bambu
+// Studio laufen die AMS-Faecher in einem Verteiler zusammen; die Duese steht zwischen AMS und externer Spule.
 const COLUMN_WIDTH = 100;
-const NOZZLE_X = 300;
-const AMS_HUB_X = 200;
+const HUB_X = 200;
+const NOZZLE_X = 400;
 const EXTERNAL_X = AMS_SLOTS_PER_UNIT * COLUMN_WIDTH + COLUMN_WIDTH / 2;
 
-function pathFrom(column: number): string {
-  const x = column * COLUMN_WIDTH + COLUMN_WIDTH / 2;
-  return `M ${x} 0 V 12 H ${AMS_HUB_X} V 24 H ${NOZZLE_X} V 36`;
+// Weg einer Spalte (0-3, extern = 4): ganz bis zur Duese (geladen) oder nur bis zum Verteiler (waehrend eines Wechsels).
+function pathFrom(column: number, full: boolean): string {
+  if (column === AMS_SLOTS_PER_UNIT) {
+    return full ? `M ${EXTERNAL_X} 0 V 24 H ${NOZZLE_X} V 36` : `M ${EXTERNAL_X} 0 V 24`;
+  }
+  const toHub = `M ${column * COLUMN_WIDTH + COLUMN_WIDTH / 2} 0 V 12 H ${HUB_X}`;
+  return full ? `${toHub} V 24 H ${NOZZLE_X} V 36` : toHub;
 }
 
-const EXTERNAL_PATH = `M ${EXTERNAL_X} 0 V 24 H ${NOZZLE_X} V 36`;
+function columnOf(slotIndex: number | null, unit: number, withExternal: boolean): number | null {
+  if (slotIndex === null) {
+    return null;
+  }
+  if (slotIndex === EXTERNAL_AMS_SLOT_INDEX) {
+    return withExternal ? AMS_SLOTS_PER_UNIT : null;
+  }
+  return Math.floor(slotIndex / AMS_SLOTS_PER_UNIT) === unit ? slotIndex % AMS_SLOTS_PER_UNIT : null;
+}
 
 interface AmsFilamentPathsProps {
-  activeSlotIndex: number | null;
-  activeColor: string | null;
+  // Einheit dieser Reihe und ob sie die externe Spule enthaelt
+  unit: number;
+  withExternal: boolean;
+  slotIndex: number | null;
+  color: string | null;
+  // true: Filament ist unterwegs (wird geladen, entladen oder gewechselt)
+  partial: boolean;
 }
 
-// Filamentwege von den Faechern zur Duese; der Weg des geladenen Fachs ist in dessen Farbe gezeichnet.
-export function AmsFilamentPaths({ activeSlotIndex, activeColor }: AmsFilamentPathsProps): React.JSX.Element {
-  const columns = Array.from({ length: AMS_SLOTS_PER_UNIT }, (_, column) => column);
-  let activePath: string | null = null;
-  if (activeSlotIndex === EXTERNAL_AMS_SLOT_INDEX) {
-    activePath = EXTERNAL_PATH;
-  } else if (activeSlotIndex !== null && activeSlotIndex < AMS_SLOTS_PER_UNIT) {
-    activePath = pathFrom(activeSlotIndex);
-  }
-  const color = activePath ? (activeColor ?? "var(--accent)") : null;
+// Filamentwege von den Faechern zur Duese; der Weg des geladenen (bzw. wechselnden) Fachs ist dick in dessen Farbe.
+export function AmsFilamentPaths({ unit, withExternal, slotIndex, color, partial }: AmsFilamentPathsProps): React.JSX.Element {
+  const columns = Array.from({ length: AMS_SLOTS_PER_UNIT + (withExternal ? 1 : 0) }, (_, column) => column);
+  const column = columnOf(slotIndex, unit, withExternal);
+  const filament = color ?? "var(--accent)";
+  const activePath = column === null ? null : pathFrom(column, !partial);
+  const nozzle = column !== null && !partial ? filament : "empty";
 
   return (
     <div aria-hidden="true">
       <svg viewBox="0 0 500 36" preserveAspectRatio="none" className="block h-9 w-full" fill="none">
-        {[...columns.map(pathFrom), EXTERNAL_PATH].map((d) => (
-          <path key={d} d={d} stroke="var(--color-text-muted)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity="0.5" />
+        {columns.map((index) => (
+          <path key={index} d={pathFrom(index, true)} stroke="var(--color-border-strong)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         ))}
-        {activePath && color && (
+        {activePath && (
           <>
-            {/* dunkler Rand, damit auch ein weisser Filamentweg sichtbar bleibt */}
-            <path d={activePath} stroke="#555555" strokeWidth="5" vectorEffect="non-scaling-stroke" />
-            <path d={activePath} data-active-path={activeSlotIndex} stroke={color} strokeWidth="3" vectorEffect="non-scaling-stroke" />
+            {/* dunkler Rand nur bei sehr hellem Filament, sonst waere der Weg kaum zu sehen */}
+            {isVeryLight(color) && <path d={activePath} stroke="var(--color-text-muted)" strokeWidth="6" vectorEffect="non-scaling-stroke" />}
+            <path
+              d={activePath}
+              {...(partial ? { "data-partial-path": slotIndex } : { "data-active-path": slotIndex })}
+              stroke={filament}
+              strokeWidth="4"
+              vectorEffect="non-scaling-stroke"
+            />
           </>
         )}
+        <rect x="178" y="8" width="44" height="8" rx="2" fill="var(--color-border-strong)" />
       </svg>
-      <svg viewBox="0 0 20 24" className="relative left-[60%] block h-6 w-5 -translate-x-1/2">
+      <svg viewBox="0 0 20 24" className="relative left-[80%] block h-6 w-5 -translate-x-1/2" data-nozzle={nozzle}>
         <rect x="2" y="1" width="16" height="15" rx="3" fill="var(--color-text-muted)" />
         <path d="M6 16 H14 L10 23 Z" fill="var(--color-text-muted)" />
-        <circle cx="10" cy="8.5" r="4.5" fill={color ?? "#FFFFFF"} stroke="#555555" strokeWidth="0.75" />
+        <circle cx="10" cy="8.5" r="4.5" fill={nozzle === "empty" ? "#FFFFFF" : nozzle} stroke="#555555" strokeWidth="0.75" />
       </svg>
     </div>
   );

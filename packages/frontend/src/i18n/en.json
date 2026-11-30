@@ -895,6 +895,9 @@
       "remove": "Remove camera"
     },
     "ams": {
+      "changeLoading": "Loading filament …",
+      "changeUnloading": "Unloading filament …",
+      "changeChanging": "Changing filament …",
       "spool": "Spool",
       "title": "AMS assignment",
       "auto": "auto",

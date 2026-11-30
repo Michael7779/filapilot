@@ -6,16 +6,26 @@ interface AmsSlotTileProps {
   slot: AmsSlotView;
   // Aus diesem Fach ist gerade Filament geladen
   loaded: boolean;
+  // Dieses Fach wird gerade geladen, entladen oder gewechselt
+  pending: boolean;
+  // Angetippt (der Dialog zu diesem Fach ist offen)
+  selected: boolean;
   onSelect?: ((slotIndex: number) => void) | undefined;
 }
 
 // Ein Fach wie in der Bambu-App: Kuerzel, zugeordnete Spule, Fuellstand und eine Rolle in der gemeldeten Farbe.
-export function AmsSlotTile({ slot, loaded, onSelect }: AmsSlotTileProps): React.JSX.Element {
+export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSlotTileProps): React.JSX.Element {
   const { t } = useTranslation();
   const code = amsSlotCode(slot.slotIndex);
   const color = slot.reportedColorHex;
   const spool = slot.spoolLabel ?? t("printers.ams.none");
   const percent = slot.remainingPercent === null ? null : Math.round(slot.remainingPercent);
+
+  // Wie in Bambu Studio heisst der gruene Rahmen nur "ausgewaehlt"; geladen zeigt der Weg zur Duese.
+  let frame = slot.reportedMaterial ? "border border-black/20" : "border border-dashed border-[var(--color-text-muted)]";
+  if (selected) {
+    frame = "border-[3px] border-[var(--color-ams-active)]";
+  }
 
   const content = (
     <>
@@ -38,9 +48,7 @@ export function AmsSlotTile({ slot, loaded, onSelect }: AmsSlotTileProps): React
         )}
       </span>
       <span
-        className={`flex h-20 w-full flex-col items-center justify-between rounded-md border py-1 text-[10px] ${
-          slot.reportedMaterial ? "border-black/20" : "border-dashed border-[var(--color-text-muted)]"
-        } ${loaded ? "outline-2 outline-offset-1 outline-[var(--accent)]" : ""}`}
+        className={`flex h-20 w-full flex-col items-center justify-between rounded-md py-1 text-[10px] ${frame}`}
         style={{ backgroundColor: color ?? "#FFFFFF", color: readableTextColor(color) }}
       >
         <span className="h-3 opacity-80">{slot.auto ? t("printers.ams.auto") : ""}</span>
@@ -59,12 +67,14 @@ export function AmsSlotTile({ slot, loaded, onSelect }: AmsSlotTileProps): React
       onClick={() => onSelect(slot.slotIndex)}
       aria-label={description}
       title={description}
+      aria-pressed={selected}
       data-loaded={loaded}
+      data-pending={pending}
     >
       {content}
     </button>
   ) : (
-    <div className={className} title={description} data-loaded={loaded}>
+    <div className={className} title={description} data-loaded={loaded} data-pending={pending}>
       {content}
     </div>
   );

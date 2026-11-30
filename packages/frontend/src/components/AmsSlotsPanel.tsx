@@ -135,6 +135,8 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
         units={units}
         activeSlotIndex={liveStatus?.connected ? (liveStatus.activeSlotIndex ?? null) : null}
         humidity={liveStatus?.connected ? (liveStatus.amsHumidity ?? []) : []}
+        change={liveStatus?.connected ? liveStatus.filamentChange : null}
+        selectedSlotIndex={openSlot}
         onSelect={canEdit ? setOpenSlot : undefined}
       />
       {selected && (

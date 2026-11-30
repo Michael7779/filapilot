@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.49.0] - 2026-11-30
+
+### Hinzugefuegt
+- Drucker: Während Filament geladen, entladen oder gewechselt wird, steht das unter der AMS, und der Weg des betroffenen Fachs ist bis zum Verteiler gezeichnet, sofern der Drucker den Vorgang meldet.
+
+### Geändert
+- Drucker: Die AMS sieht nun wie in Bambu Studio aus: Das geladene Fach erkennt man am farbigen Weg bis zur Düse, der grüne Rahmen zeigt nur noch das Fach, das du gerade angetippt hast.
+
 ## [0.48.1] - 2026-11-29
 
 ### Geändert

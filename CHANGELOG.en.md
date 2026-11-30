@@ -7,6 +7,14 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.49.0] - 2026-11-30
+
+### Added
+- Printers: while filament is being loaded, unloaded or changed, this is shown below the AMS and the path of the affected slot is drawn up to the splitter, if the printer reports it.
+
+### Changed
+- Printers: the AMS now looks like in Bambu Studio: the loaded slot is shown by the colored path down to the nozzle, and the green frame only marks the slot you have tapped.
+
 ## [0.48.1] - 2026-11-29
 
 ### Changed

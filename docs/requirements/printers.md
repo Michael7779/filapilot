@@ -139,8 +139,8 @@ Reine Anzeige; Lesen und Zuordnen bleiben bei den geprueften Routen `/api/printe
   Test: `packages/frontend/tests/unit/amsGraphic.test.tsx`.
 - **R26**: Meldet der Drucker das geladene Fach (`tray_now`), ist es samt Weg hervorgehoben; meldet er die Luftfeuchte in Prozent (`humidity_raw`), steht sie ueber der AMS. Ohne Meldung entfaellt die Anzeige; die Stufe 1-5 (`humidity`) wird nicht gedeutet.
   Test: `packages/backend/tests/unit/bambuConnector.test.ts`, `packages/frontend/tests/unit/amsGraphic.test.tsx`.
-- OP-P13: Beide Felder sind nicht dokumentiert und am echten P1S ueber die Cloud noch nicht bestaetigt.
-- OP-P14 (2026-11-29, offen): Am echten P1S ist noch nicht belegt, dass er im Cloud-Betrieb ohne LAN-Only-Modus ein Bild liefert. Quellen sind nur Community-Projekte und widersprechen sich fuer diesen Fall. Pruefen mit `scripts/test-p1s-camera.mjs <IP>` oder in der App; die NAS muss den Drucker im Heimnetz erreichen.
+- OP-P13 ✅ (2026-11-30): Am echten P1S ueber die Cloud kommen Luftfeuchte (`humidity_raw`) und geladenes Fach (`tray_now`) an; nach dem Laden war Fach 2 hervorgehoben, nach dem Entladen keines.
+- OP-P14 ✅ (2026-11-30): Ein echter P1S, ueber die Bambu Cloud verbunden, liefert im Heimnetz ueber Port 6000 ein Kamerabild; der LAN-Only-Modus ist dafuer nicht noetig (der Drucker bleibt dabei in der Cloud). Bestaetigt nur fuer dieses Geraet und seine Firmware.
 
 ## 1.7 Kamerabild (ab 0.48.0)
 
@@ -152,3 +152,11 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
   Test: `tests/unit/bambuCamera.test.ts`, `tests/security/printerCamera.test.ts`.
 - **R29**: Die Drucker-Karte zeigt das Bild (etwa alle 2 s neu, nach Fehler nach 10 s, nicht bei verdeckter Seite), laesst es ausblenden (je Browser gemerkt) und bietet dem Besitzer eines Cloud-Druckers die Einrichtung an: ab 0.48.1 als gestricheltes Feld mit Kamerasymbol und Button an der Stelle des Bildes; Ausblenden und Einstellungen sind Buttons mit Rahmen.
   Test: `packages/frontend/tests/unit/printerCamera.test.tsx`, `packages/frontend/tests/unit/cameraPolling.test.ts`.
+
+## 1.8 Filamentwechsel anzeigen (ab 0.49.0)
+
+- **R30**: Meldet der Drucker einen Filamentwechsel, steht unter der AMS "Filament wird geladen / entladen / gewechselt …" mit dem Fach, soweit bekannt; dessen Weg ist bis zum Verteiler gezeichnet. Erkannt aus `stg_cur` (24 laden, 22 entladen, 4 wechseln), sonst aus dem oberen Byte von `ams_status` (1) mit dem Ziel `tray_tar` (255 = entladen). Nur mit bestehender Verbindung.
+  Test: `packages/backend/tests/unit/bambuConnector.test.ts`, `packages/frontend/tests/unit/amsGraphic.test.tsx`.
+- **R31**: Wie in Bambu Studio zeigt nur der Weg bis zur Duese (in der Filamentfarbe) das geladene Fach; der gruene Rahmen (`--color-ams-active`) heisst "ausgewaehlt" und erscheint, solange der Dialog zum Fach offen ist. Die Auswahl in Bambu Studio selbst meldet der Drucker nicht. Laden/Entladen aus FilaPilot heraus gibt es nicht (Bambu sperrt Steuerbefehle fuer Programme Dritter im Cloud-Betrieb).
+  Test: `packages/frontend/tests/unit/amsGraphic.test.tsx`.
+- OP-P15: Offen am echten P1S: ob beim Laden/Entladen aus Bambu Studio oder am Drucker der Hinweis erscheint (nur aus Quellcode von Bambu Studio und ha-bambulab abgeleitet).

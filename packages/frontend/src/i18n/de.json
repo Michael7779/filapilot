@@ -895,6 +895,9 @@
       "remove": "Kamera entfernen"
     },
     "ams": {
+      "changeLoading": "Filament wird geladen …",
+      "changeUnloading": "Filament wird entladen …",
+      "changeChanging": "Filament wird gewechselt …",
       "spool": "Spule",
       "title": "AMS-Zuordnung",
       "auto": "auto",

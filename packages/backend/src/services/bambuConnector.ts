@@ -105,14 +105,51 @@ function parseAmsSlots(print: Record<string, unknown>): AmsSlotStatus[] {
   return slots;
 }
 
-// "tray_now": 0-15 = Einheit * 4 + Fach, 254 = externe Spule, 255 = nichts geladen. Andere Kennungen (z.B. AMS HT) bleiben aussen vor.
-function toActiveSlot(print: Record<string, unknown>): number | null {
-  const index = toIntegerId((print.ams as { tray_now?: unknown } | undefined)?.tray_now);
+// "tray_now"/"tray_tar": 0-15 = Einheit * 4 + Fach, 254 = externe Spule, 255 = keins. Andere Kennungen (z.B. AMS HT) bleiben aussen vor.
+function toSlotId(value: unknown): number | null {
+  const index = toIntegerId(value);
   if (index === null) {
     return null;
   }
   const inAms = index >= 0 && index < AMS_SLOTS_PER_UNIT * MAX_AMS_UNITS;
   return inAms || index === EXTERNAL_AMS_SLOT_INDEX ? index : null;
+}
+
+function amsTray(print: Record<string, unknown>, key: "tray_now" | "tray_tar"): unknown {
+  return (print.ams as Partial<Record<typeof key, unknown>> | undefined)?.[key];
+}
+
+// Arbeitsschritte ("stg_cur") rund ums Filament, laut Bambu Studio: 4 = wechseln, 22 = entladen, 24 = laden.
+const STAGE_ACTIONS: Record<number, "changing" | "unloading" | "loading"> = { 4: "changing", 22: "unloading", 24: "loading" };
+// Oberes Byte von "ams_status" waehrend eines Filamentwechsels (Bambu Studio: AMS_STATUS_MAIN_FILAMENT_CHANGE).
+const AMS_FILAMENT_CHANGE = 1;
+
+// Der Schritt sagt am genauesten, was passiert; sonst zeigt der AMS-Zustand den Wechsel, und das Ziel (255 = keins) die Richtung.
+function changeAction(print: Record<string, unknown>): "changing" | "unloading" | "loading" | null {
+  const stage = toIntegerId(print.stg_cur);
+  const byStage = stage === null ? undefined : STAGE_ACTIONS[stage];
+  if (byStage) {
+    return byStage;
+  }
+  const status = toIntegerId(print.ams_status);
+  if (status === null || ((status >> 8) & 0xff) !== AMS_FILAMENT_CHANGE) {
+    return null;
+  }
+  const target = amsTray(print, "tray_tar");
+  if (toIntegerId(target) === 255) {
+    return "unloading";
+  }
+  return toSlotId(target) === null ? "changing" : "loading";
+}
+
+function toFilamentChange(print: Record<string, unknown>): PrinterLiveStatus["filamentChange"] {
+  const action = changeAction(print);
+  if (!action) {
+    return null;
+  }
+  const now = toSlotId(amsTray(print, "tray_now"));
+  const target = toSlotId(amsTray(print, "tray_tar"));
+  return { action, slotIndex: action === "unloading" ? now : (target ?? now) };
 }
 
 // "humidity_raw" ist die Luftfeuchte in Prozent. Das aeltere Feld "humidity" ist nur eine Stufe 1-5 und wird nicht gedeutet.
@@ -158,7 +195,8 @@ export function parseBambuReport(printerId: string, raw: unknown): PrinterLiveSt
     remainingSeconds:
       typeof print.mc_remaining_time === "number" ? print.mc_remaining_time * 60 : null,
     amsSlots: parseAmsSlots(print),
-    activeSlotIndex: toActiveSlot(print),
+    activeSlotIndex: toSlotId(amsTray(print, "tray_now")),
+    filamentChange: toFilamentChange(print),
     amsHumidity: parseHumidity(print)
   };
 }

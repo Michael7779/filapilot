@@ -152,4 +152,24 @@ describe("parseBambuReport", () => {
     });
     assert.deepEqual(status?.amsHumidity, []);
   });
+
+  const change = (print: Record<string, unknown>) => parseBambuReport("p", { print })?.filamentChange;
+
+  it("meldet Laden, Entladen und Wechseln aus dem Arbeitsschritt (stg_cur) mit dem betroffenen Fach", () => {
+    assert.deepEqual(change({ stg_cur: 24, ams: { tray_now: "255", tray_tar: "1", ams: [] } }), { action: "loading", slotIndex: 1 });
+    assert.deepEqual(change({ stg_cur: 22, ams: { tray_now: "2", tray_tar: "255", ams: [] } }), { action: "unloading", slotIndex: 2 });
+    assert.deepEqual(change({ stg_cur: 4, ams: { tray_now: "0", tray_tar: "254", ams: [] } }), { action: "changing", slotIndex: 254 });
+    assert.deepEqual(change({ stg_cur: 24 }), { action: "loading", slotIndex: null });
+  });
+
+  it("erkennt den Wechsel sonst am AMS-Zustand (oberes Byte 1) und richtet sich nach dem Ziel", () => {
+    assert.deepEqual(change({ ams_status: 0x0105, ams: { tray_now: "255", tray_tar: "1", ams: [] } }), { action: "loading", slotIndex: 1 });
+    assert.deepEqual(change({ ams_status: 0x0104, ams: { tray_now: "3", tray_tar: "255", ams: [] } }), { action: "unloading", slotIndex: 3 });
+    assert.deepEqual(change({ ams_status: 0x0102, stg_cur: -1 }), { action: "changing", slotIndex: null });
+  });
+
+  it("meldet ohne laufenden Wechsel nichts, auch wenn Ziel und geladenes Fach noch abweichen", () => {
+    const ams = { tray_now: "255", tray_tar: "1", ams: [] };
+    assert.deepEqual([change({ ams }), change({ ams_status: 0, stg_cur: 255, ams }), change({ ams_status: 0x0300, stg_cur: 0, ams }), change({})], [null, null, null, null]);
+  });
 });

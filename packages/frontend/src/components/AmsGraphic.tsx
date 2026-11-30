@@ -2,12 +2,15 @@ import { useTranslation } from "react-i18next";
 import { AMS_SLOTS_PER_UNIT, EXTERNAL_AMS_SLOT_INDEX, type AmsSlotView } from "@filapilot/shared";
 import { AmsSlotTile } from "./AmsSlotTile.js";
 import { AmsFilamentPaths } from "./AmsFilamentPaths.js";
+import { AmsChangeNotice, type FilamentChange } from "./AmsChangeNotice.js";
 
 interface AmsGraphicProps {
   slots: AmsSlotView[];
   units: number[];
   activeSlotIndex: number | null;
   humidity: { unit: number; percent: number }[];
+  change?: FilamentChange | null | undefined;
+  selectedSlotIndex?: number | null;
   // Nur mit Schreibrecht gesetzt: macht die Faecher anklickbar
   onSelect?: ((slotIndex: number) => void) | undefined;
 }
@@ -27,12 +30,21 @@ function Humidity({ percent }: { percent: number }): React.JSX.Element {
 }
 
 // Die AMS (und die externe Spule) grafisch, angelehnt an die Bambu-App. Die erste Reihe enthaelt auch die externe Spule.
-export function AmsGraphic({ slots, units, activeSlotIndex, humidity, onSelect }: AmsGraphicProps): React.JSX.Element {
+export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, selectedSlotIndex, onSelect }: AmsGraphicProps): React.JSX.Element {
   const bySlot = new Map(slots.map((slot) => [slot.slotIndex, slot]));
   const view = (slotIndex: number): AmsSlotView => bySlot.get(slotIndex) ?? { slotIndex, ...EMPTY };
   const tile = (slotIndex: number): React.JSX.Element => (
-    <AmsSlotTile key={slotIndex} slot={view(slotIndex)} loaded={activeSlotIndex === slotIndex} onSelect={onSelect} />
+    <AmsSlotTile
+      key={slotIndex}
+      slot={view(slotIndex)}
+      loaded={activeSlotIndex === slotIndex}
+      pending={change?.slotIndex === slotIndex}
+      selected={selectedSlotIndex === slotIndex}
+      onSelect={onSelect}
+    />
   );
+  // Waehrend eines Wechsels zeigt der Weg des betroffenen Fachs nur bis zum Verteiler, sonst der des geladenen bis zur Duese.
+  const pathSlot = change ? change.slotIndex : activeSlotIndex;
 
   return (
     <div className="flex flex-col gap-2">
@@ -45,16 +57,17 @@ export function AmsGraphic({ slots, units, activeSlotIndex, humidity, onSelect }
               {Array.from({ length: AMS_SLOTS_PER_UNIT }, (_, tray) => tile(unit * AMS_SLOTS_PER_UNIT + tray))}
               {row === 0 && <div className="grid border-l border-[var(--color-border)]">{tile(EXTERNAL_AMS_SLOT_INDEX)}</div>}
             </div>
-            {/* Bei mehreren Einheiten waeren die Wege irrefuehrend - dort zeigt nur der Rahmen das geladene Fach. */}
-            {units.length === 1 && (
-              <AmsFilamentPaths
-                activeSlotIndex={activeSlotIndex}
-                activeColor={activeSlotIndex === null ? null : view(activeSlotIndex).reportedColorHex}
-              />
-            )}
+            <AmsFilamentPaths
+              unit={unit}
+              withExternal={row === 0}
+              slotIndex={pathSlot}
+              color={pathSlot === null ? null : view(pathSlot).reportedColorHex}
+              partial={Boolean(change)}
+            />
           </div>
         );
       })}
+      {change && <AmsChangeNotice change={change} />}
     </div>
   );
 }
