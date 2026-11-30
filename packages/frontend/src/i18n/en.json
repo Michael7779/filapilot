@@ -906,8 +906,9 @@
       "speedStandard": "Standard",
       "speedSport": "Sport",
       "speedLudicrous": "Ludicrous",
-      "lightOn": "Light on",
-      "lightOff": "Light off",
+      "chamberLight": "Chamber light",
+      "stateOn": "On",
+      "stateOff": "Off",
       "lightFailed": "Couldn't switch the light.",
       "lightNoAnswer": "No answer from the printer - it may not have accepted the command."
     },

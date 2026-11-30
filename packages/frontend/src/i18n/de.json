@@ -906,8 +906,9 @@
       "speedStandard": "Standard",
       "speedSport": "Sport",
       "speedLudicrous": "Wahnsinnig",
-      "lightOn": "Licht an",
-      "lightOff": "Licht aus",
+      "chamberLight": "Kammerlicht",
+      "stateOn": "An",
+      "stateOff": "Aus",
       "lightFailed": "Das Licht konnte nicht geschaltet werden.",
       "lightNoAnswer": "Keine Rückmeldung vom Drucker - er hat den Befehl vielleicht nicht angenommen."
     },

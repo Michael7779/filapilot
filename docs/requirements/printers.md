@@ -167,6 +167,6 @@ Threat-Model: (1) Fremde oder Betrachter koennten am Geraet schalten oder eigene
 
 - **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; 0-15 als Prozent in Zehnerschritten) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
   Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
-- **R33**: `POST /api/printers/:id/light` schaltet das Kammerlicht ueber die bestehende Verbindung (409, wenn getrennt). Der Schalter zeigt den vom Drucker gemeldeten Zustand; bleibt die Rueckmeldung 8 s aus, erscheint ein Hinweis. Weitere Steuerbefehle gibt es nicht (Bambu sperrt sie im Cloud-Betrieb).
+- **R33**: `POST /api/printers/:id/light` schaltet das Kammerlicht ueber die bestehende Verbindung (409, wenn getrennt). Der Schalter zeigt den vom Drucker gemeldeten Zustand (ab 0.50.1 als Schiebeschalter "Kammerlicht An/Aus", ohne Schreibrecht nur in Worten); bleibt die Rueckmeldung 8 s aus, erscheint ein Hinweis. Weitere Steuerbefehle gibt es nicht (Bambu sperrt sie im Cloud-Betrieb).
   Test: `tests/security/printerLight.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
-- OP-P16: Offen am echten P1S: ob die Bambu Cloud den Licht-Befehl annimmt und die Werte (Format nur aus Community-Quellen) stimmen.
+- OP-P16 (teilweise ✅, 2026-11-30): Am echten P1S ueber die Bambu Cloud laesst sich das Kammerlicht schalten. Noch offen: ob Temperaturen, Luefter und Geschwindigkeit zu Bambu Studio passen.

@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.50.1] - 2026-11-30
+
+### Geändert
+- Drucker: Das Kammerlicht ist jetzt ein Schiebeschalter. Stellung, Farbe und das Wort „An“ oder „Aus“ zeigen, ob das Licht gerade brennt.
+
 ## [0.50.0] - 2026-11-30
 
 ### Hinzugefuegt

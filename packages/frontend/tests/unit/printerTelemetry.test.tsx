@@ -43,12 +43,23 @@ describe("Werte und Licht auf der Drucker-Karte", () => {
     }
   });
 
-  it("bietet den Licht-Schalter mit seinem Zustand nur mit Schreibrecht an", () => {
-    assert.match(render(status(values)), /<button[^>]*aria-pressed="true"[^>]*>.*Licht an/s);
-    assert.match(render(status({ ...values, lightOn: false })), /<button[^>]*aria-pressed="false"[^>]*>.*Licht aus/s);
+  it("zeigt das Kammerlicht als Schiebeschalter, dessen Stellung und Wort den Zustand nennen", () => {
+    const on = render(status(values));
+    assert.match(on, /<button[^>]*role="switch"[^>]*aria-checked="true"/);
+    assert.match(on, />Kammerlicht</);
+    assert.match(on, /data-knob="on"/);
+    assert.match(on, />An</);
+    const off = render(status({ ...values, lightOn: false }));
+    assert.match(off, /<button[^>]*role="switch"[^>]*aria-checked="false"/);
+    assert.match(off, /data-knob="off"/);
+    assert.match(off, />Aus</);
+  });
+
+  it("zeigt ohne Schreibrecht nur den Zustand in Worten", () => {
     const viewer = render(status(values), false);
     assert.doesNotMatch(viewer, /<button/);
-    assert.ok(viewer.includes("Licht an"));
+    assert.ok(viewer.includes("Kammerlicht: An"));
+    assert.ok(render(status({ ...values, lightOn: false }), false).includes("Kammerlicht: Aus"));
   });
 
   it("laesst Unbekanntes weg und zeigt ohne Verbindung oder Werte nichts", () => {
@@ -56,7 +67,7 @@ describe("Werte und Licht auf der Drucker-Karte", () => {
       status({ ...values, nozzleTargetC: null, fans: { part: 30, aux: null, chamber: null }, speedLevel: null, speedPercent: null, lightOn: null })
     );
     assert.ok(partial.includes("202 °C"));
-    assert.doesNotMatch(partial, /Aux|Geschwindigkeit|Licht/);
+    assert.doesNotMatch(partial, /Aux|Geschwindigkeit|Kammerlicht/);
     const nothing: Telemetry = { nozzleC: null, nozzleTargetC: null, bedC: null, bedTargetC: null, fans: { part: null, aux: null, chamber: null }, speedLevel: null, speedPercent: null, lightOn: null };
     assert.equal(render(status(nothing)), "");
     assert.equal(render(status(values, false)), "");

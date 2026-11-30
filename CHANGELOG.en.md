@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.50.1] - 2026-11-30
+
+### Changed
+- Printers: the chamber light is now a slide switch. Its position, color and the word "On" or "Off" show whether the light is currently on.
+
 ## [0.50.0] - 2026-11-30
 
 ### Added

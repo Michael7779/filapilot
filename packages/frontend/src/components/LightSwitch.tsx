@@ -5,11 +5,15 @@ import { apiRequest, ApiRequestError } from "../lib/api.js";
 // So lange wird auf die Rueckmeldung des Druckers gewartet, bevor ein Hinweis erscheint.
 const ANSWER_WAIT_MS = 8000;
 
-function BulbIcon({ on }: { on: boolean }): React.JSX.Element {
+// Schiebeschalter: Knopf links und grau = aus, rechts und gruen = an.
+function Track({ on }: { on: boolean }): React.JSX.Element {
   return (
-    <svg viewBox="0 0 24 24" className="size-4" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 3 a6 6 0 0 0 -3.5 10.9 V16 h7 v-2.1 A6 6 0 0 0 12 3 Z M9.5 19 h5 M10.5 21.5 h3" />
-    </svg>
+    <span
+      className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ${on ? "justify-end bg-[var(--color-ams-active)]" : "justify-start bg-[var(--color-border-strong)]"}`}
+      aria-hidden="true"
+    >
+      <span data-knob={on ? "on" : "off"} className="size-4 rounded-full bg-white shadow" />
+    </span>
   );
 }
 
@@ -47,23 +51,27 @@ export function LightSwitch({ printerId, on, canControl }: { printerId: string; 
     }
   }
 
-  const label = t(on ? "printers.values.lightOn" : "printers.values.lightOff");
-  const look = `flex w-fit items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
-    on ? "border-[var(--color-ams-active)] text-[var(--color-ams-active-text)]" : "border-[var(--color-border)] text-[var(--color-text-secondary)]"
-  }`;
+  const name = t("printers.values.chamberLight");
+  const state = t(on ? "printers.values.stateOn" : "printers.values.stateOff");
 
   return (
     <div className="flex flex-col gap-1">
       {canControl ? (
-        <button type="button" onClick={() => void toggle()} disabled={wanted !== null} aria-pressed={on} className={`${look} disabled:opacity-60`}>
-          <BulbIcon on={on} />
-          {label}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={name}
+          onClick={() => void toggle()}
+          disabled={wanted !== null}
+          className="flex w-fit items-center gap-2 rounded-lg py-1 text-xs font-medium disabled:opacity-60"
+        >
+          <span className="text-[var(--color-text-secondary)]">{name}</span>
+          <Track on={on} />
+          <span className={on ? "font-semibold text-[var(--color-ams-active-text)]" : "text-[var(--color-text-muted)]"}>{state}</span>
         </button>
       ) : (
-        <span className={look}>
-          <BulbIcon on={on} />
-          {label}
-        </span>
+        <span className="text-xs font-medium text-[var(--color-text-secondary)]">{`${name}: ${state}`}</span>
       )}
       {message && <p className="text-xs text-[var(--color-danger)]">{message}</p>}
     </div>
