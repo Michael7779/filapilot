@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.52.0] - 2026-12-02
+
+### Geändert
+- Spulen: Beim Aktualisieren aus der Bambu-Cloud wird jetzt nachgefragt, wenn eine neue Spule zu einer ungeöffneten Spule in deinem Bestand passen könnte. Du wählst, ob sie mit dieser Spule verknüpft oder als neue Spule angelegt wird, damit nichts doppelt gezählt wird. Bisher wurde ohne Rückfrage eine neue Spule angelegt oder still verknüpft.
+- Dashboard: Neue Spulen aus der Cloud, die noch auf deine Entscheidung warten, stehen unter „Braucht Aufmerksamkeit“. Auf der Spulen-Seite beantwortest du die Frage mit „Jetzt zuordnen“. Bis dahin wird nichts angelegt, auch nicht beim automatischen Abgleich.
+
 ## [0.51.1] - 2026-12-02
 
 ### Behoben

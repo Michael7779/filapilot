@@ -222,8 +222,22 @@ export interface ImportContext {
 
 export const MATERIAL_SELECT = { id: true, name: true, manufacturerId: true, printTempMinC: true, printTempMaxC: true, bedTempC: true } as const;
 
+// Hersteller und Material nur nachschlagen, nie anlegen (fuer die Rueckfrage beim Abgleich - eine Spule, die noch auf eine Antwort
+// wartet, darf keinen Hersteller und kein Material hinterlassen).
+export function findManufacturerId(context: ImportContext, spool: MappedSpool): string | undefined {
+  return context.manufacturers.get(key(spool.vendor));
+}
+
+export function findCatalogMaterial(context: ImportContext, spool: MappedSpool, manufacturerId: string): CatalogMaterial | undefined {
+  const wantedName = key(spool.materialName);
+  return (
+    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === manufacturerId) ??
+    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === null)
+  );
+}
+
 export async function ensureManufacturer(context: ImportContext, spool: MappedSpool): Promise<string> {
-  const known = context.manufacturers.get(key(spool.vendor));
+  const known = findManufacturerId(context, spool);
   if (known) {
     return known;
   }
@@ -236,10 +250,7 @@ export async function ensureManufacturer(context: ImportContext, spool: MappedSp
 // Erst ein Produkt des Herstellers, dann ein allgemeines Material gleichen Namens, sonst neu anlegen (Temperaturen vom
 // allgemeinen Material gleichen Typs, sonst Standardwerte).
 export async function ensureMaterial(context: ImportContext, spool: MappedSpool, manufacturerId: string): Promise<CatalogMaterial> {
-  const wantedName = key(spool.materialName);
-  const found =
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === manufacturerId) ??
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === null);
+  const found = findCatalogMaterial(context, spool, manufacturerId);
   if (found) {
     return found;
   }
@@ -297,7 +308,7 @@ async function importOne(context: ImportContext, spool: MappedSpool): Promise<vo
 // (Vorschlag aus buildPreview bzw. bei automatischem Abgleich ein eindeutiger Treffer) - so zaehlt der Bestand
 // nicht doppelt. Die Ziel-Spule wird serverseitig erneut geprueft (Lager, ungeoeffnet, noch nicht verknuepft) -
 // der Vorschlag aus der Vorschau koennte inzwischen ueberholt sein.
-async function linkExistingUnopenedSpool(context: ImportContext, spool: MappedSpool, targetSpoolId: string): Promise<void> {
+export async function linkExistingUnopenedSpool(context: ImportContext, spool: MappedSpool, targetSpoolId: string): Promise<"created" | "linked"> {
   const target = await context.tx.spool.findUnique({
     where: { id: targetSpoolId },
     select: { id: true, inventoryId: true, openedAt: true, bambuCloudId: true, spoolmanId: true, remainingWeightG: true, initialWeightG: true, note: true }
@@ -305,7 +316,7 @@ async function linkExistingUnopenedSpool(context: ImportContext, spool: MappedSp
   if (!target || target.inventoryId !== context.inventoryId || target.openedAt || target.bambuCloudId || target.spoolmanId) {
     await createSpoolFromCloud(context, spool);
     context.summary.created += 1;
-    return;
+    return "created";
   }
   const remaining = Math.min(spool.remainingG, target.initialWeightG);
   const note = noteToAdopt(target.note, spool.note);
@@ -323,6 +334,7 @@ async function linkExistingUnopenedSpool(context: ImportContext, spool: MappedSp
     description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: mit Bambu-Cloud-Spule verknuepft statt neu angelegt`
   });
   context.summary.linked += 1;
+  return "linked";
 }
 
 // Legt eine Spule aus den Daten der Cloud an (Hersteller und Material werden bei Bedarf angelegt). Eine Spule, die
@@ -352,20 +364,6 @@ export async function createSpoolFromCloud(context: ImportContext, spool: Mapped
     description: `${spool.vendor} ${material.name} ${spool.colorName}`,
     after: cloudSpoolSnapshot(context.inventoryName, spool, material.name, spool.remainingG)
   });
-}
-
-// Fuer den unbeaufsichtigten automatischen Abgleich (kein Benutzer da, um einen Vorschlag zu bestaetigen): bei
-// einem eindeutigen Treffer wird still verknuepft statt neu angelegt - sichtbar im Protokoll, nicht rueckfragbar.
-export async function createOrAutoLinkSpoolFromCloud(context: ImportContext, spool: MappedSpool): Promise<"created" | "linked"> {
-  const manufacturerId = await ensureManufacturer(context, spool);
-  const material = await ensureMaterial(context, spool, manufacturerId);
-  const match = await findUnopenedMatch(context.tx, context.inventoryId, manufacturerId, material.id, spool.colorHex);
-  if (match) {
-    await linkExistingUnopenedSpool(context, spool, match.id);
-    return "linked";
-  }
-  await createSpoolFromCloud(context, spool);
-  return "created";
 }
 
 // Laedt Hersteller und Materialien fuer einen Lauf (Import oder Abgleich).

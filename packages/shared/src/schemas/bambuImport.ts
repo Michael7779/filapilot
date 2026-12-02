@@ -74,7 +74,35 @@ export interface BambuConnectionInfo {
   lastSyncError: string | null;
   // Intervall des automatischen Abgleichs laut Einstellungen in Minuten (0 = aus)
   autoSyncMinutes: number;
+  // So viele neue Cloud-Spulen warten darauf, dass jemand entscheidet, ob sie zu einer ungeoeffneten Spule im Bestand gehoeren
+  pendingSpools: number;
 }
+
+// Eine ungeoeffnete Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte.
+export interface BambuSyncCandidate {
+  spoolId: string;
+  label: string;
+  colorHex: string | null;
+  // true = Farbe (fast) gleich - dann ist das mit hoher Wahrscheinlichkeit dieselbe Spule
+  closeColor: boolean;
+}
+
+// Eine neue Spule aus der Cloud, bei der der Abgleich nicht allein entscheidet, sondern nachfragt.
+export interface BambuSyncQuestion {
+  cloudId: string;
+  label: string;
+  colorHex: string | null;
+  remainingG: number;
+  totalG: number;
+  candidates: BambuSyncCandidate[];
+}
+
+// Antwort auf die Rueckfragen: Cloud-ID -> ID der ungeoeffneten Spule, mit der verknuepft wird, oder null = als neue Spule anlegen.
+export const bambuSyncDecisionsSchema = z.object({
+  decisions: z.record(z.string().min(1).max(200), z.string().uuid().nullable()).refine((entries) => Object.keys(entries).length <= 200)
+    .default({})
+});
+export type BambuSyncDecisions = z.infer<typeof bambuSyncDecisionsSchema>["decisions"];
 
 export interface BambuSyncSummary {
   created: number;
@@ -90,6 +118,8 @@ export interface BambuSyncSummary {
   // Statt neu angelegt: mit einer bereits vorhandenen, eindeutig passenden ungeoeffneten Spule verknuepft
   // (gleicher Hersteller/Material/Farbe) - verhindert doppelten Bestand ohne Rueckfrage (Sync laeuft unbeaufsichtigt).
   linked: number;
+  // Neue Cloud-Spulen mit passenden ungeoeffneten Spulen im Bestand: noch NICHT angelegt, es wird erst nachgefragt.
+  pending: BambuSyncQuestion[];
 }
 
 export interface BambuLoginResult {

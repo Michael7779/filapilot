@@ -56,10 +56,12 @@ export function backupSignal(
 export type BambuSignal =
   | { kind: "tokenExpired" }
   | { kind: "syncFailed"; reason: string }
+  | { kind: "pendingSpools"; count: number }
   | { kind: "tokenExpiresSoon"; days: number };
 
-// Signal fuer eine gemerkte Bambu-Cloud-Verbindung: abgelaufenes Token, fehlgeschlagener Abgleich, bald ablaufendes Token (in dieser
-// Rangfolge, es wird nur das wichtigste gemeldet). Ohne Verbindung gibt es nichts zu warnen.
+// Signal fuer eine gemerkte Bambu-Cloud-Verbindung: abgelaufenes Token, fehlgeschlagener Abgleich, neue Cloud-Spulen die auf eine
+// Zuordnung warten, bald ablaufendes Token (in dieser Rangfolge, es wird nur das wichtigste gemeldet). Ohne Verbindung gibt es nichts
+// zu warnen.
 export function bambuSignal(info: BambuConnectionInfo, now: Date): BambuSignal | null {
   if (!info.connected) {
     return null;
@@ -71,6 +73,9 @@ export function bambuSignal(info: BambuConnectionInfo, now: Date): BambuSignal |
   }
   if (info.lastSyncError) {
     return { kind: "syncFailed", reason: info.lastSyncError };
+  }
+  if (info.pendingSpools > 0) {
+    return { kind: "pendingSpools", count: info.pendingSpools };
   }
   if (remainingMs !== null && remainingMs <= BAMBU_TOKEN_WARN_DAYS * DAY_MS) {
     return { kind: "tokenExpiresSoon", days: Math.ceil(remainingMs / DAY_MS) };

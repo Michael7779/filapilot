@@ -9,6 +9,7 @@ import type {
   BambuSyncSummary
 } from "@filapilot/shared";
 import { BambuConnectionPanel } from "./BambuConnectionPanel.js";
+import { BambuSyncQuestionsModal } from "./BambuSyncQuestionsModal.js";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 
@@ -58,6 +59,8 @@ export function BambuImportModal({
   const [connection, setConnection] = useState<BambuConnectionInfo | null>(null);
   const [remember, setRemember] = useState(true);
   const [syncSummary, setSyncSummary] = useState<BambuSyncSummary | null>(null);
+  // Rueckfragen des Abgleichs (neue Cloud-Spule, die eine ungeoeffnete Spule im Bestand sein koennte)
+  const [syncQuestions, setSyncQuestions] = useState<BambuSyncSummary["pending"]>([]);
   const [region, setRegion] = useState<BambuRegion>("global");
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
@@ -96,7 +99,8 @@ export function BambuImportModal({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
+      // Bei offenen Rueckfragen schliesst ESC nur diese (ihr Dialog liegt oben), nicht den ganzen Import-Dialog.
+      if (event.key === "Escape" && syncQuestions.length === 0) {
         close();
       }
     }
@@ -149,12 +153,17 @@ export function BambuImportModal({
     });
   }
 
+  function showSyncSummary(result: BambuSyncSummary): void {
+    setSyncSummary(result);
+    setSyncQuestions(result.pending);
+    setStep("result");
+    onImported();
+    onConnectionChanged();
+  }
+
   async function handleSync(): Promise<void> {
     await run(async () => {
-      setSyncSummary(await apiRequest<BambuSyncSummary>(`${base}/sync`, { method: "POST" }));
-      setStep("result");
-      onImported();
-      onConnectionChanged();
+      showSyncSummary(await apiRequest<BambuSyncSummary>(`${base}/sync`, { method: "POST" }));
     });
   }
 
@@ -473,6 +482,9 @@ export function BambuImportModal({
               })}
             </p>
             {syncSummary.linked > 0 && <p className="text-xs text-[var(--color-text-secondary)]">{t("bambu.linked", { count: syncSummary.linked })}</p>}
+            {syncSummary.pending.length > 0 && (
+              <p className="text-xs text-[var(--color-text-secondary)]">{t("bambu.syncPending", { count: syncSummary.pending.length })}</p>
+            )}
             {syncSummary.archiveBlocked && <p className="text-xs text-[var(--color-danger)]">{t("bambu.syncBlocked")}</p>}
             <div className="flex justify-end">
               <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: "var(--accent)" }}>
@@ -502,6 +514,14 @@ export function BambuImportModal({
         {notice && <p className="text-sm text-[var(--color-text-secondary)]">{notice}</p>}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
       </div>
+      {syncQuestions.length > 0 && (
+        <BambuSyncQuestionsModal
+          inventoryId={inventoryId}
+          questions={syncQuestions}
+          onLater={() => setSyncQuestions([])}
+          onDone={showSyncSummary}
+        />
+      )}
     </div>
   );
 }

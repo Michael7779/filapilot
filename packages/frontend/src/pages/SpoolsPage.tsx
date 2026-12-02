@@ -31,6 +31,7 @@ import { BulkSpoolModal } from "../components/BulkSpoolModal.js";
 import { SpoolFilterBar } from "../components/SpoolFilterBar.js";
 import { SpoolOpenedTabs, spoolTabPanelId } from "../components/SpoolOpenedTabs.js";
 import { useSpoolOpenedTabs } from "../hooks/useSpoolOpenedTabs.js";
+import { BambuSyncQuestionsModal } from "../components/BambuSyncQuestionsModal.js";
 import { BambuSyncStatus } from "../components/BambuSyncStatus.js";
 import { ListView } from "../components/SpoolListView.js";
 import { CompactView, StandardView, SwatchView } from "../components/SpoolViews.js";
@@ -45,7 +46,7 @@ import { SpoolDryingModal } from "../components/SpoolDryingModal.js";
 import { SpoolWeighModal } from "../components/SpoolWeighModal.js";
 import { BambuImportModal } from "../components/BambuImportModal.js";
 import { SpoolmanImportModal } from "../components/SpoolmanImportModal.js";
-import type { BambuConnectionInfo, BambuSyncSummary } from "@filapilot/shared";
+import type { BambuConnectionInfo, BambuSyncQuestion, BambuSyncSummary } from "@filapilot/shared";
 import { useCurrentInventory } from "../hooks/useCurrentInventory.js";
 import { useInventoryStore } from "../stores/useInventoryStore.js";
 import {
@@ -102,6 +103,8 @@ export function SpoolsPage(): React.JSX.Element {
   const [connection, setConnection] = useState<BambuConnectionInfo | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  // Neue Cloud-Spulen, bei denen nachgefragt wird, ob sie zu einer ungeoeffneten Spule im Bestand gehoeren (mit dem Lager, zu dem sie gehoeren)
+  const [syncQuestions, setSyncQuestions] = useState<{ inventoryId: string; questions: BambuSyncQuestion[] } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -202,6 +205,19 @@ export function SpoolsPage(): React.JSX.Element {
     }
   }
 
+  // Ergebnis eines Abgleichs anzeigen; gibt es Rueckfragen, oeffnet sich der Dialog dazu (Antwort = erneuter Abgleich mit den Entscheidungen).
+  async function showSyncResult(inventoryId: string, result: BambuSyncSummary): Promise<void> {
+    setSyncQuestions(result.pending.length > 0 ? { inventoryId, questions: result.pending } : null);
+    setSyncNotice(
+      t("bambu.syncResult", { created: result.created, updated: result.updated, archived: result.archived, restored: result.restored }) +
+        (result.linked > 0 ? " " + t("bambu.linked", { count: result.linked }) : "") +
+        (result.pending.length > 0 ? " " + t("bambu.syncPending", { count: result.pending.length }) : "") +
+        (result.archiveBlocked ? " " + t("bambu.syncBlocked") : "")
+    );
+    await load(true);
+    await loadConnection();
+  }
+
   async function handleSync(): Promise<void> {
     if (!selectedId) {
       return;
@@ -209,13 +225,7 @@ export function SpoolsPage(): React.JSX.Element {
     setSyncing(true);
     setSyncNotice(null);
     try {
-      const result = await apiRequest<BambuSyncSummary>(`/inventories/${selectedId}/bambu-import/sync`, { method: "POST" });
-      setSyncNotice(
-        t("bambu.syncResult", { created: result.created, updated: result.updated, archived: result.archived, restored: result.restored }) +
-          (result.archiveBlocked ? " " + t("bambu.syncBlocked") : "")
-      );
-      await load(true);
-      await loadConnection();
+      await showSyncResult(selectedId, await apiRequest<BambuSyncSummary>(`/inventories/${selectedId}/bambu-import/sync`, { method: "POST" }));
     } catch (err) {
       setSyncNotice(err instanceof Error ? err.message : t("bambu.failed"));
       await loadConnection();
@@ -426,7 +436,7 @@ export function SpoolsPage(): React.JSX.Element {
       </div>
       {isAll && <p className="text-sm text-[var(--color-text-secondary)]">{t("spools.allHint")}</p>}
       {syncNotice && <p className="text-sm text-[var(--color-text-secondary)]">{syncNotice}</p>}
-      {connection && <BambuSyncStatus info={connection} />}
+      {connection && <BambuSyncStatus info={connection} onAssignPending={() => void handleSync()} canAssign={canEdit} busy={syncing} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex w-fit items-center gap-2 text-sm text-[var(--color-text-secondary)]">
           <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
@@ -538,6 +548,15 @@ export function SpoolsPage(): React.JSX.Element {
           defaultManufacturerId={defaultManufacturerId}
           priceSuggestions={priceSuggestions}
           onSubmit={handleSubmitSpool}
+        />
+      )}
+
+      {syncQuestions && (
+        <BambuSyncQuestionsModal
+          inventoryId={syncQuestions.inventoryId}
+          questions={syncQuestions.questions}
+          onLater={() => setSyncQuestions(null)}
+          onDone={(result) => void showSyncResult(syncQuestions.inventoryId, result)}
         />
       )}
 

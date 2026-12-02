@@ -80,6 +80,9 @@ function bambuText(t: TFunction, name: string, signal: BambuSignal): string {
   if (signal.kind === "syncFailed") {
     return t("dashboard.attention.bambuSyncFailed", { name, reason: signal.reason });
   }
+  if (signal.kind === "pendingSpools") {
+    return t("dashboard.attention.bambuPendingSpools", { name, count: signal.count });
+  }
   return t("dashboard.attention.bambuTokenExpiresSoon", { name, days: signal.days });
 }
 
@@ -112,7 +115,7 @@ export function useSystemAttention(selectedId: string | null): AttentionItem[] {
   for (const { inventoryId, inventoryName, signal } of bambu) {
     items.push({
       key: `bambu-${inventoryId}`,
-      severity: signal.kind === "tokenExpiresSoon" ? "warning" : "danger",
+      severity: signal.kind === "tokenExpiresSoon" || signal.kind === "pendingSpools" ? "warning" : "danger",
       text: bambuText(t, inventoryName, signal),
       to: "/spools"
     });

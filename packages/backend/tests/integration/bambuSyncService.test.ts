@@ -112,7 +112,10 @@ describe("Bambu-Cloud-Abgleich: lastModifiedAt nur bei echter Aenderung (R26)", 
     const empty = await prisma.spool.create({ data: { ...unopened, colorName: "Rot", colorHex: "#FF0000" } });
     const own = await prisma.spool.create({ data: { ...unopened, colorName: "Blau", colorHex: "#0000FF", note: "Eigene" } });
 
-    const summary = await syncInventoryFromCloud(inventoryId, [cloud("link-red", "#FF0000FF"), cloud("link-blue", "#0000FFFF")], actor, inv);
+    const cloudSpools = [cloud("link-red", "#FF0000FF"), cloud("link-blue", "#0000FFFF")];
+    const asked = await syncInventoryFromCloud(inventoryId, cloudSpools, actor, inv);
+    assert.equal(asked.pending.length, 2, "der Abgleich fragt nach, statt still zu verknuepfen");
+    const summary = await syncInventoryFromCloud(inventoryId, cloudSpools, actor, inv, { "link-red": empty.id, "link-blue": own.id });
 
     assert.equal(summary.linked, 2);
     assert.equal((await prisma.spool.findUniqueOrThrow({ where: { id: empty.id } })).note, "Aus Bambu");

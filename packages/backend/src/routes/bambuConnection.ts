@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { bambuSyncDecisionsSchema } from "@filapilot/shared";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { AppError, sendData } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
@@ -83,7 +84,13 @@ bambuConnectionRouter.post(
   })
 );
 
-// Gleicht das Lager ohne Auswahl mit der Cloud ab.
+// Gleicht das Lager ohne Auswahl mit der Cloud ab. Der Body ist optional: "decisions" beantwortet die Rueckfragen des vorherigen
+// Laufs (Cloud-ID -> ungeoeffnete Spule verknuepfen oder null = als neue Spule anlegen).
+// Threat-Model Rueckfrage: Ein Bearbeiter koennte eine Spule eines FREMDEN Lagers (oder eine schon geoeffnete/verknuepfte) als Ziel
+// angeben und so fremde Daten veraendern; ein Betrachter oder Fremder koennte antworten. Serverseitig erzwungen: EDITOR im Lager (sonst
+// 403/404), Ziel wird in der Transaktion erneut geprueft (gleiches Lager, ungeoeffnet, nicht verknuepft) - sonst wird neu angelegt und
+// die fremde Spule bleibt unberuehrt; unbekannte Cloud-IDs werden ignoriert; Body per Zod (UUID, max. 200 Eintraege).
+// Negativ-Tests: Betrachter 403, Fremder 404, Spule eines anderen Lagers als Ziel bleibt unveraendert, ungueltiger Body 400.
 // SCOPE: user
 bambuConnectionRouter.post(
   "/sync",
@@ -92,6 +99,7 @@ bambuConnectionRouter.post(
   asyncHandler(async (req, res) => {
     const { id } = inventoryParamSchema.parse(req.params);
     await requireInventoryRole(getAuthenticatedUser(req), id, "EDITOR");
-    sendData(res, await runCloudSync(id, actorFromRequest(req), false));
+    const { decisions } = bambuSyncDecisionsSchema.parse(req.body ?? {});
+    sendData(res, await runCloudSync(id, actorFromRequest(req), false, decisions));
   })
 );

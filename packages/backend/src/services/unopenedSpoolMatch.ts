@@ -45,3 +45,48 @@ export async function findUnopenedMatch(
   const [only] = close;
   return close.length === 1 && only ? { id: only.id } : null;
 }
+
+// Ab diesem Farbabstand (Quadrat) wird eine ungeoeffnete Spule bei der Rueckfrage nicht mehr angeboten (Schwarz gegen Dunkelgrau
+// liegt noch darunter, Schwarz gegen Weiss, Rot oder Blau weit darueber).
+export const MAX_ASK_COLOR_DISTANCE_SQUARED = 5000;
+const MAX_CANDIDATES = 10;
+
+export interface UnopenedCandidate {
+  id: string;
+  colorHex: string | null;
+  colorName: string;
+  closeColor: boolean;
+}
+
+// Alle ungeoeffneten, nicht archivierten, noch nicht verknuepften Spulen mit gleichem Hersteller und Material im selben Lager, die
+// zu einer neuen Cloud-Spule passen koennten - Grundlage fuer die Rueckfrage "ist das eine dieser Spulen?". Spulen ohne bekannte
+// Farbe werden mit angeboten (die Farbe wurde evtl. nie eingetragen), Spulen mit deutlich anderer Farbe nicht. Die naechste Farbe
+// steht vorn; "closeColor" heisst: so aehnlich, dass der Abgleich sie allein als dieselbe Spule erkennen wuerde.
+export async function findUnopenedCandidates(
+  db: Db,
+  inventoryId: string,
+  manufacturerId: string,
+  materialId: string,
+  colorHex: string | null
+): Promise<UnopenedCandidate[]> {
+  const spools = await db.spool.findMany({
+    where: { inventoryId, manufacturerId, materialId, openedAt: null, archivedAt: null, bambuCloudId: null, spoolmanId: null },
+    select: { id: true, colorHex: true, colorName: true },
+    orderBy: { createdAt: "asc" },
+    take: 50
+  });
+  const rated = spools.flatMap((spool) => {
+    if (!colorHex || !spool.colorHex) {
+      return [{ spool, distance: Number.MAX_SAFE_INTEGER }];
+    }
+    const distance = colorDistanceSquared(colorHex, spool.colorHex);
+    return distance <= MAX_ASK_COLOR_DISTANCE_SQUARED ? [{ spool, distance }] : [];
+  });
+  rated.sort((a, b) => a.distance - b.distance);
+  return rated.slice(0, MAX_CANDIDATES).map(({ spool, distance }) => ({
+    id: spool.id,
+    colorHex: spool.colorHex,
+    colorName: spool.colorName,
+    closeColor: distance <= MAX_COLOR_DISTANCE_SQUARED
+  }));
+}

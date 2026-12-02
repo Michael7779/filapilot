@@ -116,3 +116,22 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
 - OP-B8 ✅ (0.45.0): Die echte Cloud liefert die Notiz im Feld `note` (Protokoll einer Installation, 2026-11-25). Sie kam nicht an, weil nur neu angelegte Spulen sie bekamen, siehe R18.
 - **R18**: Ab 0.45.0 (ersetzt in R16 den Satz, die Notiz bestehender Spulen werde nie angefasst): Beim Abgleich und beim Verknuepfen mit einer ungeoeffneten Spule wird eine LEERE Notiz aus der Cloud gefuellt, eine vorhandene nie ueberschrieben. Nur Spulen desselben Lagers; Protokolleintrag je Spule. Der Import von Hand mit "Restgewicht aktualisieren" laesst Notizen unveraendert.
   Test: `tests/integration/bambuSyncService.test.ts`.
+
+## Rueckfrage bei neuen Spulen (ab 0.52.0)
+- **R19**: Ab 0.52.0 (ersetzt in R12 und in `spools.md` R23 das stille Verknuepfen beim Abgleich): Kommt beim Abgleich mit der Bambu-Cloud
+  (von Hand oder automatisch) eine NEUE Spule (Status 0, noch keine Spule mit dieser Cloud-ID) und gibt es im selben Lager ungeoeffnete,
+  nicht archivierte, noch nicht verknuepfte Spulen mit gleichem Hersteller und Material (`unopenedSpoolMatch.ts::findUnopenedCandidates`:
+  Farbe aehnlich (`MAX_ASK_COLOR_DISTANCE_SQUARED`), Spulen ohne bekannte Farbe werden mit angeboten, hoechstens 10, naechste Farbe zuerst,
+  `closeColor` = innerhalb `MAX_COLOR_DISTANCE_SQUARED`), dann legt der Abgleich NICHTS an (auch keinen Hersteller und kein Material),
+  sondern liefert die Frage in `BambuSyncSummary.pending`. Ohne passende Spule wird wie bisher gleich angelegt. Die Antwort kommt als
+  `POST /api/inventories/:id/bambu-import/sync` mit `{ decisions: { <Cloud-ID>: <Spulen-ID> | null } }` (Spulen-ID = verknuepfen, null = neu
+  anlegen; EDITOR). Das Ziel wird in der Transaktion erneut geprueft (selbes Lager, ungeoeffnet, nicht verknuepft), sonst wird neu angelegt;
+  Antworten zu unbekannten Cloud-IDs werden ignoriert; Body per Zod (UUID, hoechstens 200 Eintraege, sonst 400). Die Zahl wartender Spulen
+  steht in `BambuConnection.pendingSpoolCount` (`BambuConnectionInfo.pendingSpools`); sie erscheint auf dem Dashboard unter "Braucht
+  Aufmerksamkeit" (Rang nach abgelaufenem Token und Abgleichfehler) und als Hinweis mit "Jetzt zuordnen" auf der Spulen-Seite. Der Dialog
+  (`BambuSyncQuestionsModal`) waehlt nur bei GENAU einer Spule mit gleicher Farbe diese vor, sonst "neu anlegen"; "Spaeter entscheiden" und
+  ESC legen nichts an, die Frage kommt beim naechsten Abgleich wieder. Der Import mit Auswahl (R12) fragt wie bisher in seiner Vorschau.
+  Befund (2026-12-02, behoben in 0.52.0): Der Abgleich legte neue Cloud-Spulen ohne Rueckfrage an (kein oder mehrdeutiger Treffer) oder
+  verknuepfte still (ein Treffer), obwohl gewuenscht war, dass zumindest gefragt wird.
+  Test: `tests/integration/bambuSyncQuestions.test.ts`, `tests/security/bambuSyncDecisions.test.ts`, `tests/unit/unopenedSpoolMatch.test.ts`,
+  `tests/integration/bambuSyncService.test.ts`, Frontend: `tests/unit/bambuSyncQuestionsModal.test.tsx`, `tests/unit/dashboardSignals.test.ts`.

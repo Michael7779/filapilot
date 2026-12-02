@@ -22,6 +22,7 @@ function connection(overrides: Partial<BambuConnectionInfo> = {}): BambuConnecti
     lastSyncAuto: true,
     lastSyncError: null,
     autoSyncMinutes: 360,
+    pendingSpools: 0,
     ...overrides
   };
 }
@@ -114,5 +115,22 @@ describe("bambuSignal - Bambu-Cloud-Verbindung im Blick", () => {
   it("laesst einen Fehler vor der blossen Ablauf-Vorwarnung gelten", () => {
     const info = connection({ tokenExpiresAt: hoursAgo(-24), lastSyncError: "Timeout" });
     assert.deepEqual(bambuSignal(info, NOW), { kind: "syncFailed", reason: "Timeout" });
+  });
+});
+
+describe("bambuSignal - wartende Cloud-Spulen", () => {
+  it("meldet Spulen, die auf eine Zuordnung warten, mit der Anzahl", () => {
+    assert.deepEqual(bambuSignal(connection({ pendingSpools: 2 }), NOW), { kind: "pendingSpools", count: 2 });
+  });
+
+  it("abgelaufenes Token und Abgleichfehler haben Vorrang, ein bald ablaufendes Token nicht", () => {
+    assert.deepEqual(bambuSignal(connection({ pendingSpools: 2, tokenExpiresAt: hoursAgo(1) }), NOW), { kind: "tokenExpired" });
+    assert.deepEqual(bambuSignal(connection({ pendingSpools: 2, lastSyncError: "kaputt" }), NOW), { kind: "syncFailed", reason: "kaputt" });
+    const soon = new Date(NOW.getTime() + 24 * 3_600_000).toISOString();
+    assert.deepEqual(bambuSignal(connection({ pendingSpools: 2, tokenExpiresAt: soon }), NOW), { kind: "pendingSpools", count: 2 });
+  });
+
+  it("meldet nichts ohne wartende Spulen", () => {
+    assert.equal(bambuSignal(connection(), NOW), null);
   });
 });

@@ -137,9 +137,9 @@
   im selben Lager, noch nicht extern verknuepft) - sonst wuerde der Bestand doppelt gezaehlt. Beim interaktiven
   Bambu-Import zeigt die Vorschau einen Vorschlag (`BambuPreviewRow.suggestedMatch`) mit Verknuepfen/Neu-anlegen-Wahl
   (`BambuImportInput.linkToSpoolId`, serverseitig erneut geprueft - der Vorschlag der Vorschau kann inzwischen
-  ueberholt sein). Beim unbeaufsichtigten automatischen Bambu-Abgleich und beim Spoolman-Import (kein Benutzer da,
-  um zu bestaetigen) wird bei einem eindeutigen Treffer still verknuepft statt neu angelegt (`summary.linked`,
-  sichtbar im Protokoll der Spule). Mehrdeutige Treffer (mehr als eine passende ungeoeffnete Spule) werden nicht
+  ueberholt sein). Beim Spoolman-Import (kein Benutzer da, um zu bestaetigen) wird bei einem eindeutigen Treffer still
+  verknuepft statt neu angelegt (`summary.linked`, sichtbar im Protokoll der Spule). Der Abgleich mit der Bambu-Cloud
+  fragt seit 0.52.0 stattdessen nach (siehe `bambu-import.md` R19). Mehrdeutige Treffer (mehr als eine passende ungeoeffnete Spule) werden nicht
   vorgeschlagen. Tests: `tests/security/bambuImport.test.ts`, `tests/security/spoolmanImport.test.ts`.
 - **R24**: Ab 0.22.3: Der Restgewicht-Prozentwert ("X % vom Ursprungsgewicht") wird in allen vier Ansichten
   (Standard, Kompakt, Liste, Farbkacheln) einheitlich neben dem Gramm-Wert angezeigt. Zusaetzlich filtert

@@ -36,7 +36,8 @@ export async function saveConnection(input: {
     lastSyncSummary: null,
     lastAttemptAt: null,
     lastSyncAuto: false,
-    lastSyncError: null
+    lastSyncError: null,
+    pendingSpoolCount: 0
   };
   await prisma.bambuConnection.upsert({
     where: { inventoryId: input.inventoryId },
@@ -69,7 +70,7 @@ export async function getConnectionInfo(inventoryId: string): Promise<BambuConne
   const usable = await getStoredToken(inventoryId);
   const row = usable ? await prisma.bambuConnection.findUnique({ where: { inventoryId } }) : null;
   if (!usable || !row) {
-    return { connected: false, region: null, connectedByName: null, connectedAt: null, tokenExpiresAt: null, lastSyncAt: null, lastSyncSummary: null, lastAttemptAt: null, lastSyncAuto: false, lastSyncError: null, autoSyncMinutes: bambuAutoSyncMinutes };
+    return { connected: false, region: null, connectedByName: null, connectedAt: null, tokenExpiresAt: null, lastSyncAt: null, lastSyncSummary: null, lastAttemptAt: null, lastSyncAuto: false, lastSyncError: null, autoSyncMinutes: bambuAutoSyncMinutes, pendingSpools: 0 };
   }
   return {
     connected: true,
@@ -82,7 +83,8 @@ export async function getConnectionInfo(inventoryId: string): Promise<BambuConne
     lastAttemptAt: row.lastAttemptAt?.toISOString() ?? null,
     lastSyncAuto: row.lastSyncAuto,
     lastSyncError: row.lastSyncError,
-    autoSyncMinutes: bambuAutoSyncMinutes
+    autoSyncMinutes: bambuAutoSyncMinutes,
+    pendingSpools: row.pendingSpoolCount
   };
 }
 
@@ -91,11 +93,11 @@ export async function deleteConnection(inventoryId: string): Promise<boolean> {
   return count > 0;
 }
 
-export async function markSynced(inventoryId: string, summary: string, auto = false): Promise<void> {
+export async function markSynced(inventoryId: string, summary: string, auto = false, pendingSpools = 0): Promise<void> {
   const now = new Date();
   await prisma.bambuConnection.updateMany({
     where: { inventoryId },
-    data: { lastSyncAt: now, lastAttemptAt: now, lastSyncAuto: auto, lastSyncSummary: summary, lastSyncError: null }
+    data: { lastSyncAt: now, lastAttemptAt: now, lastSyncAuto: auto, lastSyncSummary: summary, lastSyncError: null, pendingSpoolCount: pendingSpools }
   });
 }
 

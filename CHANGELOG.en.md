@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.52.0] - 2026-12-02
+
+### Changed
+- Spools: When you update from the Bambu cloud, you are now asked if a new spool could match an unopened spool in your stock. You choose whether to link it to that spool or create a new one, so nothing is counted twice. Before, a new spool was created without asking, or silently linked.
+- Dashboard: New spools from the cloud that are still waiting for your decision appear under "Needs attention". On the Spools page you answer with "Assign now". Until then nothing is created, not even by the automatic sync.
+
 ## [0.51.1] - 2026-12-02
 
 ### Fixed

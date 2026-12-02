@@ -212,7 +212,8 @@
       "backupFailed": "The automatic backup failed: {{reason}}",
       "bambuTokenExpired": "Bambu Cloud in \"{{name}}\": sign-in expired, please reconnect",
       "bambuSyncFailed": "Bambu Cloud sync in \"{{name}}\" failed: {{reason}}",
-      "bambuTokenExpiresSoon": "Bambu Cloud in \"{{name}}\": sign-in expires in {{days}} day(s)"
+      "bambuTokenExpiresSoon": "Bambu Cloud in \"{{name}}\": sign-in expires in {{days}} day(s)",
+      "bambuPendingSpools": "Bambu Cloud in \"{{name}}\": {{count}} new spool(s) are waiting to be matched with an unopened spool"
     },
     "stockByType": "Remaining stock by material type",
     "noStock": "No spools in stock yet."
@@ -442,8 +443,22 @@
       "never": "Not updated from Bambu Cloud yet",
       "interval": "automatically every {{hours}} h",
       "autoOff": "automatic update off",
-      "failed": "Last attempt failed ({{date}}): {{reason}}"
+      "failed": "Last attempt failed ({{date}}): {{reason}}",
+      "pending": "{{count}} new spool(s) from the Bambu Cloud are waiting for your decision whether they belong to an unopened spool in stock.",
+      "assignNow": "Assign now"
     },
+    "questions": {
+      "title": "Is this already in stock? ({{count}})",
+      "intro": "These spools are new in the Bambu Cloud. Your stock contains unopened spools that could be the same ones. If you link a spool, it is marked as opened and takes over the remaining weight from the cloud, so it is not counted twice.",
+      "cloudInfo": "The cloud reports {{remaining}} g of {{total}} g.",
+      "useExisting": "My unopened spool \"{{label}}\"",
+      "sameColor": "same colour",
+      "createNew": "No, create a new spool",
+      "hint": "Nothing is created without an answer. The question comes back at the next sync and stays on the dashboard under \"Needs attention\" until then.",
+      "later": "Decide later",
+      "apply": "Apply"
+    },
+    "syncPending": "{{count}} new spool(s) are still waiting for your decision (Update from cloud → Assign now).",
     "open": "Import from Bambu Cloud",
     "title": "Import from Bambu Cloud into “{{name}}”",
     "intro": "Sign in with your Bambu account to take over your filament list from Bambu Studio. This is a one-time import into this inventory.",

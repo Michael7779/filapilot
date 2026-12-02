@@ -1,4 +1,4 @@
-import type { BambuSyncSummary } from "@filapilot/shared";
+import type { BambuSyncDecisions, BambuSyncSummary } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
 import { BambuCloudError, getBambuCloudClient, logBambuFailure } from "./bambuCloudClient.js";
 import { deleteConnection, getStoredToken, markSyncFailed, markSynced } from "./bambuConnectionService.js";
@@ -13,7 +13,13 @@ import { reconnectCloudPrintersInBackground } from "./printerRuntime.js";
 
 // Ein kompletter Abgleich eines Lagers mit der Bambu-Cloud ueber das gemerkte Token (von Hand oder per Zeitplan).
 // Bei Fehlern wird der Grund am Lager vermerkt; ein abgelaufenes Token (401) verwirft die Verbindung.
-export async function runCloudSync(inventoryId: string, actor: AuditActor, auto: boolean): Promise<BambuSyncSummary> {
+// "decisions" beantwortet die Rueckfragen eines frueheren Laufs (Cloud-ID -> ungeoeffnete Spule verknuepfen oder null = neu anlegen).
+export async function runCloudSync(
+  inventoryId: string,
+  actor: AuditActor,
+  auto: boolean,
+  decisions: BambuSyncDecisions = {}
+): Promise<BambuSyncSummary> {
   const stored = await getStoredToken(inventoryId);
   if (!stored) {
     throw new AppError("VALIDATION_ERROR", "Für dieses Lager ist keine Bambu-Verbindung gemerkt.");
@@ -35,7 +41,7 @@ export async function runCloudSync(inventoryId: string, actor: AuditActor, auto:
   }
   const { spools } = parseBambuHits(hits);
   const inventory = await getInventoryRow(inventoryId);
-  const summary = await syncInventoryFromCloud(inventoryId, spools, actor, inventory);
+  const summary = await syncInventoryFromCloud(inventoryId, spools, actor, inventory, decisions);
   // Scheitert die AMS-Zuordnung, bleibt der Abgleich der Spulen trotzdem gueltig - der Fehler wird protokolliert.
   await autoAssignAmsSlots(inventory, spools, actor).catch((err: unknown) => {
     logger.error("Automatische AMS-Zuordnung fehlgeschlagen", { inventoryId, err: err instanceof Error ? err.message : String(err) });
@@ -45,7 +51,7 @@ export async function runCloudSync(inventoryId: string, actor: AuditActor, auto:
     await recordPrintHistory(inventoryId, actor);
   }
   const text = describeSync(summary);
-  await markSynced(inventoryId, text, auto);
+  await markSynced(inventoryId, text, auto, summary.pending.length);
   await recordAudit({
     actor,
     action: "EVENT",

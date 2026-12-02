@@ -2,7 +2,15 @@ import { useTranslation } from "react-i18next";
 import type { BambuConnectionInfo } from "@filapilot/shared";
 
 // Hinweiszeile auf der Spulen-Seite: wann zuletzt mit der Bambu-Cloud abgeglichen wurde, ob automatisch, und ein evtl. Fehler.
-export function BambuSyncStatus({ info }: { info: BambuConnectionInfo }): React.JSX.Element | null {
+interface BambuSyncStatusProps {
+  info: BambuConnectionInfo;
+  // Nur wer Spulen bearbeiten darf (canAssign), bekommt den Knopf zum Beantworten der offenen Fragen
+  onAssignPending?: () => void;
+  canAssign?: boolean;
+  busy?: boolean;
+}
+
+export function BambuSyncStatus({ info, onAssignPending, canAssign = false, busy = false }: BambuSyncStatusProps): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   if (!info.connected) {
     return null;
@@ -20,6 +28,16 @@ export function BambuSyncStatus({ info }: { info: BambuConnectionInfo }): React.
       {info.lastSyncError && (
         <span className="text-[var(--color-danger)]">
           {t("bambu.status.failed", { date: info.lastAttemptAt ? format(info.lastAttemptAt) : "", reason: info.lastSyncError })}
+        </span>
+      )}
+      {info.pendingSpools > 0 && (
+        <span className="flex flex-wrap items-center gap-2 text-[var(--color-text-secondary)]">
+          {t("bambu.status.pending", { count: info.pendingSpools })}
+          {canAssign && onAssignPending && (
+            <button type="button" disabled={busy} onClick={onAssignPending} className="font-semibold disabled:opacity-60" style={{ color: "var(--accent)" }}>
+              {t("bambu.status.assignNow")}
+            </button>
+          )}
         </span>
       )}
     </div>
