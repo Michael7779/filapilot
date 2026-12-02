@@ -71,6 +71,28 @@ function matchesSpool(spool: SlotSpool, filament: HistoryFilament): boolean {
   return !wanted || colors.length === 0 || colors.some((color) => colorDistanceSquared(color, wanted) <= MAX_COLOR_DISTANCE_SQUARED);
 }
 
+// Die Spule kann nach dem Druck in ein anderes Fach gewandert sein (oder war beim Druck noch nicht erfasst): dann zaehlt eine
+// EINDEUTIG passende Spule dieses Druckers aus demselben Lager, deren Farbe bekannt ist. Bei mehreren Treffern oder
+// unbekannter Farbe wird nichts gebucht (nicht raten).
+async function spoolInOtherSlot(printerId: string, inventoryId: string, filament: HistoryFilament): Promise<SlotSpool | null> {
+  if (!filament.material || !filament.colorHex) {
+    return null;
+  }
+  const assignments = await prisma.amsSlotAssignment.findMany({
+    where: { printerId, slotIndex: { not: filament.slotIndex }, spoolId: { not: null } },
+    select: { spool: { select: spoolSelect } }
+  });
+  const found = new Map<string, SlotSpool>();
+  for (const { spool } of assignments) {
+    const knownColor = spool !== null && (spool.colorHex !== null || spool.colorHex2 !== null);
+    if (spool && knownColor && spool.inventoryId === inventoryId && matchesSpool(spool, filament)) {
+      found.set(spool.id, spool);
+    }
+  }
+  const [only] = [...found.values()];
+  return found.size === 1 && only ? only : null;
+}
+
 // Spulen aus der Cloud bekommen ihr Restgewicht beim Abgleich - hier wird bei ihnen nichts abgezogen (sonst doppelt).
 async function book(printer: CloudPrinter, task: HistoryTask, filament: HistoryFilament, spool: SlotSpool, key: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -104,12 +126,11 @@ async function recordFilament(run: Run, printer: CloudPrinter, task: HistoryTask
   if (known) {
     return "already";
   }
-  const spool = await spoolInSlot(printer.id, filament.slotIndex);
-  if (!spool || spool.inventoryId !== run.inventory.id) {
-    return "noSpool";
-  }
-  if (!matchesSpool(spool, filament)) {
-    return "mismatch";
+  const inSlot = await spoolInSlot(printer.id, filament.slotIndex);
+  const usable = inSlot && inSlot.inventoryId === run.inventory.id ? inSlot : null;
+  const spool = usable && matchesSpool(usable, filament) ? usable : await spoolInOtherSlot(printer.id, run.inventory.id, filament);
+  if (!spool) {
+    return usable ? "mismatch" : "noSpool";
   }
   await book(printer, task, filament, spool, key);
   await recordAudit({

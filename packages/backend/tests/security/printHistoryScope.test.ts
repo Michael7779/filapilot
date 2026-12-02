@@ -98,6 +98,17 @@ describe("Druckhistorie - Negativ-Tests (nur eigenes Lager, nur mit Recht)", () 
     assert.equal((await prisma.spool.findUniqueOrThrow({ where: { id: spool.id } })).remainingWeightG, 800);
   });
 
+  it("nimmt als Ersatz aus einem anderen Fach nie eine Spule eines anderen Lagers", async () => {
+    const printer = await cloudPrinter(mine);
+    const spool = await createSpoolIn(foreign);
+    await prisma.spool.update({ where: { id: spool.id }, data: { colorHex: "#FF0000" } });
+    await prisma.amsSlotAssignment.create({ data: { printerId: printer.id, slotIndex: 1, spoolId: spool.id } });
+    tasks = [{ ...task(printer.serialNumber), amsDetailMapping: [{ amsId: 0, slotId: 0, weight: 20, filamentType: "PLA", targetColor: "FF0000FF" }] }];
+    assert.equal(await recordPrintHistory(mine, ACTOR), 0);
+    assert.equal(await prisma.printJob.count(), 0);
+    assert.equal((await prisma.spool.findUniqueOrThrow({ where: { id: spool.id } })).remainingWeightG, 800);
+  });
+
   it("Anonyme, Fremde und Betrachter koennen die Abfrage nicht ausloesen", async () => {
     await cloudPrinter(mine);
     const url = `/api/inventories/${mine}/bambu-import/sync`;

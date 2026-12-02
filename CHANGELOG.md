@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.51.1] - 2026-12-02
+
+### Behoben
+- Drucker: Drucke, bei denen die Spule im AMS noch nicht erfasst war oder inzwischen in einem anderen Fach steckt, werden beim nächsten Abgleich aus der Bambu-Cloud nachgetragen, wenn genau eine Spule dazu passt. Bisher fehlten sie dauerhaft in „Letzte Drucke“ und in der Statistik.
+
 ## [0.51.0] - 2026-12-01
 
 ### Hinzugefuegt

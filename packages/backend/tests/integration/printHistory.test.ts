@@ -119,6 +119,46 @@ describe("Verbrauch aus der Druckhistorie buchen", () => {
     assert.equal(await recordPrintHistory(inventoryId, ACTOR), 1);
   });
 
+  async function otherSpool(colorHex: string | null, slotIndex: number): Promise<string> {
+    const { id } = await createSpoolIn(inventoryId, "Zweite", 500);
+    await prisma.spool.update({ where: { id }, data: { colorHex } });
+    await assign(slotIndex, id);
+    return id;
+  }
+
+  it("nimmt eine eindeutig passende Spule aus einem anderen Fach, wenn die Spule dort gewandert ist", async () => {
+    // Fach 0 ist leer, die rote Spule steckt jetzt in Fach 1.
+    await assign(1);
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 1);
+    const [job] = await prisma.printJob.findMany();
+    assert.deepEqual([job?.spoolId, job?.filamentUsedG], [spoolId, 31]);
+  });
+
+  it("nimmt sie auch, wenn in Fach 0 inzwischen eine Spule anderer Farbe steckt", async () => {
+    await assign(1);
+    await otherSpool("#0000FF", 0);
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 1);
+    assert.equal((await prisma.printJob.findFirstOrThrow()).spoolId, spoolId);
+  });
+
+  it("nimmt keine Spule aus einem anderen Fach, wenn mehrere passen oder Farbe oder Material nicht stimmen", async () => {
+    await assign(1);
+    await otherSpool("#FF0000", 2);
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 0);
+    await prisma.amsSlotAssignment.deleteMany({ where: { slotIndex: 2 } });
+    tasks = [task({}, { filamentType: "PETG" })];
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 0);
+    tasks = [task({}, { targetColor: "00FF00FF" })];
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 0);
+    assert.equal(await prisma.printJob.count(), 0);
+  });
+
+  it("nimmt aus einem anderen Fach nur Spulen mit bekannter Farbe", async () => {
+    await prisma.spool.update({ where: { id: spoolId }, data: { colorHex: null } });
+    await assign(1);
+    assert.equal(await recordPrintHistory(inventoryId, ACTOR), 0);
+  });
+
   it("fragt die Cloud ohne Cloud-Drucker oder ohne gemerkte Verbindung gar nicht ab", async () => {
     await prisma.printer.update({ where: { id: printerId }, data: { connectionMode: "LOCAL" } });
     assert.equal(await recordPrintHistory(inventoryId, ACTOR), 0);

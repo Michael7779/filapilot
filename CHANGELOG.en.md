@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.51.1] - 2026-12-02
+
+### Fixed
+- Printers: prints whose spool was not yet recorded in the AMS, or now sits in a different slot, are added at the next sync with the Bambu cloud if exactly one spool fits. Before, they were missing for good from "Recent prints" and the statistics.
+
 ## [0.51.0] - 2026-12-01
 
 ### Added
