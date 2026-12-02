@@ -25,12 +25,26 @@ describe("Messwerte des Druckers", () => {
         nozzleTargetC: 220,
         bedC: 18,
         bedTargetC: 0,
-        fans: { part: 100, aux: 50, chamber: 0 },
+        fans: { part: 100, aux: 40, chamber: 0 },
         speedLevel: 2,
         speedPercent: 100,
         lightOn: true
       }
     );
+  });
+
+  it("rechnet die Luefterstufen wie Bambu Studio um (abgerundet)", () => {
+    const percent = (step: number) => telemetry({ big_fan1_speed: String(step) })?.fans.aux;
+    assert.deepEqual([0, 1, 2, 9, 11, 14, 15].map(percent), [0, 0, 10, 60, 70, 90, 100]);
+  });
+
+  it("liest die Schicht und laesst Unplausibles weg", () => {
+    const layers = (print: Record<string, unknown>) => parseBambuReport("p", { print })?.layers;
+    assert.deepEqual(layers({ layer_num: 8, total_layer_num: 35 }), { current: 8, total: 35 });
+    assert.deepEqual(layers({ layer_num: "0", total_layer_num: "35" }), { current: 0, total: 35 });
+    for (const print of [{}, { layer_num: 8 }, { layer_num: 0, total_layer_num: 0 }, { layer_num: 36, total_layer_num: 35 }, { layer_num: -1, total_layer_num: 35 }, { layer_num: 1.5, total_layer_num: 35 }]) {
+      assert.equal(layers(print), null, JSON.stringify(print));
+    }
   });
 
   it("laesst Fehlendes und Unsinniges weg, statt zu raten", () => {

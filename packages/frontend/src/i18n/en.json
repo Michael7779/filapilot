@@ -874,6 +874,7 @@
     "printing": "Printing",
     "job": {
       "paused": "Paused",
+      "layer": "Layer {{current}} of {{total}}",
       "remainingHours": "{{hours}} h {{minutes}} min left",
       "remainingMinutes": "{{minutes}} min left",
       "endsAt": "done around {{time}}",

@@ -165,8 +165,12 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
 
 Threat-Model: (1) Fremde oder Betrachter koennten am Geraet schalten oder eigene Befehle einschleusen. (2) Serverseitig erzwungen: EDITOR im Lager des Druckers (ohne Zugriff 404), der Client schickt nur `{ on }` ohne weitere Felder, der Befehl entsteht allein im Server und kann nur das Kammerlicht schalten, jedes Schalten steht im Aenderungsprotokoll. (3) Negativ-Tests: `tests/security/printerLight.test.ts`.
 
-- **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; 0-15 als Prozent in Zehnerschritten) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
+- **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; 0-15 als Prozent in Zehnerschritten, ab 0.51.0 abgerundet wie in Bambu Studio) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
   Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
 - **R33**: `POST /api/printers/:id/light` schaltet das Kammerlicht ueber die bestehende Verbindung (409, wenn getrennt). Der Schalter zeigt den vom Drucker gemeldeten Zustand (ab 0.50.1 als Schiebeschalter "Kammerlicht An/Aus", ohne Schreibrecht nur in Worten); bleibt die Rueckmeldung 8 s aus, erscheint ein Hinweis. Weitere Steuerbefehle gibt es nicht (Bambu sperrt sie im Cloud-Betrieb).
   Test: `tests/security/printerLight.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
-- OP-P16 (teilweise ✅, 2026-11-30): Am echten P1S ueber die Bambu Cloud laesst sich das Kammerlicht schalten. Noch offen: ob Temperaturen, Luefter und Geschwindigkeit zu Bambu Studio passen.
+- OP-P16 (teilweise ✅, 2026-12-01): Am echten P1S ueber die Bambu Cloud laesst sich das Kammerlicht schalten. Waehrend eines Drucks passten Duese, Druckbett, Geschwindigkeit, Fortschritt, Restzeit, Ende (1 min Abweichung), Luftfeuchte und geladenes Fach zu Bambu Studio. Lueftervergleich (2026-12-01): Bauteil und Gehaeuse passten, Aux stand in der App auf 80 % und in Bambu Studio auf 70 % (Bildschirmfotos zu verschiedenen Zeitpunkten).
+- **Befund OP-P17 (2026-12-01, behoben in 0.51.0)**: Die Luefterstufen wurden aufgerundet, Bambu Studio rundet ab (`DevFan.cpp`: `floor(Stufe / 1.5) * 10` %). Am echten Geraet noch zu bestaetigen.
+- **R34**: Ab 0.51.0 steht beim laufenden oder pausierten Druck die Schicht ("Schicht 8 von 35") aus `layer_num`/`total_layer_num`; fehlt eines oder ist es unplausibel, entfaellt die Angabe.
+  Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerPrintJobs.test.tsx`.
+- OP-P18: Ob der echte P1S die Schicht ueber die Cloud meldet, ist noch nicht bestaetigt.

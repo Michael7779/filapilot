@@ -26,7 +26,7 @@ Jede neue Datenbank-Tabelle muss zu einem dieser Modelle in Beziehung stehen ode
 - **Architektur**: pnpm-Monorepo — `packages/shared` · `packages/backend` · `packages/frontend`
 - **Frontend**: React + Vite + Zustand, responsive (Desktop + Mobile aus einer Codebasis), PWA (installierbar via "Zum Homescreen hinzufügen")
 - **Backend/API**: Express REST + Socket.IO (Live-Druckerstatus, wenn Sync-Modus = live)
-- **Drucker-Anbindung**: eigener Bambu-Lab-MQTT-Connector, verbindet sich lokal direkt mit dem Drucker (Port 8883, User `bblp` + Access-Code) — kein Cloud-Umweg. Sync-Modus (live via MQTT-Subscription oder periodisches Polling) ist pro Drucker in den Einstellungen umschaltbar.
+- **Drucker-Anbindung**: eigener Bambu-Lab-MQTT-Connector. Pro Drucker entweder lokal per MQTT (Port 8883, User `bblp` + Access-Code) oder über die Bambu-Cloud, wenn der Drucker dort bleiben soll. Sync-Modus (live via MQTT-Subscription oder periodisches Polling) ist pro Drucker in den Einstellungen umschaltbar.
 - **UI**: Tailwind CSS v4 (`@theme`-Tokens, kein Custom-CSS), Design-Richtung „Minimal Light" (siehe Design unten)
 - **Theming pro Konto**: `User.themeAccentColor` überschreibt die CSS-Variable `--accent` zur Laufzeit (Farbwähler in den eigenen Konto-Einstellungen); `null`/Reset-Button → Standardwert `#2F6FED`. Kein globaler Theme-Editor, nur die eine Akzentfarbe.
 - **Validierung**: Zod (v4)

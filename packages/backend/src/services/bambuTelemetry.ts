@@ -6,6 +6,8 @@ type Telemetry = NonNullable<PrinterLiveStatus["telemetry"]>;
 
 const MAX_TEMPERATURE_C = 500;
 const FAN_STEPS = 15;
+// So viele Stufen entsprechen 10 Prozent.
+const STEPS_PER_TEN_PERCENT = 1.5;
 const MAX_SPEED_PERCENT = 500;
 
 function toNumber(value: unknown): number | null {
@@ -28,10 +30,10 @@ function temperature(value: unknown): number | null {
   return degrees === null ? null : Math.round(degrees);
 }
 
-// Der Drucker meldet 0-15; gezeigt werden Prozent in Zehnerschritten (aufgerundet), wie in ha-bambulab.
+// Der Drucker meldet 0-15; gezeigt werden Prozent in Zehnerschritten, abgerundet wie in Bambu Studio (DevFan.cpp).
 function fanPercent(value: unknown): number | null {
   const step = within(value, 0, FAN_STEPS);
-  return step === null ? null : Math.ceil((step * 10) / FAN_STEPS) * 10;
+  return step === null ? null : Math.floor(step / STEPS_PER_TEN_PERCENT) * 10;
 }
 
 function speedLevel(value: unknown): number | null {
@@ -51,6 +53,15 @@ function chamberLight(report: unknown): boolean | null {
     return true;
   }
   return light?.mode === "off" ? false : null;
+}
+
+export function parseLayers(print: Record<string, unknown>): PrinterLiveStatus["layers"] {
+  const current = toNumber(print.layer_num);
+  const total = toNumber(print.total_layer_num);
+  if (current === null || total === null || !Number.isInteger(current) || !Number.isInteger(total)) {
+    return null;
+  }
+  return total >= 1 && current >= 0 && current <= total ? { current, total } : null;
 }
 
 export function parseTelemetry(print: Record<string, unknown>): Telemetry {

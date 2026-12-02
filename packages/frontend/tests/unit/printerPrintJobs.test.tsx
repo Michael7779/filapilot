@@ -59,6 +59,13 @@ describe("Laufender Druck auf der Drucker-Seite", () => {
     assert.doesNotMatch(html, /Pausiert/);
   });
 
+  it("zeigt die Schicht, wenn der Drucker sie meldet, auch ohne Restzeit", () => {
+    assert.match(current(status({ layers: { current: 8, total: 35 } })), />Schicht 8 von 35</);
+    assert.match(current(status({ layers: { current: 8, total: 35 }, remainingSeconds: null })), />Schicht 8 von 35</);
+    assert.doesNotMatch(current(status({ layers: null })), /Schicht/);
+    assert.doesNotMatch(current(status()), /Schicht/);
+  });
+
   it("zeigt einen pausierten Druck als pausiert und ohne voraussichtliches Ende", () => {
     const html = current(status({ printing: false, printState: "paused" }));
     assert.match(html, /Pausiert/);

@@ -18,6 +18,7 @@ export function CurrentPrintJob({ status, now = new Date() }: CurrentPrintJobPro
 
   const remaining = status.remainingSeconds !== null && status.remainingSeconds > 0 ? status.remainingSeconds : null;
   const duration = remaining === null ? null : splitDuration(remaining);
+  const layers = status.layers ?? null;
   const end = remaining === null || paused ? null : new Date(now.getTime() + remaining * 1000);
   const endText = end?.toLocaleString(i18n.language, {
     ...(end.toDateString() !== now.toDateString() && { weekday: "short" }),
@@ -34,9 +35,10 @@ export function CurrentPrintJob({ status, now = new Date() }: CurrentPrintJobPro
       <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg)]">
         <div className="h-full rounded-full" style={{ width: `${status.progressPercent ?? 0}%`, backgroundColor: "var(--accent)" }} />
       </div>
-      {(paused || duration) && (
+      {(paused || layers || duration) && (
         <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-[var(--color-text-muted)]">
           {paused && <span className="font-medium text-[var(--color-text-secondary)]">{t("printers.job.paused")}</span>}
+          {layers && <span>{t("printers.job.layer", layers)}</span>}
           {duration && (
             <span>
               {duration.hours > 0 ? t("printers.job.remainingHours", duration) : t("printers.job.remainingMinutes", duration)}

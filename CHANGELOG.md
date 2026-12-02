@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.51.0] - 2026-12-01
+
+### Hinzugefuegt
+- Drucker: Beim laufenden Druck steht jetzt die Schicht, zum Beispiel „Schicht 8 von 35“.
+
+### Behoben
+- Drucker: Die Lüfter zeigen jetzt dieselben Prozentwerte wie Bambu Studio. Bisher stand manchmal 10 % zu viel da.
+
 ## [0.50.1] - 2026-11-30
 
 ### Geändert

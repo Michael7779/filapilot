@@ -120,6 +120,8 @@ export const printerLiveStatusSchema = z.object({
   currentJobName: z.string().nullable(),
   progressPercent: z.number().min(0).max(100).nullable(),
   remainingSeconds: z.number().int().min(0).nullable(),
+  // Aktuelle Druckschicht und Gesamtzahl, wenn der Drucker beides plausibel meldet.
+  layers: z.object({ current: z.number().int().min(0), total: z.number().int().min(1) }).nullable().optional(),
   amsSlots: z.array(amsSlotStatusSchema),
   // Fach, aus dem gerade geladen ist (null = keins/unbekannt), und Luftfeuchte je AMS-Einheit - beides nur, wenn der Drucker es meldet.
   activeSlotIndex: z.number().int().nullable().optional(),

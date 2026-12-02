@@ -7,6 +7,14 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.51.0] - 2026-12-01
+
+### Added
+- Printers: a running print now shows its layer, for example "Layer 8 of 35".
+
+### Fixed
+- Printers: the fans now show the same percentages as Bambu Studio. Before, they sometimes showed 10% too much.
+
 ## [0.50.1] - 2026-11-30
 
 ### Changed
