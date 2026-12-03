@@ -38,6 +38,32 @@ describe("Messwerte des Druckers", () => {
     assert.deepEqual([0, 1, 2, 9, 11, 14, 15].map(percent), [0, 0, 10, 60, 70, 90, 100]);
   });
 
+  it("nimmt fuer alle Luefter fan_gear, wenn der Drucker es meldet (ein Byte je Luefter, auf Zehner gerundet wie Bambu Studio)", () => {
+    // Bauteil 255, Aux 179, Gehaeuse 150. Die groben Stufen daneben wuerden beim Gehaeuse nur 50 % ergeben (Bambu Studio: 60 %).
+    const gear = 255 + 179 * 256 + 150 * 65_536;
+    const coarse = { cooling_fan_speed: "15", big_fan1_speed: "10", big_fan2_speed: "8" };
+    assert.deepEqual(telemetry({ ...coarse, fan_gear: gear })?.fans, { part: 100, aux: 70, chamber: 60 });
+    assert.deepEqual(telemetry({ ...coarse, fan_gear: 0 })?.fans, { part: 0, aux: 0, chamber: 0 });
+  });
+
+  it("rundet jedes Byte aus fan_gear kaufmaennisch auf Zehnerschritte, fuer Bauteil, Aux und Gehaeuse gleich", () => {
+    const bytes = [0, 12, 13, 127, 128, 140, 141, 242, 243, 255];
+    const expected = [0, 0, 10, 50, 50, 50, 60, 90, 100, 100];
+    for (const [fan, factor] of [["part", 1], ["aux", 256], ["chamber", 65_536]] as const) {
+      assert.deepEqual(bytes.map((byte) => telemetry({ fan_gear: byte * factor })?.fans[fan]), expected, fan);
+    }
+  });
+
+  it("faellt ohne brauchbares fan_gear auf die Stufen 0-15 zurueck", () => {
+    for (const gear of [undefined, "abc", -1, 1.5, 2 ** 32]) {
+      assert.deepEqual(
+        telemetry({ fan_gear: gear, cooling_fan_speed: "15", big_fan1_speed: "11", big_fan2_speed: "8" })?.fans,
+        { part: 100, aux: 70, chamber: 50 },
+        String(gear)
+      );
+    }
+  });
+
   it("liest die Schicht und laesst Unplausibles weg", () => {
     const layers = (print: Record<string, unknown>) => parseBambuReport("p", { print })?.layers;
     assert.deepEqual(layers({ layer_num: 8, total_layer_num: 35 }), { current: 8, total: 35 });

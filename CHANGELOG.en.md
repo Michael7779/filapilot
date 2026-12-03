@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.52.1] - 2026-12-03
+
+### Fixed
+- Printers: fan speeds (part cooling, aux, chamber) are now calculated from the printer's more precise reading, like Bambu Studio does. Before, a value could be off by 10 percent, for example 50 instead of 60 percent for the chamber fan.
+
 ## [0.52.0] - 2026-12-02
 
 ### Changed

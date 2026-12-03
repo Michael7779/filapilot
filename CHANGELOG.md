@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.52.1] - 2026-12-03
+
+### Behoben
+- Drucker: Die Lüfterwerte (Bauteil, Aux, Gehäuse) werden aus der genaueren Meldung des Druckers berechnet, wie in Bambu Studio. Bisher konnte ein Wert um 10 Prozent abweichen, zum Beispiel beim Gehäuselüfter 50 statt 60 Prozent.
+
 ## [0.52.0] - 2026-12-02
 
 ### Geändert

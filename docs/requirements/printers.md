@@ -166,7 +166,7 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
 
 Threat-Model: (1) Fremde oder Betrachter koennten am Geraet schalten oder eigene Befehle einschleusen. (2) Serverseitig erzwungen: EDITOR im Lager des Druckers (ohne Zugriff 404), der Client schickt nur `{ on }` ohne weitere Felder, der Befehl entsteht allein im Server und kann nur das Kammerlicht schalten, jedes Schalten steht im Aenderungsprotokoll. (3) Negativ-Tests: `tests/security/printerLight.test.ts`.
 
-- **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; 0-15 als Prozent in Zehnerschritten, ab 0.51.0 abgerundet wie in Bambu Studio) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
+- **R32**: Die Drucker-Karte zeigt bei bestehender Verbindung Duesen- und Betttemperatur (mit Ziel), Luefter (Bauteil, Aux, Gehaeuse; ab 0.52.1 aus `fan_gear` (je ein Byte 0-255, auf Zehnerschritte gerundet), sonst aus den Stufen 0-15 abgerundet, beides wie in Bambu Studio) und Geschwindigkeit; nicht Gemeldetes entfaellt. Keine Kammertemperatur (P1S ohne Fuehler).
   Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
 - **R33**: `POST /api/printers/:id/light` schaltet das Kammerlicht ueber die bestehende Verbindung (409, wenn getrennt). Der Schalter zeigt den vom Drucker gemeldeten Zustand (ab 0.50.1 als Schiebeschalter "Kammerlicht An/Aus", ohne Schreibrecht nur in Worten); bleibt die Rueckmeldung 8 s aus, erscheint ein Hinweis. Weitere Steuerbefehle gibt es nicht (Bambu sperrt sie im Cloud-Betrieb).
   Test: `tests/security/printerLight.test.ts`, `packages/frontend/tests/unit/printerTelemetry.test.tsx`.
@@ -174,4 +174,5 @@ Threat-Model: (1) Fremde oder Betrachter koennten am Geraet schalten oder eigene
 - **Befund OP-P17 (2026-12-01, behoben in 0.51.0)**: Die Luefterstufen wurden aufgerundet, Bambu Studio rundet ab (`DevFan.cpp`: `floor(Stufe / 1.5) * 10` %). Am echten Geraet noch zu bestaetigen.
 - **R34**: Ab 0.51.0 steht beim laufenden oder pausierten Druck die Schicht ("Schicht 8 von 35") aus `layer_num`/`total_layer_num`; fehlt eines oder ist es unplausibel, entfaellt die Angabe.
   Test: `packages/backend/tests/unit/bambuTelemetry.test.ts`, `packages/frontend/tests/unit/printerPrintJobs.test.tsx`.
-- OP-P18: Ob der echte P1S die Schicht ueber die Cloud meldet, ist noch nicht bestaetigt.
+- OP-P18 ✅ (2026-12-03): Der echte P1S meldet die Schicht ueber die Cloud, sie passte zu Bambu Studio (Bildschirmfotos waehrend eines Drucks).
+- **Befund OP-P19 (2026-12-03, behoben in 0.52.1)**: Bauteil (100 %) und Aux (70 %) passten zu Bambu Studio, das Gehaeuse stand zur selben Schicht auf 50 % statt 60 %. FilaPilot wertete nur die groben Stufen aus, Bambu Studio nimmt `fan_gear`, wenn vorhanden (`DevFan.cpp`, `FanControl.cpp`). Die Rohmeldung des Geraets liegt nicht vor - am echten Geraet noch zu bestaetigen. Test: `tests/unit/bambuTelemetry.test.ts`.
