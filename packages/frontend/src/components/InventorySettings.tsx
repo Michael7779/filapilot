@@ -98,7 +98,7 @@ export function InventorySettings(): React.JSX.Element {
                       style={{ color: "var(--accent)" }}
                       onClick={() => setDialog({ kind: "rename", inventory })}
                     >
-                      {t("inventory.rename")}
+                      {t("inventory.edit")}
                     </button>
                     <button
                       type="button"

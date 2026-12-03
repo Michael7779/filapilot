@@ -54,6 +54,7 @@ function toInventory(
     id: row.id,
     name: row.name,
     color: row.color,
+    defaultLocation: row.defaultLocation,
     role,
     spoolCount: row._count.spools,
     printerCount: row._count.printers,
@@ -75,8 +76,11 @@ export async function listInventories(user: Actor): Promise<Inventory[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
-export async function getInventoryRow(id: string): Promise<{ id: string; name: string; color: string }> {
-  const row = await prisma.inventory.findUnique({ where: { id }, select: { id: true, name: true, color: true } });
+const ROW_SELECT = { id: true, name: true, color: true, defaultLocation: true } as const;
+type InventoryRow = Prisma.InventoryGetPayload<{ select: typeof ROW_SELECT }>;
+
+export async function getInventoryRow(id: string): Promise<InventoryRow> {
+  const row = await prisma.inventory.findUnique({ where: { id }, select: ROW_SELECT });
   if (!row) {
     throw new AppError("NOT_FOUND", "Lager wurde nicht gefunden.");
   }
@@ -102,14 +106,18 @@ export async function createInventory(user: Actor, input: CreateInventoryInput):
   return toInventory(created, "OWNER");
 }
 
-export async function updateInventory(id: string, input: UpdateInventoryInput): Promise<{ id: string; name: string; color: string }> {
+export async function updateInventory(id: string, input: UpdateInventoryInput): Promise<InventoryRow> {
   if (input.name !== undefined) {
     await assertNameFree(input.name, id);
   }
   return prisma.inventory.update({
     where: { id },
-    data: { ...(input.name !== undefined && { name: input.name }), ...(input.color !== undefined && { color: input.color }) },
-    select: { id: true, name: true, color: true }
+    data: {
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.color !== undefined && { color: input.color }),
+      ...(input.defaultLocation !== undefined && { defaultLocation: input.defaultLocation })
+    },
+    select: ROW_SELECT
   });
 }
 

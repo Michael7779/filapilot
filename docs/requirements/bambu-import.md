@@ -138,3 +138,8 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   verknuepfte still (ein Treffer), obwohl gewuenscht war, dass zumindest gefragt wird.
   Test: `tests/integration/bambuSyncQuestions.test.ts`, `tests/security/bambuSyncDecisions.test.ts`, `tests/unit/unopenedSpoolMatch.test.ts`,
   `tests/integration/bambuSyncService.test.ts`, Frontend: `tests/unit/bambuSyncQuestionsModal.test.tsx`, `tests/unit/dashboardSignals.test.ts`.
+- **R20**: Ab 0.54.0: Eine aus der Bambu-Cloud neu angelegte Spule bekommt die Standardwerte: Leergewicht des Herstellers, als Lagerort den
+  Druckernamen, wenn sie im Drucker steckt, sonst den Standard-Lagerort des Lagers, und als Kaufpreis den zuletzt eingetragenen Preis
+  desselben Herstellers und Materials, sonst den Richtpreis des Materials (mit Spule, sonst Nachfuellung); Unbekanntes bleibt leer.
+  Vorhandene Spulen aendert der Abgleich dadurch nicht.
+  Test: `tests/integration/spoolDefaults.test.ts`

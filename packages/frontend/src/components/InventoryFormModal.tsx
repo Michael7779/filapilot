@@ -4,9 +4,12 @@ import {
   DEFAULT_INVENTORY_COLOR,
   INVENTORY_COLORS,
   type CreateInventoryInput,
-  type Inventory
+  type Inventory,
+  type SpoolWithRelations
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
+import { knownLocations } from "../lib/spoolFields.js";
+import { LocationField } from "./LocationField.js";
 
 interface InventoryFormModalProps {
   // vorhandenes Lager = umbenennen/Farbe aendern, sonst neu anlegen
@@ -16,8 +19,10 @@ interface InventoryFormModalProps {
 }
 
 export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFormModalProps): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [name, setName] = useState(inventory?.name ?? "");
+  const [defaultLocation, setDefaultLocation] = useState(inventory?.defaultLocation ?? "");
+  const [locations, setLocations] = useState<string[]>([]);
   const [color, setColor] = useState<string>(inventory?.color ?? DEFAULT_INVENTORY_COLOR);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -32,6 +37,18 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  // Die schon benutzten Lagerorte dieses Lagers zum Auswaehlen
+  const inventoryId = inventory?.id;
+  useEffect(() => {
+    if (!inventoryId) {
+      return;
+    }
+    apiRequest<SpoolWithRelations[]>(`/spools?inventoryId=${inventoryId}`)
+      .then((spools) => setLocations(knownLocations(spools.map((spool) => spool.location), i18n.language)))
+      // ohne Vorschlaege laesst sich der Ort weiterhin eintippen
+      .catch(() => setLocations([]));
+  }, [inventoryId, i18n.language]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!name.trim()) {
@@ -43,7 +60,7 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
     try {
       const body = { name: name.trim(), color } satisfies Record<keyof CreateInventoryInput, string>;
       const saved = inventory
-        ? await apiRequest<Inventory>(`/inventories/${inventory.id}`, { method: "PATCH", body: JSON.stringify(body) })
+        ? await apiRequest<Inventory>(`/inventories/${inventory.id}`, { method: "PATCH", body: JSON.stringify({ ...body, defaultLocation }) })
         : await apiRequest<Inventory>("/inventories", { method: "POST", body: JSON.stringify(body) });
       onSaved(saved);
     } catch (err) {
@@ -59,7 +76,7 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
         onSubmit={(event) => void handleSubmit(event)}
         className="flex w-full max-w-[380px] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-6"
       >
-        <h2 className="text-lg font-bold">{inventory ? t("inventory.rename") : t("inventory.new")}</h2>
+        <h2 className="text-lg font-bold">{inventory ? t("inventory.edit") : t("inventory.new")}</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
           {t("inventory.name")}
           <input
@@ -91,6 +108,12 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
             ))}
           </div>
         </div>
+        {inventory && (
+          <>
+            <LocationField label={t("inventory.defaultLocation")} value={defaultLocation} suggestions={locations} onChange={setDefaultLocation} />
+            <p className="-mt-2 text-xs text-[var(--color-text-muted)]">{t("inventory.defaultLocationHint")}</p>
+          </>
+        )}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
         <div className="mt-1 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium">

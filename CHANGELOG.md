@@ -8,6 +8,20 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.54.0] - 2026-12-03
+
+### Hinzugefuegt
+- Spulen: Mit „Mehrere ändern“ wählst du mehrere Spulen aus und trägst Kaufpreis, Lagerort und Leergewicht für alle auf einmal ein. Du kannst nur fehlende Angaben ergänzen oder vorhandene überschreiben, und die Auswahl nach Hersteller, Material oder fehlenden Angaben filtern.
+- Standardwerte: Je Hersteller kannst du ein Leergewicht der Spule hinterlegen (Einstellungen, Stammdaten) und je Lager einen Standard-Lagerort (Einstellungen, Lager, „Bearbeiten“). Neue Spulen bekommen diese Werte, auch die aus der Bambu-Cloud. Cloud-Spulen bekommen außerdem den zuletzt bezahlten Preis des Materials oder den Richtpreis.
+- Spulen: Bei „Mehrere Spulen“ gibt es ein Suchfeld. Tippe zum Beispiel „5 basic weiß“ und drücke Enter, dann liegen fünf Spulen in der Liste.
+- Spulen: Das Kaufdatum lässt sich beim Anlegen und Bearbeiten eintragen, bei mehreren Spulen einmal für die ganze Bestellung. Dort wählst du die Lieferform jetzt auch je Zeile.
+
+### Behoben
+- Spulen: Beim Bearbeiten einer Spule ging ein vorhandenes Kaufdatum verloren. Jetzt bleibt es erhalten.
+
+### Hinweis zum Update
+- Schema: `Manufacturer.defaultTareWeightG` und `Inventory.defaultLocation` kommen als leere Felder neu hinzu; das Update-Skript legt sie ohne Datenverlust an. Bereits gelöschte Kaufdaten lassen sich nicht automatisch wiederherstellen.
+
 ## [0.53.0] - 2026-12-03
 
 ### Hinzugefuegt

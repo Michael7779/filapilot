@@ -29,3 +29,7 @@
   vorhandenen Namen (ohne Gross-/Kleinschreibung) ergibt 409. Test: `tests/security/manufacturers.test.ts`
 - **R5**: Ein Hersteller, den noch Spulen nutzen, kann nicht geloescht werden (409); sonst werden
   seine Materialien mitgeloescht. Test: `tests/security/manufacturers.test.ts`
+- **R6**: Ab 0.54.0: Ein Hersteller hat ein optionales Standard-Leergewicht der Spule (0-10.000 g, `defaultTareWeightG`), das neue Spulen
+  dieses Herstellers bekommen (spools.md R42). Setzen beim Anlegen (eingeloggte Nutzer, R3) oder Aendern (nur Admin, R4); eine Aenderung
+  ohne dieses Feld laesst den Wert stehen. Es wird kein Wert vorbefuellt.
+  Test: `tests/security/spoolDefaults.test.ts`

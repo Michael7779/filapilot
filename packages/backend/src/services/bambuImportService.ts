@@ -16,6 +16,7 @@ import { BambuCloudError } from "./bambuCloudClient.js";
 import type { ImportSession } from "./bambuImportSessions.js";
 import { recordAudit, type AuditActor, type Snapshot } from "./auditService.js";
 import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
+import { defaultsForNewSpool } from "./spoolDefaults.js";
 
 const DEFAULT_TOTAL_G = 1000;
 const DEFAULT_TEMPS = { min: 190, max: 230, bed: 60 } as const;
@@ -342,6 +343,9 @@ export async function linkExistingUnopenedSpool(context: ImportContext, spool: M
 export async function createSpoolFromCloud(context: ImportContext, spool: MappedSpool): Promise<void> {
   const manufacturerId = await ensureManufacturer(context, spool);
   const material = await ensureMaterial(context, spool, manufacturerId);
+  const defaults = await defaultsForNewSpool(context.tx, { inventoryId: context.inventoryId, manufacturerId, materialId: material.id });
+  // Steckt die Spule im Drucker, ist der Drucker ihr Ort.
+  const location = spool.inPrinter ? spool.deviceName : defaults.location;
   const created = await context.tx.spool.create({
     data: {
       materialId: material.id,
@@ -351,7 +355,9 @@ export async function createSpoolFromCloud(context: ImportContext, spool: Mapped
       colorHex: spool.colorHex,
       initialWeightG: spool.totalG,
       remainingWeightG: spool.remainingG,
-      location: spool.inPrinter ? spool.deviceName : null,
+      location,
+      tareWeightG: defaults.tareWeightG,
+      purchasePriceCents: defaults.purchasePriceCents,
       // Die Notiz aus Bambu wird nur beim Anlegen uebernommen; spaetere Aenderungen in Bambu ueberschreiben nie die Notiz in FilaPilot.
       note: spool.note,
       bambuCloudId: spool.cloudId,
@@ -362,7 +368,7 @@ export async function createSpoolFromCloud(context: ImportContext, spool: Mapped
     spoolId: created.id,
     action: "CREATE",
     description: `${spool.vendor} ${material.name} ${spool.colorName}`,
-    after: cloudSpoolSnapshot(context.inventoryName, spool, material.name, spool.remainingG)
+    after: { ...cloudSpoolSnapshot(context.inventoryName, spool, material.name, spool.remainingG), ...defaults, location }
   });
 }
 

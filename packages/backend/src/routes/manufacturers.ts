@@ -9,6 +9,7 @@ import {
   requireRole
 } from "../middleware/auth.js";
 import { toPublicManufacturer } from "../lib/mappers.js";
+import { omitUndefined } from "../lib/omitUndefined.js";
 import { ensureCatalog } from "../services/catalogService.js";
 import { manufacturerSnapshot } from "../lib/auditSnapshots.js";
 import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditService.js";
@@ -57,7 +58,7 @@ manufacturersRouter.post("/", ...requireActiveUser, async (req, res, next) => {
   try {
     const input = createManufacturerInputSchema.parse(req.body);
     await assertNameFree(input.name);
-    const created = await prisma.manufacturer.create({ data: input });
+    const created = await prisma.manufacturer.create({ data: { name: input.name, defaultTareWeightG: input.defaultTareWeightG ?? null } });
     await recordAudit({
       actor: actorFromRequest(req),
       action: "CREATE",
@@ -83,7 +84,7 @@ manufacturersRouter.patch("/:id", ...requireAdmin, async (req, res, next) => {
       throw new AppError("NOT_FOUND", "Hersteller wurde nicht gefunden.");
     }
     const updated = await prisma.manufacturer
-      .update({ where: { id }, data: { name: input.name } })
+      .update({ where: { id }, data: omitUndefined({ name: input.name, defaultTareWeightG: input.defaultTareWeightG }) })
       .catch((err: unknown) => {
         if (err instanceof Error && err.message.includes("Record to update not found")) {
           throw new AppError("NOT_FOUND", "Hersteller wurde nicht gefunden.");

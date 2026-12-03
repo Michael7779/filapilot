@@ -205,7 +205,8 @@
   geprueft, Anlage in EINER Transaktion (alles oder nichts), je Spule ein Protokoll-Eintrag. Negativ-Tests: 401,
   `mustChangePassword` -> 403, Fremder -> 404, Betrachter -> 403, zu viele/ungueltige Werte -> 400,
   falsche Material/Hersteller-Kombination -> 400 ohne angelegte Spule (`tests/security/spoolsBulk.test.ts`);
-  Listenlogik: `tests/unit/bulkSpoolList.test.ts`. Die Oberflaeche wurde manuell im Browser geprueft.
+  Listenlogik: `tests/unit/bulkSpoolList.test.ts`. Die Oberflaeche wurde manuell im Browser geprueft. Seit 0.54.0 ergaenzt durch R42 (Standardwerte)
+  und R43 (Schnellsuche, Kaufdatum, Lieferform je Zeile).
 - **R31**: Ab 0.29.0: Die Listenansicht zeigt pro Spule sieben Kernangaben (Pfeil, Farbe, Hersteller · Material, Restgewicht, Lagerort, Status, Aktionen; bei "alle Lager" zusaetzlich das Lager) und passt ohne seitliches Scrollen auf einen Desktop-Bildschirm.
   Alle weiteren Angaben (Duese, Bett, Restlaenge, Preis, Gekauft/Hinzugefuegt/Geaendert am, Lieferform, Notiz, Zusatzfelder) stehen in einer aufklappbaren Zeile; der Pfeil in der Kopfzeile klappt alle auf/zu.
   Sortierbar bleiben alle bisherigen Spalten (die aufgeklappten Beschriftungen sind Sortier-Knoepfe). Reine Darstellung, kein Server-/Rechte-Einfluss. Die Oberflaeche wurde manuell im Browser geprueft.
@@ -266,3 +267,29 @@
   gewaehlte Spulen werden nicht doppelt angeboten, alphabetisch), Knopf "Gleiche Farbe vorauswaehlen", Rueckfrage vor dem Zusammenfuehren,
   Hinweis auf vorherige Sicherung, ESC schliesst. Negativ-Tests: 401, fremder Benutzer 404, Betrachter 403, fremde/unpassende Spulen 409.
   Test: `packages/backend/tests/security/spoolCleanup.test.ts`, `packages/frontend/tests/unit/spoolCleanup.test.tsx`
+- **R41**: Ab 0.54.0: "Mehrere aendern" (Knopf auf der Spulen-Seite eines Lagers, ab EDITOR) setzt Kaufpreis, Lagerort und Leergewicht in
+  mehreren ausgewaehlten Spulen auf einmal. `PATCH /api/spools/bulk` (SCOPE: user, EDITOR; Zod: 1-500 Spulen ohne Doppelte, Preis
+  0-1.000.000 Cent, Lagerort 1-60 Zeichen, Leergewicht 0-10.000 g, mindestens ein Feld, `overwrite` Standard false). Nur genannte Felder
+  werden geaendert; ohne "ueberschreiben" nur dort, wo noch nichts steht (`plannedBulkChanges()`, gleiche Rechnung in Server und
+  Oberflaeche). Alles in EINER Transaktion; ist eine Spule nicht in diesem Lager, wird nichts geaendert (404). Mit dem Preis werden
+  fehlende Kosten frueherer Drucke dieser Spule nachgetragen, vorhandene bleiben. Je geaenderter Spule ein Protokoll-Eintrag.
+  Oberflaeche: Filter nach Hersteller, Material und "nur Spulen mit fehlenden Angaben", alle angezeigten auswaehlen, Anzahl der
+  wirklich betroffenen Spulen, Knopf fuer das Standard-Leergewicht (alle Auswahl vom selben Hersteller), Rueckfrage, ESC schliesst, der
+  Dialog bleibt nach dem Speichern offen. Negativ-Tests: 401, Fremder 404, Betrachter 403, fremdes Lager 404, ungueltige Eingaben 400.
+  Test: `packages/backend/tests/security/spoolBulkEdit.test.ts`, `packages/frontend/tests/unit/spoolBulkEdit.test.tsx`; Oberflaeche in
+  Handy-Breite im Browser mit nachgestelltem Server geprueft.
+- **R42**: Ab 0.54.0: Standardwerte fuer neue Spulen. Leergewicht je Hersteller (manufacturers.md R6), Lagerort je Lager (lager.md R17).
+  Neue Spulen (Einzel-Dialog: vorausgefuellt und aenderbar; Mehrfach-Anlage: Leergewicht serverseitig; Bambu-Cloud: bambu-import.md R20)
+  bekommen sie; bestehende Spulen werden nicht veraendert (dafuer R41). Beim Kaufpreis bleibt der Vorschlag aus R29.
+  Test: `packages/backend/tests/security/spoolDefaults.test.ts`, `packages/backend/tests/integration/spoolDefaults.test.ts`
+- **R43**: Ab 0.54.0: Der Dialog "Mehrere Spulen" hat ein Suchfeld: vorangestellte Anzahl (1-50, "5 basic weiss", "3x abs schwarz") und
+  Woerter aus Material und Farbe (Umlaute auch als ae/oe/ue/ss), hoechstens 8 Treffer, Materialien mit vorhandenen Spulen zuerst, nur
+  Materialien des gewaehlten Herstellers; Enter oder Klick legt die Anzahl in die Liste, Pfeiltasten waehlen, ESC leert zuerst das Feld.
+  Dazu Kaufdatum fuer die ganze Bestellung (Vorgabe heute, leer bei "schon angebrochen"; Server: `purchasedAt` als ISO-Datum, sonst
+  400) und die Lieferform je Zeile der Liste.
+  Test: `packages/frontend/tests/unit/bulkOrder.test.tsx`, `packages/backend/tests/security/spoolDefaults.test.ts`
+- **R44**: Ab 0.54.0: Der Dialog zum Anlegen und Bearbeiten einer Spule hat ein Feld "Kaufdatum"; unveraendert gespeichert bleibt der
+  vorhandene Wert samt Uhrzeit.
+  Befund (2026-12-03, behoben in 0.54.0): Jedes Bearbeiten einer Spule sendete `purchasedAt: null` und loeschte ein vorhandenes
+  Kaufdatum (zum Beispiel aus dem Spoolman-Import).
+  Test: `packages/frontend/tests/unit/spoolBulkEdit.test.tsx`

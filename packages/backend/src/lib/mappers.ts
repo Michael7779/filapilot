@@ -74,7 +74,8 @@ export function toPublicMaterial(material: PrismaMaterial): Material {
 export function toPublicManufacturer(manufacturer: PrismaManufacturer): Manufacturer {
   return {
     id: manufacturer.id,
-    name: manufacturer.name
+    name: manufacturer.name,
+    defaultTareWeightG: manufacturer.defaultTareWeightG
   };
 }
 

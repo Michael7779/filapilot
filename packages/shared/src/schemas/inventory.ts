@@ -19,12 +19,20 @@ export type InventoryRole = z.infer<typeof inventoryRoleSchema>;
 
 export const inventoryNameSchema = z.string().trim().min(1).max(60);
 export const inventoryColorSchema = z.enum(INVENTORY_COLORS);
+// Standard-Lagerort fuer neue Spulen; leer = keiner
+export const defaultLocationSchema = z
+  .string()
+  .trim()
+  .max(60)
+  .transform((value) => value || null)
+  .nullable();
 
 // Ein Lager aus Sicht des angemeldeten Benutzers (mit seiner Rolle und ein paar Kennzahlen).
 export const inventorySchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   color: z.string(),
+  defaultLocation: z.string().nullable(),
   role: inventoryRoleSchema,
   spoolCount: z.number().int().min(0),
   printerCount: z.number().int().min(0),
@@ -39,7 +47,7 @@ export const createInventoryInputSchema = z.object({
 export type CreateInventoryInput = z.infer<typeof createInventoryInputSchema>;
 
 export const updateInventoryInputSchema = z
-  .object({ name: inventoryNameSchema, color: inventoryColorSchema })
+  .object({ name: inventoryNameSchema, color: inventoryColorSchema, defaultLocation: defaultLocationSchema })
   .partial();
 export type UpdateInventoryInput = z.infer<typeof updateInventoryInputSchema>;
 

@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { bulkCreateSpoolsInputSchema } from "@filapilot/shared";
+import { bulkCreateSpoolsInputSchema, bulkEditSpoolsInputSchema } from "@filapilot/shared";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { actorFromRequest } from "../services/auditService.js";
 import { requireInventoryRole } from "../services/inventoryAccess.js";
+import { bulkEditSpools } from "../services/spoolBulkEditService.js";
 import { createSpoolsBulk } from "../services/spoolBulkService.js";
 
 // Gemountet unter /api/spools (wie spoolWeigh.ts) - definiert selbst den vollen Unterpfad.
@@ -30,5 +31,22 @@ spoolsBulkRouter.post(
     await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "EDITOR");
     const { ids } = await createSpoolsBulk(input, actorFromRequest(req));
     sendData(res, { created: ids.length, ids }, 201);
+  })
+);
+
+// Massenaenderung: Kaufpreis, Lagerort, Leergewicht in mehreren ausgewaehlten Spulen setzen.
+// Threat-Model: Ein anonymer Request, ein Nutzer ohne Mitgliedschaft oder ein Betrachter koennte Angaben in fremden Spulen
+// massenhaft aendern, auch indem er fremde Spulen-IDs unter ein eigenes Lager mischt. Serverseitig erzwungen: requireAuth +
+// requirePasswordAlreadyChanged, Rolle EDITOR im Lager aus der Datenbank, jede Spule muss zu genau diesem Lager gehoeren (sonst
+// 404 und nichts geaendert), Zod mit Obergrenzen (1-500 Spulen, nur die drei Felder), Aenderung in einer Transaktion.
+// Negativ-Tests: 401, Fremder 404, Betrachter 403, fremde Spule 404, ungueltige Eingaben 400 (tests/security/spoolBulkEdit.test.ts).
+// SCOPE: user
+spoolsBulkRouter.patch(
+  "/bulk",
+  ...requireActiveUser,
+  asyncHandler(async (req, res) => {
+    const input = bulkEditSpoolsInputSchema.parse(req.body);
+    await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "EDITOR");
+    sendData(res, { updated: await bulkEditSpools(input, actorFromRequest(req)) });
   })
 );

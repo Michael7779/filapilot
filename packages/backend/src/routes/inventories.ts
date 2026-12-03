@@ -91,8 +91,8 @@ inventoriesRouter.patch(
       entityId: id,
       inventory: updated,
       description: updated.name,
-      before: { name: before.name, color: before.color },
-      after: { name: updated.name, color: updated.color }
+      before: { name: before.name, color: before.color, defaultLocation: before.defaultLocation },
+      after: { name: updated.name, color: updated.color, defaultLocation: updated.defaultLocation }
     });
     sendData(res, updated);
   })

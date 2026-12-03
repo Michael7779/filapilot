@@ -79,3 +79,7 @@ Design: `docs/design/lager.md` (abgestimmt 2026-09-26). Umgesetzt in Version 0.1
   und die Live-Status-Raeume laufen sofort mit dem neuen Lager weiter (`refreshSocketAccess`). Der Lagername steht im Aenderungsprotokoll (`printerSnapshot.lager`). Gleiches Ziel wie bisher:
   nichts wird geleert. Oberflaeche: Knopf "In anderes Lager verschieben" an der Drucker-Karte (nur Besitzer, `components/PrinterMoveModal.tsx`), nur Lager mit Besitzer-Rolle zur Auswahl.
   Test: `tests/security/printerMove.test.ts`, `tests/security/printers.test.ts`; Oberflaeche manuell im Browser.
+- **R17**: Ab 0.54.0: Ein Lager hat einen optionalen Standard-Lagerort fuer neue Spulen (hoechstens 60 Zeichen, leer = keiner). Setzen nur
+  durch Besitzer ueber `PATCH /api/inventories/:id`; eine Aenderung ohne dieses Feld laesst ihn stehen; Protokoll-Eintrag. Oberflaeche:
+  Einstellungen -> Lager -> "Bearbeiten" (vorher "Umbenennen"), mit den schon benutzten Orten zur Auswahl.
+  Test: `tests/security/spoolDefaults.test.ts`

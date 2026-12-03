@@ -34,6 +34,8 @@ import { useSpoolOpenedTabs } from "../hooks/useSpoolOpenedTabs.js";
 import { BambuSyncQuestionsModal } from "../components/BambuSyncQuestionsModal.js";
 import { BambuSyncStatus } from "../components/BambuSyncStatus.js";
 import { SpoolCleanup } from "../components/SpoolCleanup.js";
+import { SpoolBulkEdit } from "../components/SpoolBulkEdit.js";
+import { knownLocations } from "../lib/spoolFields.js";
 import { ListView } from "../components/SpoolListView.js";
 import { CompactView, StandardView, SwatchView } from "../components/SpoolViews.js";
 import { SpoolDensitySwitch, SpoolPager, SpoolPageSizeSelect, SpoolViewSwitch } from "../components/SpoolViewControls.js";
@@ -364,6 +366,8 @@ export function SpoolsPage(): React.JSX.Element {
     [spools, wishlistItems]
   );
   const archivedCount = spools.filter((spool) => spool.archivedAt).length;
+  const locations = knownLocations(spools.map((spool) => spool.location), i18n.language);
+  const ownedMaterialIds = new Set(spools.map((spool) => spool.materialId));
   const totalRemainingG = visibleSpools.reduce((sum, spool) => sum + spool.remainingWeightG, 0);
   const formatWeight = (grams: number): string =>
     grams >= 1000 ? `${(grams / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 2 })} kg` : `${grams.toLocaleString(i18n.language)} g`;
@@ -424,6 +428,7 @@ export function SpoolsPage(): React.JSX.Element {
             >
               {t("spools.bulk.open")}
             </button>
+            <SpoolBulkEdit inventoryId={selectedId ?? ""} spools={spools} manufacturers={manufacturers} onChanged={() => void load(true)} />
             <SpoolCleanup inventoryId={selectedId ?? ""} onChanged={() => void load(true)} />
             <button
               type="button"
@@ -526,6 +531,8 @@ export function SpoolsPage(): React.JSX.Element {
           defaultInventoryId={selectedId ?? ""}
           defaultManufacturerId={defaultManufacturerId}
           priceSuggestions={priceSuggestions}
+          locations={locations}
+          ownedMaterialIds={ownedMaterialIds}
           onClose={() => setBulkOpen(false)}
           onCreated={(count) => {
             setBulkOpen(false);
@@ -549,6 +556,7 @@ export function SpoolsPage(): React.JSX.Element {
           defaultInventoryId={selectedId ?? ""}
           defaultManufacturerId={defaultManufacturerId}
           priceSuggestions={priceSuggestions}
+          locations={locations}
           onSubmit={handleSubmitSpool}
         />
       )}

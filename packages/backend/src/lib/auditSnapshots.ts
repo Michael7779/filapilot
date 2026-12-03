@@ -54,7 +54,7 @@ export function materialSnapshot(material: PrismaMaterial, manufacturerName: str
 }
 
 export function manufacturerSnapshot(manufacturer: PrismaManufacturer): Snapshot {
-  return { name: manufacturer.name };
+  return { name: manufacturer.name, defaultTareWeightG: manufacturer.defaultTareWeightG };
 }
 
 export function printerSnapshot(

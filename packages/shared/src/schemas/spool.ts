@@ -112,6 +112,8 @@ export const bulkCreateSpoolsInputSchema = z
   .object({
     inventoryId: z.string().uuid(),
     location: z.string().trim().max(60).nullable().default(null),
+    // Kaufdatum der ganzen Bestellung (JJJJ-MM-TT)
+    purchasedAt: z.iso.date().nullable().default(null),
     alreadyOpened: z.boolean().default(false),
     items: z
       .array(

@@ -7,6 +7,17 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.54.0] - 2026-12-03
+
+### Added
+- Spools: "Edit several" lets you select several spools and enter price, location and empty spool weight for all of them at once. You can fill only missing details or overwrite existing ones, and filter the selection by manufacturer, material or missing details.
+- Default values: You can store an empty spool weight per manufacturer (settings, master data) and a default location per stock (settings, stocks, "Edit"). New spools get these values, including those from the Bambu cloud. Cloud spools also get the last price paid for the material or its list price.
+- Spools: "Several spools" has a search field. Type for example "5 basic weiß" and press Enter to put five spools into the list.
+- Spools: The purchase date can be entered when adding and editing, and once for the whole order when adding several spools. There you can now also choose the packaging per line.
+
+### Fixed
+- Spools: Editing a spool removed an existing purchase date. It is now kept.
+
 ## [0.53.0] - 2026-12-03
 
 ### Added

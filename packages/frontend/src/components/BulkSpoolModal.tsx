@@ -1,16 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  addBulkEntry,
   availableMaterialsFor,
-  bulkEntryKey,
+  buildColorCandidates,
   bulkGroupKey,
-  changeBulkCount,
   getColorPresets,
-  suggestPrice,
   totalBulkSpools,
   type BulkCreateSpoolsInput,
-  type BulkSpoolEntry,
+  type ColorCandidate,
   type Inventory,
   type Manufacturer,
   type Material,
@@ -21,6 +18,10 @@ import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { BulkSpoolColorPicker } from "./BulkSpoolColorPicker.js";
 import { BulkSpoolList } from "./BulkSpoolList.js";
 import { SpoolPackagingField } from "./SpoolPackagingField.js";
+import { BulkOrderFields, type BulkOrderValues } from "./BulkOrderFields.js";
+import { BulkSpoolSearch } from "./BulkSpoolSearch.js";
+import { countOfColor, useBulkSpoolEntries } from "../hooks/useBulkSpoolEntries.js";
+import { todayInput } from "../lib/spoolFields.js";
 
 const LABEL_CLASS = "flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]";
 const INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-[var(--color-text-primary)]";
@@ -33,6 +34,9 @@ interface BulkSpoolModalProps {
   defaultInventoryId: string;
   defaultManufacturerId: string | null;
   priceSuggestions: SpoolPriceSuggestion[];
+  // Schon benutzte Lagerorte und Materialien, von denen es schon Spulen gibt (stehen in der Suche vorn)
+  locations: string[];
+  ownedMaterialIds: ReadonlySet<string>;
   onClose: () => void;
   onCreated: (count: number) => void;
 }
@@ -42,20 +46,18 @@ function toCents(value: string | undefined): number | null {
   return value?.trim() ? Math.round(Number(value) * 100) : null;
 }
 
-// Dialog "Mehrere Spulen": Hersteller und Material waehlen, Farben anklicken (jeder Klick = eine Spule in der Liste, mit
-// Zaehler je Farbe), dann alles in einem Schritt anlegen. Der Preis gilt je Hersteller + Material + Lieferform und wird
+// Dialog "Mehrere Spulen": Angaben zur Bestellung, Hersteller waehlen, Spulen per Schnellsuche ("5 basic weiss") oder ueber
+// Material und Farbknoepfe in die Liste legen, dann alles in einem Schritt anlegen. Der Preis gilt je Hersteller + Material + Lieferform und wird
 // wie beim einzelnen Anlegen vorgeschlagen (zuletzt eingetragener Preis, sonst Richtpreis des Materials).
-export function BulkSpoolModal({ materials, manufacturers, inventories, defaultInventoryId, defaultManufacturerId, priceSuggestions, onClose, onCreated }: BulkSpoolModalProps): React.JSX.Element {
+export function BulkSpoolModal({ materials, manufacturers, inventories, defaultInventoryId, defaultManufacturerId, priceSuggestions, locations, ownedMaterialIds, onClose, onCreated }: BulkSpoolModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const [inventoryId, setInventoryId] = useState(defaultInventoryId);
-  const [location, setLocation] = useState("");
-  const [alreadyOpened, setAlreadyOpened] = useState(false);
+  // Nur Angefasstes steht hier; sonst gelten der Standard-Lagerort des Lagers und heute als Kaufdatum.
+  const [draft, setDraft] = useState<Partial<BulkOrderValues>>({});
   const [manufacturerId, setManufacturerId] = useState(defaultManufacturerId ?? "");
   const [materialId, setMaterialId] = useState("");
   const [isRefill, setIsRefill] = useState(false);
   const [weight, setWeight] = useState("1000");
-  const [entries, setEntries] = useState<BulkSpoolEntry[]>([]);
-  const [prices, setPrices] = useState<Record<string, string>>({});
+  const { entries, prices, setPrice, add, changeCount, setPackaging } = useBulkSpoolEntries(materials, priceSuggestions);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,9 +73,20 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
 
   const material = materials.find((entry) => entry.id === materialId);
   const manufacturer = manufacturers.find((entry) => entry.id === manufacturerId);
+  const inventoryId = draft.inventoryId ?? defaultInventoryId;
+  const alreadyOpened = draft.alreadyOpened ?? false;
+  const order: BulkOrderValues = {
+    inventoryId,
+    alreadyOpened,
+    location: draft.location ?? inventories.find((entry) => entry.id === inventoryId)?.defaultLocation ?? "",
+    // Bei schon angebrochenen Spulen (Nachtragen von Bestand) ist "heute gekauft" meist falsch.
+    purchasedAt: draft.purchasedAt ?? (alreadyOpened ? "" : todayInput())
+  };
   const effectiveRefill = !alreadyOpened && isRefill;
   const weightG = Number(weight);
-  const canPick = Boolean(material && manufacturer && Number.isInteger(weightG) && weightG > 0);
+  const validWeight = Number.isInteger(weightG) && weightG > 0;
+  const canPick = Boolean(material && manufacturer && validWeight);
+  const candidates = useMemo(() => buildColorCandidates(materials, manufacturerId, manufacturer?.name ?? null), [materials, manufacturerId, manufacturer?.name]);
   const presets = getColorPresets(manufacturer?.name ?? null, material?.name ?? null);
   const total = totalBulkSpools(entries);
 
@@ -84,21 +97,28 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
     }
   }
 
+  const newEntry = (forMaterial: string, colorName: string, colorHex: string | null) => ({
+    manufacturerId,
+    materialId: forMaterial,
+    isRefill: effectiveRefill,
+    initialWeightG: weightG,
+    colorName,
+    colorHex
+  });
+
   function pickColor(colorName: string, colorHex: string | null): void {
-    if (!material || !canPick) {
-      return;
+    if (canPick) {
+      add(newEntry(materialId, colorName, colorHex));
     }
-    const entry = { manufacturerId, materialId, isRefill: effectiveRefill, initialWeightG: weightG, colorName, colorHex };
-    const groupKey = bulkGroupKey(entry);
-    if (!(groupKey in prices)) {
-      const suggested = suggestPrice(priceSuggestions, material, manufacturerId, effectiveRefill);
-      setPrices((current) => ({ ...current, [groupKey]: suggested ? String(suggested.priceCents / 100) : "" }));
-    }
-    setEntries((current) => addBulkEntry(current, entry));
   }
 
-  function changeCount(entryKey: string, delta: number): void {
-    setEntries((current) => changeBulkCount(current, entryKey, delta));
+  function addFromSearch(candidate: ColorCandidate, count: number): void {
+    if (!validWeight) {
+      setError(t("spools.bulk.invalidWeight"));
+      return;
+    }
+    setError(null);
+    add(newEntry(candidate.materialId, candidate.colorName, candidate.colorHex), count);
   }
 
   function buildRequest(): BulkCreateSpoolsInput | null {
@@ -115,7 +135,7 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
     if (items.some((item) => item.purchasePriceCents !== null && (!Number.isFinite(item.purchasePriceCents) || item.purchasePriceCents < 0))) {
       return null;
     }
-    return { inventoryId, location: location.trim() ? location.trim() : null, alreadyOpened, items };
+    return { inventoryId, location: order.location.trim() || null, purchasedAt: order.purchasedAt || null, alreadyOpened, items };
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -144,28 +164,7 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
       >
         <h2 className="text-lg font-bold">{t("spools.bulk.title")}</h2>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {inventories.length > 1 && (
-            <label className={LABEL_CLASS}>
-              {t("spools.inventory")}
-              <select value={inventoryId} onChange={(event) => setInventoryId(event.target.value)} className={INPUT_CLASS}>
-                {sortAlphabetically(inventories, (entry) => entry.name, i18n.language).map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className={LABEL_CLASS}>
-            {t("spools.location")}
-            <input type="text" value={location} maxLength={60} onChange={(event) => setLocation(event.target.value)} className={INPUT_CLASS} />
-          </label>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-          <input type="checkbox" checked={alreadyOpened} onChange={(event) => setAlreadyOpened(event.target.checked)} />
-          {t("spools.alreadyOpened")}
-        </label>
+        <BulkOrderFields values={order} inventories={inventories} locations={locations} onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))} />
 
         <div className="flex flex-col gap-3 rounded-lg border border-[var(--color-border)] p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -192,6 +191,7 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
               </select>
             </label>
           </div>
+          {manufacturer && <BulkSpoolSearch candidates={candidates} ownedMaterialIds={ownedMaterialIds} onAdd={addFromSearch} />}
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             {!alreadyOpened && <SpoolPackagingField isRefill={isRefill} onChange={setIsRefill} />}
             <label className={`w-44 ${LABEL_CLASS}`}>
@@ -202,7 +202,7 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
           {canPick ? (
             <BulkSpoolColorPicker
               presets={presets}
-              countFor={(colorName) => entries.find((entry) => bulkEntryKey(entry) === bulkEntryKey({ manufacturerId, materialId, isRefill: effectiveRefill, initialWeightG: weightG, colorName, colorHex: null }))?.count ?? 0}
+              countFor={(colorName) => countOfColor(entries, newEntry(materialId, colorName, null))}
               disabled={!canPick}
               onPick={pickColor}
             />
@@ -217,8 +217,9 @@ export function BulkSpoolModal({ materials, manufacturers, inventories, defaultI
             manufacturers={manufacturers}
             materials={materials}
             prices={prices}
-            onPriceChange={(groupKey, value) => setPrices((current) => ({ ...current, [groupKey]: value }))}
+            onPriceChange={setPrice}
             onCountChange={changeCount}
+            {...(alreadyOpened ? {} : { onPackagingChange: setPackaging })}
           />
         )}
 

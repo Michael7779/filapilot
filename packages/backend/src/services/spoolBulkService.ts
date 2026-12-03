@@ -8,15 +8,16 @@ const SPOOL_INCLUDE = { material: true, manufacturer: true, inventory: true } as
 
 // Prueft alle Hersteller/Materialien der Anfrage vorab (existieren, Material passt zum Hersteller), damit eine
 // fehlerhafte Zeile nichts anlegt - die Anlage selbst laeuft danach in EINER Transaktion (alles oder nichts).
-async function assertCatalogEntriesValid(items: BulkCreateSpoolsInput["items"]): Promise<void> {
+// Rueckgabe: Standard-Leergewicht je Hersteller.
+async function assertCatalogEntriesValid(items: BulkCreateSpoolsInput["items"]): Promise<Map<string, number | null>> {
   const materialIds = [...new Set(items.map((item) => item.materialId))];
   const manufacturerIds = [...new Set(items.map((item) => item.manufacturerId))];
   const [materials, manufacturers] = await Promise.all([
     prisma.material.findMany({ where: { id: { in: materialIds } }, select: { id: true, manufacturerId: true } }),
-    prisma.manufacturer.findMany({ where: { id: { in: manufacturerIds } }, select: { id: true } })
+    prisma.manufacturer.findMany({ where: { id: { in: manufacturerIds } }, select: { id: true, defaultTareWeightG: true } })
   ]);
   const materialById = new Map(materials.map((material) => [material.id, material]));
-  const knownManufacturers = new Set(manufacturers.map((manufacturer) => manufacturer.id));
+  const knownManufacturers = new Map(manufacturers.map((manufacturer) => [manufacturer.id, manufacturer.defaultTareWeightG]));
   for (const item of items) {
     const material = materialById.get(item.materialId);
     if (!material) {
@@ -29,13 +30,15 @@ async function assertCatalogEntriesValid(items: BulkCreateSpoolsInput["items"]):
       throw new AppError("VALIDATION_ERROR", "Das Material gehoert zu einem anderen Hersteller.");
     }
   }
+  return knownManufacturers;
 }
 
 // Legt alle Spulen der Anfrage im angegebenen Lager an (die Rolle EDITOR im Lager prueft die Route vorher).
 // Jede Spule bekommt wie beim einzelnen Anlegen einen eigenen Protokoll-Eintrag.
 export async function createSpoolsBulk(input: BulkCreateSpoolsInput, actor: AuditActor): Promise<{ ids: string[] }> {
-  await assertCatalogEntriesValid(input.items);
+  const tareByManufacturer = await assertCatalogEntriesValid(input.items);
   const openedAt = input.alreadyOpened ? new Date() : null;
+  const purchasedAt = input.purchasedAt ? new Date(`${input.purchasedAt}T00:00:00.000Z`) : null;
   const created = await prisma.$transaction(
     async (tx) => {
       const spools = [];
@@ -55,6 +58,8 @@ export async function createSpoolsBulk(input: BulkCreateSpoolsInput, actor: Audi
                 // Die Lieferform gibt es nur bei ungeoeffneten Spulen
                 isRefill: input.alreadyOpened ? false : item.isRefill,
                 location: input.location,
+                tareWeightG: tareByManufacturer.get(item.manufacturerId) ?? null,
+                purchasedAt,
                 openedAt
               },
               include: SPOOL_INCLUDE

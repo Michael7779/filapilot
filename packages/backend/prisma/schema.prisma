@@ -278,6 +278,8 @@ model Inventory {
   id              String            @id @default(uuid())
   name            String
   color           String            @default("#2F6FED")
+  // Standard-Lagerort fuer neue Spulen in diesem Lager; null = keiner
+  defaultLocation String?
   createdAt       DateTime          @default(now())
   members         InventoryMember[]
   spools          Spool[]
@@ -368,6 +370,8 @@ model Material {
 model Manufacturer {
   id                 String             @id @default(uuid())
   name               String             @unique
+  // Standard-Leergewicht der Spulen dieses Herstellers (g), Vorbelegung bei neuen Spulen; null = keiner
+  defaultTareWeightG Int?
   spools             Spool[]
   materials          Material[]
   wishlistItems      WishlistItem[]

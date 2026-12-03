@@ -8,6 +8,8 @@ import { SpoolPhotoField } from "./SpoolPhotoField.js";
 import { SpoolColorFields } from "./SpoolColorFields.js";
 import { SpoolCustomFieldsFields } from "./SpoolCustomFieldsFields.js";
 import { SpoolPackagingField } from "./SpoolPackagingField.js";
+import { SpoolStorageFields } from "./SpoolStorageFields.js";
+import { purchaseDateToSave, toDateInput } from "../lib/spoolFields.js";
 import type {
   CreateManufacturerInput,
   CreateMaterialInput,
@@ -43,6 +45,8 @@ interface SpoolFormModalProps {
   defaultManufacturerId: string | null;
   // Zuletzt eingetragene Preise je Hersteller + Material + Lieferform - Vorbelegung des Preises bei einer neuen Spule.
   priceSuggestions: SpoolPriceSuggestion[];
+  // Schon benutzte Lagerorte zum Auswaehlen
+  locations: string[];
   onSubmit: (input: CreateSpoolInput, photo: PhotoChange) => Promise<void>;
 }
 
@@ -55,8 +59,10 @@ function toFormState(spool: SpoolWithRelations | null, defaultManufacturerId: st
     colorHex2: spool?.colorHex2 ?? "",
     initialWeightG: spool ? String(spool.initialWeightG) : "1000",
     remainingWeightG: spool ? String(spool.remainingWeightG) : "1000",
-    tareWeightG: spool?.tareWeightG != null ? String(spool.tareWeightG) : "",
-    location: spool?.location ?? "",
+    // null = noch nicht angefasst: eine neue Spule zeigt dann den Standardwert von Hersteller bzw. Lager
+    tareWeightG: spool ? String(spool.tareWeightG ?? "") : (null as string | null),
+    location: spool ? (spool.location ?? "") : (null as string | null),
+    purchasedAt: toDateInput(spool?.purchasedAt),
     note: spool?.note ?? "",
     purchasePriceEuro: spool?.purchasePriceCents != null ? String(spool.purchasePriceCents / 100) : ""
   };
@@ -75,6 +81,7 @@ export function SpoolFormModal({
   defaultInventoryId,
   defaultManufacturerId,
   priceSuggestions,
+  locations,
   onSubmit
 }: SpoolFormModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -114,6 +121,9 @@ export function SpoolFormModal({
   const availableMaterials = availableMaterialsFor(materials, chosenManufacturerId || null);
   const selectedMaterial = materials.find((material) => material.id === form.materialId);
   const selectedManufacturer = manufacturers.find((manufacturer) => manufacturer.id === form.manufacturerId);
+  const defaultTare = showNewManufacturer ? null : selectedManufacturer?.defaultTareWeightG;
+  const tareValue = form.tareWeightG ?? String(defaultTare ?? "");
+  const locationValue = form.location ?? inventories.find((entry) => entry.id === inventoryId)?.defaultLocation ?? "";
   // Lieferform (Nachfuellung / mit Spule) gibt es nur bei noch nicht angebrochenen Spulen.
   const isUnopened = initialSpool ? initialSpool.openedAt === null : !alreadyOpened;
   const suggestedPrice = suggestPrice(priceSuggestions, selectedMaterial, chosenManufacturerId, isUnopened && isRefill);
@@ -216,12 +226,12 @@ export function SpoolFormModal({
           colorHex2: form.colorHex2.trim() ? form.colorHex2.trim() : null,
           initialWeightG: Number(form.initialWeightG),
           remainingWeightG: Number(form.remainingWeightG),
-          tareWeightG: form.tareWeightG.trim() ? Number(form.tareWeightG) : null,
+          tareWeightG: tareValue.trim() ? Number(tareValue) : null,
           purchasePriceCents: form.purchasePriceEuro.trim()
             ? Math.round(Number(form.purchasePriceEuro) * 100)
             : null,
-          purchasedAt: null,
-          location: form.location.trim() ? form.location.trim() : null,
+          purchasedAt: purchaseDateToSave(form.purchasedAt, initialSpool?.purchasedAt),
+          location: locationValue.trim() || null,
           note: form.note.trim() ? form.note.trim() : null,
           isRefill: isUnopened ? isRefill : (initialSpool?.isRefill ?? false),
           customFields,
@@ -402,26 +412,11 @@ export function SpoolFormModal({
           </label>
         </div>
 
-        <label className={LABEL_CLASS}>
-          {t("spools.tareWeight")}
-          <input
-            type="number"
-            min={0}
-            value={form.tareWeightG}
-            onChange={(event) => setForm({ ...form, tareWeightG: event.target.value })}
-            className={SELECT_CLASS}
-          />
-        </label>
-
-        <label className={LABEL_CLASS}>
-          {t("spools.location")}
-          <input
-            type="text"
-            value={form.location}
-            onChange={(event) => setForm({ ...form, location: event.target.value })}
-            className={SELECT_CLASS}
-          />
-        </label>
+        <SpoolStorageFields
+          values={{ tareWeightG: tareValue, location: locationValue, purchasedAt: form.purchasedAt }}
+          locations={locations}
+          onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+        />
 
         {isUnopened && <SpoolPackagingField isRefill={isRefill} onChange={setIsRefill} />}
 

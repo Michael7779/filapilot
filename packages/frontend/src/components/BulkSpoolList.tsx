@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { bulkEntryKey, groupBulkEntries, type BulkSpoolEntry, type Manufacturer, type Material } from "@filapilot/shared";
 import { ColorDot } from "./SpoolViews.js";
+import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 
 interface BulkSpoolListProps {
   entries: BulkSpoolEntry[];
@@ -10,14 +11,24 @@ interface BulkSpoolListProps {
   prices: Record<string, string>;
   onPriceChange: (groupKey: string, value: string) => void;
   onCountChange: (entryKey: string, delta: number) => void;
+  // fehlt bei schon angebrochenen Spulen (dort gibt es keine Lieferform)
+  onPackagingChange?: (entry: BulkSpoolEntry, isRefill: boolean) => void;
 }
 
 const BUTTON_CLASS = "flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] text-sm font-semibold hover:bg-[var(--color-bg)]";
 
 // Die bisher angeklickten Farben, je Hersteller + Material + Lieferform in einer Gruppe mit eigenem Preis; je Farbe ein
 // Zaehler (+/-), bei 0 verschwindet die Zeile.
-export function BulkSpoolList({ entries, manufacturers, materials, prices, onPriceChange, onCountChange }: BulkSpoolListProps): React.JSX.Element {
-  const { t } = useTranslation();
+export function BulkSpoolList({ entries, manufacturers, materials, prices, onPriceChange, onCountChange, onPackagingChange }: BulkSpoolListProps): React.JSX.Element {
+  const { t, i18n } = useTranslation();
+  const packagingOptions = sortAlphabetically(
+    [
+      { value: "spool", label: t("spools.packaging.withSpoolShort") },
+      { value: "refill", label: t("spools.packaging.refill") }
+    ],
+    (option) => option.label,
+    i18n.language
+  );
   return (
     <div className="flex flex-col gap-3">
       {groupBulkEntries(entries).map((group) => {
@@ -53,9 +64,23 @@ export function BulkSpoolList({ entries, manufacturers, materials, prices, onPri
               {group.entries.map((entry) => {
                 const key = bulkEntryKey(entry);
                 return (
-                  <li key={key} className="flex items-center gap-2 border-b border-[var(--color-border)] px-3 py-1.5 last:border-b-0">
+                  <li key={key} className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] px-3 py-1.5 last:border-b-0">
                     <ColorDot hex={entry.colorHex} size="h-4 w-4" />
-                    <span className="min-w-0 flex-1 truncate text-sm">{entry.colorName}</span>
+                    <span className="min-w-24 flex-1 truncate text-sm">{entry.colorName}</span>
+                    {onPackagingChange && (
+                      <select
+                        value={entry.isRefill ? "refill" : "spool"}
+                        aria-label={t("spools.bulk.packagingOf", { color: entry.colorName })}
+                        onChange={(event) => onPackagingChange(entry, event.target.value === "refill")}
+                        className="rounded-md border border-[var(--color-border)] px-2 py-1 text-xs"
+                      >
+                        {packagingOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <button type="button" onClick={() => onCountChange(key, -1)} aria-label={t("spools.bulk.fewer", { color: entry.colorName })} className={BUTTON_CLASS}>
                       −
                     </button>

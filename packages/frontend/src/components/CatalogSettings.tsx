@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Manufacturer, Material } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { MaterialPriceFields, centsToEuroInput, euroInputToCents, priceSummary } from "./MaterialPriceFields.js";
+import { CatalogModalForm } from "./CatalogModalForm.js";
+import { ManufacturerModal } from "./ManufacturerModal.js";
 
 const INPUT_CLASS =
   "rounded-lg border border-[var(--color-border)] px-3 py-2 text-[var(--color-text-primary)]";
@@ -29,68 +31,6 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function ModalForm({
-  title,
-  error,
-  submitting,
-  onClose,
-  onSubmit,
-  children
-}: {
-  title: string;
-  error: string | null;
-  submitting: boolean;
-  onClose: () => void;
-  onSubmit: () => void;
-  children: React.ReactNode;
-}): React.JSX.Element {
-  const { t } = useTranslation();
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    onSubmit();
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="flex max-h-[90dvh] w-full max-w-[380px] flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-white p-6"
-      >
-        <h2 className="text-lg font-bold">{title}</h2>
-        {children}
-        {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
-        <div className="mt-2 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium"
-          >
-            {t("common.cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            {t("common.save")}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
 function RowActions({
   onEdit,
   onDelete
@@ -108,54 +48,6 @@ function RowActions({
         {t("common.delete")}
       </button>
     </div>
-  );
-}
-
-function ManufacturerModal({
-  initial,
-  onClose,
-  onSaved
-}: {
-  initial: Manufacturer | null;
-  onClose: () => void;
-  onSaved: () => void;
-}): React.JSX.Element {
-  const { t } = useTranslation();
-  const [name, setName] = useState(initial?.name ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  async function save(): Promise<void> {
-    if (!name.trim()) {
-      setError(t("catalog.nameRequired"));
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await apiRequest(initial ? `/manufacturers/${initial.id}` : "/manufacturers", {
-        method: initial ? "PATCH" : "POST",
-        body: JSON.stringify({ name: name.trim() })
-      });
-      onSaved();
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : t("settings.saveFailed"));
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <ModalForm
-      title={initial ? t("catalog.editManufacturer") : t("catalog.newManufacturer")}
-      error={error}
-      submitting={submitting}
-      onClose={onClose}
-      onSubmit={() => void save()}
-    >
-      <label className={LABEL_CLASS}>
-        {t("catalog.name")}
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
-      </label>
-    </ModalForm>
   );
 }
 
@@ -218,7 +110,7 @@ function MaterialModal({
   }
 
   return (
-    <ModalForm
+    <CatalogModalForm
       title={initial ? t("catalog.editMaterial") : t("catalog.newMaterial")}
       error={error}
       submitting={submitting}
@@ -273,7 +165,7 @@ function MaterialModal({
       </div>
       <p className="-mt-2 text-xs text-[var(--color-text-muted)]">{t("catalog.densityHint")}</p>
       <MaterialPriceFields priceWithSpool={priceWithSpool} priceRefill={priceRefill} onWithSpoolChange={setPriceWithSpool} onRefillChange={setPriceRefill} />
-    </ModalForm>
+    </CatalogModalForm>
   );
 }
 
@@ -347,7 +239,10 @@ export function CatalogSection(): React.JSX.Element {
           <tbody>
             {sortAlphabetically(manufacturers, (m) => m.name, i18n.language).map((m) => (
               <tr key={m.id} className="border-t border-[var(--color-border)] first:border-t-0">
-                <td className="w-full py-2">{m.name}</td>
+                <td className="w-full py-2">
+                  {m.name}
+                  {m.defaultTareWeightG !== null && <span className="ml-2 text-xs text-[var(--color-text-muted)]">{t("catalog.tareSummary", { value: m.defaultTareWeightG })}</span>}
+                </td>
                 <td className="py-2">
                   <RowActions
                     onEdit={() => setManufacturerModal(m)}
