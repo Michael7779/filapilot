@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.53.0] - 2026-12-03
+
+### Hinzugefuegt
+- Spulen: Mit „Bestand aufräumen“ führst du Spulen aus der Bambu-Cloud mit deinen ungeöffneten Spulen zusammen, die in Wahrheit dieselbe Rolle sind. Übrig bleibt deine Spule mit Kaufpreis, Kaufdatum und Lagerort; Restgewicht, Verbindung zur Cloud und der Druckverlauf kommen dazu. Du bestimmst jede Zuordnung selbst und bestätigst vor dem Zusammenführen.
+
+### Behoben
+- Spulen: Liegen mehrere gleiche ungeöffnete Spulen im Bestand, ist in der Rückfrage zur Cloud jetzt eine davon vorgewählt statt „als neue Spule anlegen“. Kaufdatum, Preis und Lagerort stehen dabei, damit du sie unterscheiden kannst. Passen mehrere verschieden benannte Farben, musst du selbst wählen.
+
 ## [0.52.1] - 2026-12-03
 
 ### Behoben

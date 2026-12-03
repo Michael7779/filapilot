@@ -456,6 +456,7 @@
       "createNew": "Nein, als neue Spule anlegen",
       "hint": "Ohne Antwort wird nichts angelegt. Die Frage kommt beim nächsten Abgleich wieder und steht bis dahin auf dem Dashboard unter „Braucht Aufmerksamkeit“.",
       "later": "Später entscheiden",
+      "incomplete": "Bitte bei jeder Spule eine Antwort wählen.",
       "apply": "Übernehmen"
     },
     "syncPending": "{{count}} neue Spule(n) warten noch auf deine Entscheidung (Aus Cloud aktualisieren → Jetzt zuordnen).",
@@ -508,6 +509,24 @@
     "suggestedMatch": "Vermutlich schon im Bestand als ungeöffnete Spule „{{label}}“.",
     "linkExisting": "Vorhandene Spule verknüpfen statt neu anlegen",
     "linked": "{{count}} mit vorhandener ungeöffneter Spule verknüpft."
+  },
+  "cleanup": {
+    "open": "Bestand aufräumen",
+    "title": "Bestand aufräumen",
+    "intro": "Hier stehen Spulen aus der Bambu-Cloud, die in Wahrheit eine deiner ungeöffneten Spulen sein könnten. Wählst du die passende aus, bleibt nur deine Spule übrig: mit deinem Kaufpreis, Kaufdatum und Lagerort, dem Restgewicht und der Verbindung zur Cloud sowie dem bisherigen Verlauf.",
+    "backupHint": "Das Zusammenführen lässt sich nicht rückgängig machen. Mach vorher in den Einstellungen eine Sicherung.",
+    "empty": "Keine möglichen Doppelten gefunden.",
+    "preselect": "Gleiche Farbe vorauswählen",
+    "cloudLine": "Aus der Cloud, angelegt {{date}}: {{remaining}} g von {{total}} g",
+    "belongsTo": "Gehört zu",
+    "keep": "Nicht zusammenführen",
+    "sameColor": "gleiche Farbe",
+    "added": "angelegt {{date}}",
+    "selected": "{{count}} Spule(n) werden zusammengeführt",
+    "apply": "Zusammenführen",
+    "confirm": "{{count}} Spule(n) aus der Cloud mit den gewählten ungeöffneten Spulen zusammenführen? Das lässt sich nicht rückgängig machen.",
+    "done": "{{count}} Spule(n) zusammengeführt.",
+    "failed": "Das Zusammenführen ist fehlgeschlagen."
   },
   "spoolman": {
     "open": "Aus Spoolman importieren",
@@ -585,6 +604,7 @@
     "close": "Schließen"
   },
   "spools": {
+    "hint": { "bought": "gekauft {{date}}" },
     "title": "Filament-Bestand",
     "addSpool": "Neue Spule",
     "editSpool": "Spule bearbeiten",

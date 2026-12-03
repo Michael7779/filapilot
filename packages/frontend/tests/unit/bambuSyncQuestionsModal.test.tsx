@@ -10,7 +10,18 @@ function question(candidates: BambuSyncQuestion["candidates"]): BambuSyncQuestio
   return { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 800, totalG: 1000, candidates };
 }
 
-const candidate = (spoolId: string, closeColor: boolean) => ({ spoolId, label: "Schwarz " + spoolId, colorHex: "#000000", closeColor });
+const candidate = (spoolId: string, closeColor: boolean, label = "Schwarz " + spoolId) => ({
+  spoolId,
+  label,
+  colorHex: "#000000",
+  closeColor,
+  purchasedAt: null,
+  purchasePriceCents: null,
+  location: null
+});
+
+// true, wenn das Auswahlfeld vor diesem Text angehakt ist (jedes Teilstueck reicht von einem Feld bis zum naechsten)
+const isChecked = (html: string, text: string): boolean => html.split("<input").some((part) => part.includes('checked=""') && part.includes(text));
 
 const render = (questions: BambuSyncQuestion[]): string =>
   renderToStaticMarkup(<BambuSyncQuestionsModal inventoryId="i1" questions={questions} onDone={() => undefined} onLater={() => undefined} />);
@@ -28,13 +39,34 @@ describe("Rueckfrage: ist die neue Cloud-Spule schon im Bestand?", () => {
     assert.match(html, /Übernehmen/);
   });
 
-  it("waehlt bei genau einer Spule mit gleicher Farbe diese vor, sonst 'neu anlegen' (nie raten)", () => {
+  it("waehlt bei genau einer Spule mit gleicher Farbe diese vor, ohne gleiche Farbe 'neu anlegen'", () => {
     const one = render([question([candidate("a", true), candidate("b", false)])]);
-    assert.match(one, /<input[^>]*type="radio"[^>]*checked=""[^>]*\/>(?:(?!<input)[\s\S])*?Schwarz a/);
-    const two = render([question([candidate("a", true), candidate("b", true)])]);
-    assert.match(two, /checked=""[^>]*\/>(?:(?!<input)[\s\S])*?Nein, als neue Spule anlegen/);
+    assert.ok(isChecked(one, "Schwarz a"));
     const none = render([question([candidate("a", false)])]);
-    assert.match(none, /checked=""[^>]*\/>(?:(?!<input)[\s\S])*?Nein, als neue Spule anlegen/);
+    assert.ok(isChecked(none, "Nein, als neue Spule anlegen"));
+  });
+
+  it("waehlt bei mehreren gleichen Rollen die erste vor und gibt jeder Frage eine andere Rolle", () => {
+    const rolls = [candidate("a", true, "Schwarz"), candidate("b", true, "Schwarz")];
+    const html = render([question(rolls), { ...question(rolls), cloudId: "c2" }]);
+    const checked = html.match(/<input[^>]*checked=""[^>]*>/g) ?? [];
+    assert.equal(checked.length, 2);
+    assert.ok(!checked.some((input) => input.includes('disabled=""')));
+    // die Rolle der jeweils anderen Frage ist gesperrt
+    assert.equal(html.match(/<input[^>]*disabled=""[^>]*>/g)?.length, 2);
+    assert.ok(!isChecked(html, "Nein, als neue Spule anlegen"));
+  });
+
+  it("raet bei verschieden benannten passenden Farben nichts: nichts vorgewaehlt, 'Uebernehmen' gesperrt", () => {
+    const html = render([question([candidate("a", true), candidate("b", true)])]);
+    assert.doesNotMatch(html, /checked=""/);
+    assert.match(html, /Bitte bei jeder Spule eine Antwort wählen/);
+    assert.match(html, /<button[^>]*disabled=""[^>]*>Übernehmen/);
+  });
+
+  it("zeigt Kaufdatum, Preis und Lagerort, damit man gleiche Rollen unterscheiden kann", () => {
+    const html = render([question([{ ...candidate("a", true), purchasedAt: "2026-11-01T00:00:00.000Z", purchasePriceCents: 1999, location: "Regal A" }])]);
+    assert.match(html, /gekauft 01\.11\.2026 · 19,99\s€ · Regal A/);
   });
 
   it("ist ein Dialog mit Titel (fuer Screenreader) und fragt jede Spule einzeln", () => {

@@ -23,6 +23,7 @@ import { spoolDryingRouter } from "./routes/spoolDrying.js";
 import { spoolWeighRouter } from "./routes/spoolWeigh.js";
 import { spoolsBulkRouter } from "./routes/spoolsBulk.js";
 import { spoolmanImportRouter } from "./routes/spoolmanImport.js";
+import { spoolCleanupRouter } from "./routes/spoolCleanup.js";
 import { inventoryAuditRouter } from "./routes/inventoryAudit.js";
 import { printersRouter } from "./routes/printers.js";
 import { printerCameraRouter } from "./routes/printerCamera.js";
@@ -65,6 +66,7 @@ export function createApp() {
   app.use("/api/inventories/:id/bambu-import", ...filament, bambuConnectionRouter);
   app.use("/api/inventories/:id/bambu-import", ...filament, bambuImportRouter);
   app.use("/api/inventories/:id/spoolman-import", ...filament, spoolmanImportRouter);
+  app.use("/api/inventories/:id/cleanup", ...filament, spoolCleanupRouter);
   app.use("/api/inventories/:id/audit-log", ...filament, inventoryAuditRouter);
   app.use("/api/inventories", ...filament, inventoriesRouter);
   app.use("/api/stats", ...filament, statsRouter);

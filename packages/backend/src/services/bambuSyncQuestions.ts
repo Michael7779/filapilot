@@ -32,7 +32,10 @@ export async function questionForNewSpool(context: ImportContext, spool: MappedS
       spoolId: candidate.id,
       label: candidate.colorName,
       colorHex: candidate.colorHex,
-      closeColor: candidate.closeColor
+      closeColor: candidate.closeColor,
+      location: candidate.location,
+      purchasedAt: candidate.purchasedAt?.toISOString() ?? null,
+      purchasePriceCents: candidate.purchasePriceCents
     }))
   };
 }

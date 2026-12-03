@@ -7,6 +7,14 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.53.0] - 2026-12-03
+
+### Added
+- Spools: "Tidy up stock" merges spools from the Bambu cloud with your unopened spools that are really the same roll. Your spool remains with its price, purchase date and location; the remaining weight, cloud link and print history are added to it. You choose every pairing yourself and confirm before merging.
+
+### Fixed
+- Spools: When several identical unopened spools are in stock, the cloud question now preselects one of them instead of "create a new spool". Purchase date, price and location are shown so you can tell them apart. If several differently named colours match, you have to choose yourself.
+
 ## [0.52.1] - 2026-12-03
 
 ### Fixed

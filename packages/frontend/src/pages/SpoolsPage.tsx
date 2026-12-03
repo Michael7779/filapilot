@@ -33,6 +33,7 @@ import { SpoolOpenedTabs, spoolTabPanelId } from "../components/SpoolOpenedTabs.
 import { useSpoolOpenedTabs } from "../hooks/useSpoolOpenedTabs.js";
 import { BambuSyncQuestionsModal } from "../components/BambuSyncQuestionsModal.js";
 import { BambuSyncStatus } from "../components/BambuSyncStatus.js";
+import { SpoolCleanup } from "../components/SpoolCleanup.js";
 import { ListView } from "../components/SpoolListView.js";
 import { CompactView, StandardView, SwatchView } from "../components/SpoolViews.js";
 import { SpoolDensitySwitch, SpoolPager, SpoolPageSizeSelect, SpoolViewSwitch } from "../components/SpoolViewControls.js";
@@ -423,6 +424,7 @@ export function SpoolsPage(): React.JSX.Element {
             >
               {t("spools.bulk.open")}
             </button>
+            <SpoolCleanup inventoryId={selectedId ?? ""} onChanged={() => void load(true)} />
             <button
               type="button"
               onClick={openCreate}

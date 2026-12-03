@@ -252,3 +252,17 @@
   wechselt den Tab. Reine Darstellung, keine Route, kein Schema. Test: `packages/frontend/tests/unit/spoolOpenedTabs.test.tsx`;
   die Oberflaeche wurde noch nicht im Browser geprueft.
 - **R39b**: Ab 0.42.1 (Zod 4): Das Aendern einer Spule (`updateSpoolInputSchema`) setzt nie ein nicht mitgeschicktes Feld auf einen Standardwert zurueck (Notiz, Nachfuell-Kennzeichen, Leergewicht, zweite Farbe, eigene Felder bleiben); Standardwerte gelten nur beim Anlegen. Tests: `packages/backend/tests/unit/spoolInputSchemas.test.ts`, `tests/security/spoolExtras.test.ts`, `tests/security/spoolPriceSuggestions.test.ts`
+- **R40**: Ab 0.53.0: "Bestand aufraeumen" (Knopf auf der Spulen-Seite eines Lagers, ab EDITOR) fuehrt Spulen aus der Bambu-Cloud mit schon
+  angelegten, ungeoeffneten Spulen zusammen, die in Wahrheit dieselbe Rolle sind. `GET /api/inventories/:id/cleanup` (SCOPE: user,
+  EDITOR) listet je nicht archivierter Cloud-Spule die ungeoeffneten, nicht archivierten, nicht verknuepften Spulen mit gleichem
+  Hersteller und Material im selben Lager (Farbauswahl wie bambu-import.md R19, hoechstens 200 Zeilen). `POST` derselben Adresse nimmt
+  `{ merges: [{ cloudSpoolId, targetSpoolId }] }` (Zod, 1-200, jede Spule nur einmal) und prueft in EINER Transaktion jedes Paar erneut
+  (selbes Lager; Quelle Cloud-Spule; Ziel ungeoeffnet, nicht verknuepft, nicht archiviert; gleicher Hersteller und Material), sonst 409
+  und nichts wird geaendert. Es bleibt die eigene Spule: Cloud-Verknuepfung, Restgewicht (hoechstens ihr Ursprungsgewicht) und
+  Oeffnungsdatum kommen von der Cloud-Spule; Preis, Kaufdatum, Lagerort, Farbe, Leergewicht, eigene Felder, Foto und Notiz der eigenen
+  Spule haben Vorrang (fehlt etwas, gilt der Wert der Cloud-Spule). Druckverlauf (mit nachgetragenen Kosten), Gewichtsverlauf und
+  AMS-Fach wandern mit; die Cloud-Spule wird geloescht, der naechste Abgleich legt sie nicht neu an; kein zusaetzlicher
+  Verbrauchseintrag; Protokoll-Eintraege fuer beide. Oberflaeche: Auswahl je Cloud-Spule ("Nicht zusammenfuehren" als Standard, schon
+  gewaehlte Spulen werden nicht doppelt angeboten, alphabetisch), Knopf "Gleiche Farbe vorauswaehlen", Rueckfrage vor dem Zusammenfuehren,
+  Hinweis auf vorherige Sicherung, ESC schliesst. Negativ-Tests: 401, fremder Benutzer 404, Betrachter 403, fremde/unpassende Spulen 409.
+  Test: `packages/backend/tests/security/spoolCleanup.test.ts`, `packages/frontend/tests/unit/spoolCleanup.test.tsx`

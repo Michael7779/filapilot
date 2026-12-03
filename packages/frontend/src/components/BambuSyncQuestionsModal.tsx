@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { BambuSyncDecisions, BambuSyncQuestion, BambuSyncSummary } from "@filapilot/shared";
+import { preselectDuplicates, type BambuSyncDecisions, type BambuSyncQuestion, type BambuSyncSummary } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
+import { describeSpoolHint } from "../lib/spoolHint.js";
 
 interface BambuSyncQuestionsModalProps {
   inventoryId: string;
@@ -13,13 +14,30 @@ interface BambuSyncQuestionsModalProps {
 }
 
 const NEW_SPOOL = "new";
+const UNDECIDED = "";
 
-// Vorauswahl: gibt es GENAU eine ungeoeffnete Spule mit (fast) gleicher Farbe, ist sie vorgewaehlt, sonst "neu anlegen". Abgeschickt wird
-// erst nach dem Klick auf "Uebernehmen".
-function defaultChoice(question: BambuSyncQuestion): string {
-  const close = question.candidates.filter((candidate) => candidate.closeColor);
-  const [only] = close;
-  return close.length === 1 && only ? only.spoolId : NEW_SPOOL;
+// Vorauswahl: gleiche Rollen sind austauschbar (die aelteste freie wird gewaehlt, jede nur einmal); passen verschieden benannte
+// Farben, muss selbst gewaehlt werden (nichts vorgewaehlt); sonst "neu anlegen". Abgeschickt wird erst nach "Uebernehmen".
+function initialChoices(questions: BambuSyncQuestion[]): Record<string, string> {
+  const preselected = preselectDuplicates(
+    questions.map((question) => ({
+      key: question.cloudId,
+      options: question.candidates.map((candidate) => ({ spoolId: candidate.spoolId, colorName: candidate.label, closeColor: candidate.closeColor }))
+    }))
+  );
+  return Object.fromEntries(
+    questions.map((question) => {
+      const choice = preselected.get(question.cloudId);
+      if (choice?.kind === "spool") {
+        return [question.cloudId, choice.spoolId];
+      }
+      return [question.cloudId, choice?.kind === "unsure" ? UNDECIDED : NEW_SPOOL];
+    })
+  );
+}
+
+function isTaken(choices: Record<string, string>, cloudId: string, spoolId: string): boolean {
+  return Object.entries(choices).some(([other, value]) => other !== cloudId && value === spoolId);
 }
 
 function toDecisions(questions: BambuSyncQuestion[], choices: Record<string, string>): BambuSyncDecisions {
@@ -28,10 +46,9 @@ function toDecisions(questions: BambuSyncQuestion[], choices: Record<string, str
 
 // Rueckfrage nach dem Abgleich mit der Bambu-Cloud: eine neue Cloud-Spule koennte eine ungeoeffnete Spule sein, die schon im Bestand liegt.
 export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLater }: BambuSyncQuestionsModalProps): React.JSX.Element {
-  const { t } = useTranslation();
-  const [choices, setChoices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(questions.map((question) => [question.cloudId, defaultChoice(question)]))
-  );
+  const { t, i18n } = useTranslation();
+  const [choices, setChoices] = useState<Record<string, string>>(() => initialChoices(questions));
+  const incomplete = Object.values(choices).includes(UNDECIDED);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,6 +112,7 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
                   type="radio"
                   name={question.cloudId}
                   checked={choices[question.cloudId] === candidate.spoolId}
+                  disabled={isTaken(choices, question.cloudId, candidate.spoolId)}
                   onChange={() => choose(question.cloudId, candidate.spoolId)}
                 />
                 <span
@@ -102,7 +120,10 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
                   style={{ backgroundColor: candidate.colorHex ?? "#cccccc" }}
                   aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1">{t("bambu.questions.useExisting", { label: candidate.label })}</span>
+                <span className="min-w-0 flex-1">
+                  {t("bambu.questions.useExisting", { label: candidate.label })}
+                  <span className="block text-xs text-[var(--color-text-muted)]">{describeSpoolHint(t, i18n.language, candidate)}</span>
+                </span>
                 {candidate.closeColor && <span className="text-xs text-[var(--color-text-muted)]">{t("bambu.questions.sameColor")}</span>}
               </label>
             ))}
@@ -118,6 +139,7 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
           </fieldset>
         ))}
         <p className="text-xs text-[var(--color-text-muted)]">{t("bambu.questions.hint")}</p>
+        {incomplete && <p className="text-sm text-[var(--color-text-secondary)]">{t("bambu.questions.incomplete")}</p>}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button
@@ -130,7 +152,7 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || incomplete}
             onClick={() => void handleApply()}
             className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             style={{ backgroundColor: "var(--accent)" }}

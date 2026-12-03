@@ -55,7 +55,24 @@ export interface UnopenedCandidate {
   id: string;
   colorHex: string | null;
   colorName: string;
+  location: string | null;
+  purchasedAt: Date | null;
+  purchasePriceCents: number | null;
   closeColor: boolean;
+}
+
+// Ordnet Spulen nach Farbaehnlichkeit zur Cloud-Farbe: die naechste zuerst, deutlich andere Farben fallen weg, unbekannte Farben
+// (auf einer der beiden Seiten) bleiben hinten dabei. Bei gleichem Abstand bleibt die uebergebene Reihenfolge (aelteste zuerst).
+export function rankByColor<T extends { colorHex: string | null }>(spools: readonly T[], colorHex: string | null): (T & { closeColor: boolean })[] {
+  const rated = spools.flatMap((spool) => {
+    if (!colorHex || !spool.colorHex) {
+      return [{ spool, distance: Number.MAX_SAFE_INTEGER }];
+    }
+    const distance = colorDistanceSquared(colorHex, spool.colorHex);
+    return distance <= MAX_ASK_COLOR_DISTANCE_SQUARED ? [{ spool, distance }] : [];
+  });
+  rated.sort((a, b) => a.distance - b.distance);
+  return rated.slice(0, MAX_CANDIDATES).map(({ spool, distance }) => ({ ...spool, closeColor: distance <= MAX_COLOR_DISTANCE_SQUARED }));
 }
 
 // Alle ungeoeffneten, nicht archivierten, noch nicht verknuepften Spulen mit gleichem Hersteller und Material im selben Lager, die
@@ -71,22 +88,9 @@ export async function findUnopenedCandidates(
 ): Promise<UnopenedCandidate[]> {
   const spools = await db.spool.findMany({
     where: { inventoryId, manufacturerId, materialId, openedAt: null, archivedAt: null, bambuCloudId: null, spoolmanId: null },
-    select: { id: true, colorHex: true, colorName: true },
+    select: { id: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
     orderBy: { createdAt: "asc" },
     take: 50
   });
-  const rated = spools.flatMap((spool) => {
-    if (!colorHex || !spool.colorHex) {
-      return [{ spool, distance: Number.MAX_SAFE_INTEGER }];
-    }
-    const distance = colorDistanceSquared(colorHex, spool.colorHex);
-    return distance <= MAX_ASK_COLOR_DISTANCE_SQUARED ? [{ spool, distance }] : [];
-  });
-  rated.sort((a, b) => a.distance - b.distance);
-  return rated.slice(0, MAX_CANDIDATES).map(({ spool, distance }) => ({
-    id: spool.id,
-    colorHex: spool.colorHex,
-    colorName: spool.colorName,
-    closeColor: distance <= MAX_COLOR_DISTANCE_SQUARED
-  }));
+  return rankByColor(spools, colorHex);
 }

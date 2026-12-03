@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SpoolHint } from "./spoolCleanup.js";
 
 export const BAMBU_MAX_SPOOLS = 1000;
 export const BAMBU_MAX_IMPORT = 500;
@@ -78,8 +79,9 @@ export interface BambuConnectionInfo {
   pendingSpools: number;
 }
 
-// Eine ungeoeffnete Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte.
-export interface BambuSyncCandidate {
+// Eine ungeoeffnete Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte (mit Kaufdatum, Preis und Lagerort, um gleiche
+// Rollen zu unterscheiden).
+export interface BambuSyncCandidate extends SpoolHint {
   spoolId: string;
   label: string;
   colorHex: string | null;

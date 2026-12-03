@@ -456,6 +456,7 @@
       "createNew": "No, create a new spool",
       "hint": "Nothing is created without an answer. The question comes back at the next sync and stays on the dashboard under \"Needs attention\" until then.",
       "later": "Decide later",
+      "incomplete": "Please choose an answer for every spool.",
       "apply": "Apply"
     },
     "syncPending": "{{count}} new spool(s) are still waiting for your decision (Update from cloud → Assign now).",
@@ -508,6 +509,24 @@
     "suggestedMatch": "Probably already in stock as unopened spool \"{{label}}\".",
     "linkExisting": "Link existing spool instead of creating a new one",
     "linked": "{{count}} linked to an existing unopened spool."
+  },
+  "cleanup": {
+    "open": "Tidy up stock",
+    "title": "Tidy up stock",
+    "intro": "These spools from the Bambu Cloud could really be one of your unopened spools. If you pick the matching one, only your spool remains: with your price, purchase date and location, the remaining weight and cloud link, and the history so far.",
+    "backupHint": "Merging cannot be undone. Create a backup in the settings first.",
+    "empty": "No possible duplicates found.",
+    "preselect": "Preselect same colour",
+    "cloudLine": "From the cloud, added {{date}}: {{remaining}} g of {{total}} g",
+    "belongsTo": "Belongs to",
+    "keep": "Do not merge",
+    "sameColor": "same colour",
+    "added": "added {{date}}",
+    "selected": "{{count}} spool(s) will be merged",
+    "apply": "Merge",
+    "confirm": "Merge {{count}} cloud spool(s) with the chosen unopened spools? This cannot be undone.",
+    "done": "{{count}} spool(s) merged.",
+    "failed": "Merging failed."
   },
   "spoolman": {
     "open": "Import from Spoolman",
@@ -585,6 +604,7 @@
     "close": "Close"
   },
   "spools": {
+    "hint": { "bought": "bought {{date}}" },
     "title": "Filament inventory",
     "addSpool": "New spool",
     "editSpool": "Edit spool",

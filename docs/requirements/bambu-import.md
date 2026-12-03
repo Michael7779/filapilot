@@ -129,7 +129,10 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   Antworten zu unbekannten Cloud-IDs werden ignoriert; Body per Zod (UUID, hoechstens 200 Eintraege, sonst 400). Die Zahl wartender Spulen
   steht in `BambuConnection.pendingSpoolCount` (`BambuConnectionInfo.pendingSpools`); sie erscheint auf dem Dashboard unter "Braucht
   Aufmerksamkeit" (Rang nach abgelaufenem Token und Abgleichfehler) und als Hinweis mit "Jetzt zuordnen" auf der Spulen-Seite. Der Dialog
-  (`BambuSyncQuestionsModal`) waehlt nur bei GENAU einer Spule mit gleicher Farbe diese vor, sonst "neu anlegen"; "Spaeter entscheiden" und
+  (`BambuSyncQuestionsModal`) waehlt vor (ab 0.53.0, `packages/shared/src/spoolDuplicates.ts`): passen Spulen mit gleicher Farbe und EINEM
+  Farbnamen, ist die aelteste noch freie vorgewaehlt (jede Spule nur fuer eine Frage, sonst gesperrt); passen verschieden benannte Farben,
+  ist nichts vorgewaehlt und "Uebernehmen" gesperrt; ohne Spule mit gleicher Farbe "neu anlegen". Je Spule stehen Kaufdatum, Preis und
+  Lagerort dabei. "Spaeter entscheiden" und
   ESC legen nichts an, die Frage kommt beim naechsten Abgleich wieder. Der Import mit Auswahl (R12) fragt wie bisher in seiner Vorschau.
   Befund (2026-12-02, behoben in 0.52.0): Der Abgleich legte neue Cloud-Spulen ohne Rueckfrage an (kein oder mehrdeutiger Treffer) oder
   verknuepfte still (ein Treffer), obwohl gewuenscht war, dass zumindest gefragt wird.
