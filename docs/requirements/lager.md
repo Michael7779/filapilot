@@ -83,3 +83,13 @@ Design: `docs/design/lager.md` (abgestimmt 2026-09-26). Umgesetzt in Version 0.1
   durch Besitzer ueber `PATCH /api/inventories/:id`; eine Aenderung ohne dieses Feld laesst ihn stehen; Protokoll-Eintrag. Oberflaeche:
   Einstellungen -> Lager -> "Bearbeiten" (vorher "Umbenennen"), mit den schon benutzten Orten zur Auswahl.
   Test: `tests/security/spoolDefaults.test.ts`
+- **R18**: Ab 0.55.0: Je Lager gibt es den Schalter "Leergewicht und Wiegen verwenden" (`Inventory.tareWeightEnabled`, Standard ein). Nur Besitzer
+  (Admins gelten als Besitzer) aendern ihn ueber `PATCH /api/inventories/:id` (Zod: boolescher Wert; ohne das Feld bleibt er stehen;
+  Protokoll-Eintrag). Ausgeschaltet erzwingt der Server: `POST /api/spools/:id/weigh` -> 409, `PATCH /api/spools/bulk` mit Leergewicht -> 400
+  ohne jede Aenderung, neue Spulen aus Mehrfach-Anlage und Bambu-Cloud bekommen kein Standard-Leergewicht. Die Oberflaeche blendet aus: Aktion
+  "Wiegen", Feld "Leergewicht" im Spulen-Dialog, Leergewicht in "Mehrere aendern" (Feld, Zeile je Spule, Filter "fehlende Angaben"); das
+  Standard-Leergewicht in den Stammdaten erscheint nur, solange mindestens ein Lager den Schalter eingeschaltet hat. Gespeicherte Werte werden
+  nicht geloescht (auch beim Bearbeiten einer Spule nicht); Spoolman-Import und Zusammenfuehren behalten sie. Einzelnes Anlegen/Aendern einer
+  Spule ueber die Schnittstelle wird nicht eingeschraenkt (keine Rechte-Frage, nur Anzeige).
+  Test: `packages/backend/tests/security/tareWeightToggle.test.ts`, `packages/backend/tests/integration/spoolDefaults.test.ts`,
+  `packages/frontend/tests/unit/tareWeightToggle.test.tsx`

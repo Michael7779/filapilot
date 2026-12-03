@@ -7,8 +7,9 @@ export interface BulkEditableValues {
   tareWeightG: number | null;
 }
 
-export function hasMissingValues(spool: BulkEditableValues): boolean {
-  return spool.purchasePriceCents === null || !spool.location || spool.tareWeightG === null;
+// `includeTare` ist false, wenn das Lager kein Leergewicht verwendet.
+export function hasMissingValues(spool: BulkEditableValues, includeTare = true): boolean {
+  return spool.purchasePriceCents === null || !spool.location || (includeTare && spool.tareWeightG === null);
 }
 
 // Was sich an einer Spule wirklich aendert: nur genannte Felder, ohne "ueberschreiben" nur dort, wo noch nichts steht, und nie ein

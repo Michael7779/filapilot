@@ -301,3 +301,5 @@
   Befund (2026-12-03, behoben in 0.54.1): Die Vorauswahl verglich nur Material und Farbe und ging die Cloud-Spulen von alt nach neu durch.
   Fast leere Spulen vom 02.10. bekamen die am 20.10. angelegten ungeoeffneten Spulen, die neue volle Spule vom 29.11. ging leer aus.
   Test: `packages/frontend/tests/unit/spoolCleanup.test.tsx`
+- **R46**: Ab 0.55.0: "Wiegen" (`POST /api/spools/:id/weigh`), Leergewicht in R41 und die Standardwerte aus R42 gelten nur in Lagern, die
+  Leergewicht verwenden - siehe lager.md R18.

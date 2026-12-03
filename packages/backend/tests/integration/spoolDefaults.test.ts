@@ -66,6 +66,13 @@ describe("Bambu-Cloud: Standardwerte fuer neu angelegte Spulen", () => {
     assert.equal((await created()).purchasePriceCents, 1599);
   });
 
+  it("setzt kein Leergewicht, wenn das Lager es ausgeschaltet hat", async () => {
+    await prisma.inventory.update({ where: { id: inventoryId }, data: { tareWeightEnabled: false } });
+    await sync(cloud());
+    const spool = await created();
+    assert.deepEqual([spool.tareWeightG, spool.location], [null, "Regal A"]);
+  });
+
   it("behaelt den Druckernamen als Lagerort, wenn die Spule im Drucker steckt, und laesst Unbekanntes leer", async () => {
     await prisma.manufacturer.update({ where: { id: manufacturerId }, data: { defaultTareWeightG: null } });
     await prisma.material.update({ where: { id: materialId }, data: { priceWithSpoolCents: null, priceRefillCents: null } });

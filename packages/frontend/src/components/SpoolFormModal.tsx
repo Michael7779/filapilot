@@ -9,6 +9,7 @@ import { SpoolColorFields } from "./SpoolColorFields.js";
 import { SpoolCustomFieldsFields } from "./SpoolCustomFieldsFields.js";
 import { SpoolPackagingField } from "./SpoolPackagingField.js";
 import { SpoolStorageFields } from "./SpoolStorageFields.js";
+import { tareEnabledFor, tareToSave } from "../lib/tareWeight.js";
 import { purchaseDateToSave, toDateInput } from "../lib/spoolFields.js";
 import type {
   CreateManufacturerInput,
@@ -123,6 +124,7 @@ export function SpoolFormModal({
   const selectedManufacturer = manufacturers.find((manufacturer) => manufacturer.id === form.manufacturerId);
   const defaultTare = showNewManufacturer ? null : selectedManufacturer?.defaultTareWeightG;
   const tareValue = form.tareWeightG ?? String(defaultTare ?? "");
+  const showTare = tareEnabledFor(inventories, inventoryId);
   const locationValue = form.location ?? inventories.find((entry) => entry.id === inventoryId)?.defaultLocation ?? "";
   // Lieferform (Nachfuellung / mit Spule) gibt es nur bei noch nicht angebrochenen Spulen.
   const isUnopened = initialSpool ? initialSpool.openedAt === null : !alreadyOpened;
@@ -226,7 +228,7 @@ export function SpoolFormModal({
           colorHex2: form.colorHex2.trim() ? form.colorHex2.trim() : null,
           initialWeightG: Number(form.initialWeightG),
           remainingWeightG: Number(form.remainingWeightG),
-          tareWeightG: tareValue.trim() ? Number(tareValue) : null,
+          tareWeightG: tareToSave(showTare, tareValue, initialSpool?.tareWeightG),
           purchasePriceCents: form.purchasePriceEuro.trim()
             ? Math.round(Number(form.purchasePriceEuro) * 100)
             : null,
@@ -415,6 +417,7 @@ export function SpoolFormModal({
         <SpoolStorageFields
           values={{ tareWeightG: tareValue, location: locationValue, purchasedAt: form.purchasedAt }}
           locations={locations}
+          showTare={showTare}
           onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
         />
 

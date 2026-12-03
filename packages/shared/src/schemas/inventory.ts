@@ -33,6 +33,8 @@ export const inventorySchema = z.object({
   name: z.string(),
   color: z.string(),
   defaultLocation: z.string().nullable(),
+  // Leergewicht und "Wiegen" werden in diesem Lager verwendet
+  tareWeightEnabled: z.boolean(),
   role: inventoryRoleSchema,
   spoolCount: z.number().int().min(0),
   printerCount: z.number().int().min(0),
@@ -47,7 +49,7 @@ export const createInventoryInputSchema = z.object({
 export type CreateInventoryInput = z.infer<typeof createInventoryInputSchema>;
 
 export const updateInventoryInputSchema = z
-  .object({ name: inventoryNameSchema, color: inventoryColorSchema, defaultLocation: defaultLocationSchema })
+  .object({ name: inventoryNameSchema, color: inventoryColorSchema, defaultLocation: defaultLocationSchema, tareWeightEnabled: z.boolean() })
   .partial();
 export type UpdateInventoryInput = z.infer<typeof updateInventoryInputSchema>;
 

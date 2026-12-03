@@ -55,6 +55,7 @@ function toInventory(
     name: row.name,
     color: row.color,
     defaultLocation: row.defaultLocation,
+    tareWeightEnabled: row.tareWeightEnabled,
     role,
     spoolCount: row._count.spools,
     printerCount: row._count.printers,
@@ -76,7 +77,7 @@ export async function listInventories(user: Actor): Promise<Inventory[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
-const ROW_SELECT = { id: true, name: true, color: true, defaultLocation: true } as const;
+const ROW_SELECT = { id: true, name: true, color: true, defaultLocation: true, tareWeightEnabled: true } as const;
 type InventoryRow = Prisma.InventoryGetPayload<{ select: typeof ROW_SELECT }>;
 
 export async function getInventoryRow(id: string): Promise<InventoryRow> {
@@ -115,7 +116,8 @@ export async function updateInventory(id: string, input: UpdateInventoryInput): 
     data: {
       ...(input.name !== undefined && { name: input.name }),
       ...(input.color !== undefined && { color: input.color }),
-      ...(input.defaultLocation !== undefined && { defaultLocation: input.defaultLocation })
+      ...(input.defaultLocation !== undefined && { defaultLocation: input.defaultLocation }),
+      ...(input.tareWeightEnabled !== undefined && { tareWeightEnabled: input.tareWeightEnabled })
     },
     select: ROW_SELECT
   });

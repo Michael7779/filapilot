@@ -10,24 +10,25 @@ export interface BulkEditFilter {
 
 export const NO_BULK_EDIT_FILTER: BulkEditFilter = { manufacturerId: "", materialId: "", onlyMissing: false };
 
-export function filterForBulkEdit(spools: SpoolWithRelations[], filter: BulkEditFilter): SpoolWithRelations[] {
+export function filterForBulkEdit(spools: SpoolWithRelations[], filter: BulkEditFilter, includeTare = true): SpoolWithRelations[] {
   return spools.filter(
     (spool) =>
       (!filter.manufacturerId || spool.manufacturerId === filter.manufacturerId) &&
       (!filter.materialId || spool.materialId === filter.materialId) &&
-      (!filter.onlyMissing || hasMissingValues(spool))
+      (!filter.onlyMissing || hasMissingValues(spool, includeTare))
   );
 }
 
 interface SpoolBulkEditFiltersProps {
   spools: SpoolWithRelations[];
   filter: BulkEditFilter;
+  showTare: boolean;
   onChange: (filter: BulkEditFilter) => void;
 }
 
 const SELECT_CLASS = "w-full min-w-0 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-primary)]";
 
-export function SpoolBulkEditFilters({ spools, filter, onChange }: SpoolBulkEditFiltersProps): React.JSX.Element {
+export function SpoolBulkEditFilters({ spools, filter, showTare, onChange }: SpoolBulkEditFiltersProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const options = (entries: [string, string][]): [string, string][] => sortAlphabetically([...new Map(entries)], ([, name]) => name, i18n.language);
   const manufacturers = options(spools.map((spool) => [spool.manufacturerId, spool.manufacturerName]));
@@ -55,7 +56,7 @@ export function SpoolBulkEditFilters({ spools, filter, onChange }: SpoolBulkEdit
       </div>
       <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
         <input type="checkbox" checked={filter.onlyMissing} onChange={(event) => onChange({ ...filter, onlyMissing: event.target.checked })} />
-        {t("massEdit.onlyMissing")}
+        {t(showTare ? "massEdit.onlyMissing" : "massEdit.onlyMissingNoTare")}
       </label>
     </div>
   );

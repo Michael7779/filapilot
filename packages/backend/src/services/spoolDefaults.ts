@@ -14,7 +14,7 @@ export interface SpoolDefaults {
 export async function defaultsForNewSpool(db: Db, ids: { inventoryId: string; manufacturerId: string; materialId: string }): Promise<SpoolDefaults> {
   const [manufacturer, inventory, material, lastPriced] = await Promise.all([
     db.manufacturer.findUnique({ where: { id: ids.manufacturerId }, select: { defaultTareWeightG: true } }),
-    db.inventory.findUnique({ where: { id: ids.inventoryId }, select: { defaultLocation: true } }),
+    db.inventory.findUnique({ where: { id: ids.inventoryId }, select: { defaultLocation: true, tareWeightEnabled: true } }),
     db.material.findUnique({ where: { id: ids.materialId }, select: { priceWithSpoolCents: true, priceRefillCents: true } }),
     db.spool.findFirst({
       where: { manufacturerId: ids.manufacturerId, materialId: ids.materialId, purchasePriceCents: { not: null } },
@@ -23,7 +23,7 @@ export async function defaultsForNewSpool(db: Db, ids: { inventoryId: string; ma
     })
   ]);
   return {
-    tareWeightG: manufacturer?.defaultTareWeightG ?? null,
+    tareWeightG: inventory?.tareWeightEnabled === false ? null : (manufacturer?.defaultTareWeightG ?? null),
     location: inventory?.defaultLocation ?? null,
     purchasePriceCents: lastPriced?.purchasePriceCents ?? material?.priceWithSpoolCents ?? material?.priceRefillCents ?? null
   };

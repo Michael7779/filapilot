@@ -6,17 +6,19 @@ import { ColorDot } from "./SpoolViews.js";
 interface SpoolBulkEditListProps {
   spools: SpoolWithRelations[];
   selected: ReadonlySet<string>;
+  showTare: boolean;
   onToggle: (spoolId: string) => void;
 }
 
-// Auswahlliste der Massenaenderung: je Spule die drei Angaben, damit man sieht, wo etwas fehlt.
-export function SpoolBulkEditList({ spools, selected, onToggle }: SpoolBulkEditListProps): React.JSX.Element {
+// Auswahlliste der Massenaenderung: je Spule die Angaben, damit man sieht, wo etwas fehlt.
+export function SpoolBulkEditList({ spools, selected, showTare, onToggle }: SpoolBulkEditListProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const tareText = (spool: SpoolWithRelations): string => (spool.tareWeightG === null ? t("massEdit.noTare") : t("massEdit.tareValue", { value: spool.tareWeightG }));
   const details = (spool: SpoolWithRelations): string =>
     [
       spool.purchasePriceCents === null ? t("massEdit.noPrice") : formatEuro(spool.purchasePriceCents, i18n.language),
       spool.location || t("massEdit.noLocation"),
-      spool.tareWeightG === null ? t("massEdit.noTare") : t("massEdit.tareValue", { value: spool.tareWeightG }),
+      ...(showTare ? [tareText(spool)] : []),
       `${spool.remainingWeightG} g`
     ].join(" · ");
 

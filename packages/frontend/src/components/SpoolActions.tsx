@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { SpoolWithRelations } from "@filapilot/shared";
 import { WishlistQuickButton } from "./WishlistQuickButton.js";
+import { useTareWeightEnabled } from "../hooks/useTareWeightEnabled.js";
 
 export interface SpoolHandlers {
   canEdit: boolean;
@@ -51,6 +52,7 @@ export function SpoolActions({
   onMarkOpened
 }: SpoolActionsProps): React.JSX.Element {
   const { t } = useTranslation();
+  const canWeigh = useTareWeightEnabled(spool.inventoryId);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
@@ -114,7 +116,9 @@ export function SpoolActions({
   items.push({ key: "label", label: t("spools.qrLabel"), run: () => onLabel(spool) });
   items.push({ key: "history", label: t("spools.history.action"), run: () => onHistory(spool) });
   items.push({ key: "drying", label: t("spools.drying.action"), run: () => onDrying(spool) });
-  items.push({ key: "weigh", label: t("spools.weigh.action"), run: () => onWeigh(spool) });
+  if (canWeigh) {
+    items.push({ key: "weigh", label: t("spools.weigh.action"), run: () => onWeigh(spool) });
+  }
   if (canEdit && !spool.archivedAt && !spool.openedAt) {
     items.push({ key: "markOpened", label: t("spools.markOpened"), run: () => onMarkOpened(spool) });
   }

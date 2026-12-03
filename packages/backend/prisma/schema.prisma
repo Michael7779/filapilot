@@ -280,6 +280,8 @@ model Inventory {
   color           String            @default("#2F6FED")
   // Standard-Lagerort fuer neue Spulen in diesem Lager; null = keiner
   defaultLocation String?
+  // Leergewicht und "Wiegen" in diesem Lager verwenden (Besitzer koennen beides abschalten)
+  tareWeightEnabled Boolean @default(true)
   createdAt       DateTime          @default(now())
   members         InventoryMember[]
   spools          Spool[]

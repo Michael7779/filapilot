@@ -7,6 +7,7 @@ import { knownLocations } from "../lib/spoolFields.js";
 import { filterForBulkEdit, NO_BULK_EDIT_FILTER, SpoolBulkEditFilters } from "./SpoolBulkEditFilters.js";
 import { SpoolBulkEditList } from "./SpoolBulkEditList.js";
 import { SpoolBulkEditValues } from "./SpoolBulkEditValues.js";
+import { useTareWeightEnabled } from "../hooks/useTareWeightEnabled.js";
 
 export interface SpoolBulkEditModalProps {
   inventoryId: string;
@@ -40,7 +41,8 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [busy, onClose]);
 
-  const shown = filterForBulkEdit(spools, filter);
+  const showTare = useTareWeightEnabled(inventoryId);
+  const shown = filterForBulkEdit(spools, filter, showTare);
   const chosen = spools.filter((spool) => selected.has(spool.id));
   const hidden = chosen.length - shown.filter((spool) => selected.has(spool.id)).length;
   const draft = readBulkEditValues(values);
@@ -90,7 +92,7 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
           {t("massEdit.title")}
         </h2>
         <p className="text-sm text-[var(--color-text-secondary)]">{t("massEdit.intro")}</p>
-        <SpoolBulkEditFilters spools={spools} filter={filter} onChange={setFilter} />
+        <SpoolBulkEditFilters spools={spools} filter={filter} showTare={showTare} onChange={setFilter} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setSelected(new Set([...selected, ...shown.map((spool) => spool.id)]))} className={secondary}>
             {t("massEdit.selectShown", { count: shown.length })}
@@ -102,7 +104,7 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
         {shown.length === 0 ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t("massEdit.empty")}</p>
         ) : (
-          <SpoolBulkEditList spools={shown} selected={selected} onToggle={toggle} />
+          <SpoolBulkEditList spools={shown} selected={selected} showTare={showTare} onToggle={toggle} />
         )}
         <p className="text-sm font-medium">
           {t("massEdit.selected", { count: chosen.length })}
@@ -112,6 +114,7 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
           values={values}
           locations={knownLocations(spools.map((spool) => spool.location), i18n.language)}
           defaultTare={commonDefaultTare(chosen, manufacturers)}
+          showTare={showTare}
           onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
         />
         {draft.kind === "invalid" && <p className="text-sm text-[var(--color-danger)]">{t("massEdit.invalid")}</p>}

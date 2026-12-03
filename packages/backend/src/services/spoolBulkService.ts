@@ -3,6 +3,7 @@ import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
+import { usesTareWeight } from "./tareWeightSetting.js";
 
 const SPOOL_INCLUDE = { material: true, manufacturer: true, inventory: true } as const;
 
@@ -37,6 +38,7 @@ async function assertCatalogEntriesValid(items: BulkCreateSpoolsInput["items"]):
 // Jede Spule bekommt wie beim einzelnen Anlegen einen eigenen Protokoll-Eintrag.
 export async function createSpoolsBulk(input: BulkCreateSpoolsInput, actor: AuditActor): Promise<{ ids: string[] }> {
   const tareByManufacturer = await assertCatalogEntriesValid(input.items);
+  const useTare = await usesTareWeight(prisma, input.inventoryId);
   const openedAt = input.alreadyOpened ? new Date() : null;
   const purchasedAt = input.purchasedAt ? new Date(`${input.purchasedAt}T00:00:00.000Z`) : null;
   const created = await prisma.$transaction(
@@ -58,7 +60,7 @@ export async function createSpoolsBulk(input: BulkCreateSpoolsInput, actor: Audi
                 // Die Lieferform gibt es nur bei ungeoeffneten Spulen
                 isRefill: input.alreadyOpened ? false : item.isRefill,
                 location: input.location,
-                tareWeightG: tareByManufacturer.get(item.manufacturerId) ?? null,
+                tareWeightG: useTare ? (tareByManufacturer.get(item.manufacturerId) ?? null) : null,
                 purchasedAt,
                 openedAt
               },

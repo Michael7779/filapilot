@@ -38,7 +38,8 @@ spoolsBulkRouter.post(
 // Threat-Model: Ein anonymer Request, ein Nutzer ohne Mitgliedschaft oder ein Betrachter koennte Angaben in fremden Spulen
 // massenhaft aendern, auch indem er fremde Spulen-IDs unter ein eigenes Lager mischt. Serverseitig erzwungen: requireAuth +
 // requirePasswordAlreadyChanged, Rolle EDITOR im Lager aus der Datenbank, jede Spule muss zu genau diesem Lager gehoeren (sonst
-// 404 und nichts geaendert), Zod mit Obergrenzen (1-500 Spulen, nur die drei Felder), Aenderung in einer Transaktion.
+// 404 und nichts geaendert), Zod mit Obergrenzen (1-500 Spulen, nur die drei Felder), Aenderung in einer Transaktion. Ist das
+// Leergewicht fuer das Lager ausgeschaltet, wird eine Anfrage mit Leergewicht ganz abgelehnt (400).
 // Negativ-Tests: 401, Fremder 404, Betrachter 403, fremde Spule 404, ungueltige Eingaben 400 (tests/security/spoolBulkEdit.test.ts).
 // SCOPE: user
 spoolsBulkRouter.patch(

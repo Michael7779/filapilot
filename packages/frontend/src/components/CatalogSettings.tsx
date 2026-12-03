@@ -6,6 +6,8 @@ import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { MaterialPriceFields, centsToEuroInput, euroInputToCents, priceSummary } from "./MaterialPriceFields.js";
 import { CatalogModalForm } from "./CatalogModalForm.js";
 import { ManufacturerModal } from "./ManufacturerModal.js";
+import { anyTareEnabled } from "../lib/tareWeight.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 
 const INPUT_CLASS =
   "rounded-lg border border-[var(--color-border)] px-3 py-2 text-[var(--color-text-primary)]";
@@ -171,6 +173,7 @@ function MaterialModal({
 
 export function CatalogSection(): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const showTare = useInventoryStore((state) => anyTareEnabled(state.inventories));
   const [manufacturers, setManufacturers] = useState<Manufacturer[] | null>(null);
   const [materials, setMaterials] = useState<Material[] | null>(null);
   const [filter, setFilter] = useState(ALL);
@@ -241,7 +244,7 @@ export function CatalogSection(): React.JSX.Element {
               <tr key={m.id} className="border-t border-[var(--color-border)] first:border-t-0">
                 <td className="w-full py-2">
                   {m.name}
-                  {m.defaultTareWeightG !== null && <span className="ml-2 text-xs text-[var(--color-text-muted)]">{t("catalog.tareSummary", { value: m.defaultTareWeightG })}</span>}
+                  {showTare && m.defaultTareWeightG !== null && <span className="ml-2 text-xs text-[var(--color-text-muted)]">{t("catalog.tareSummary", { value: m.defaultTareWeightG })}</span>}
                 </td>
                 <td className="py-2">
                   <RowActions
@@ -326,6 +329,7 @@ export function CatalogSection(): React.JSX.Element {
       {manufacturerModal && (
         <ManufacturerModal
           initial={manufacturerModal === "new" ? null : manufacturerModal}
+          showTare={showTare}
           onClose={() => setManufacturerModal(null)}
           onSaved={saved}
         />

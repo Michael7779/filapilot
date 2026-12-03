@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.55.0] - 2026-12-03
+
+### Hinzugefuegt
+- Lager: Besitzer eines Lagers können „Leergewicht und Wiegen“ abschalten (Einstellungen, Lager, „Bearbeiten“). Dann verschwinden die Aktion „Wiegen“, das Feld „Leergewicht“ beim Anlegen und Bearbeiten und alles zum Leergewicht in „Mehrere ändern“, und neue Spulen bekommen kein Standard-Leergewicht. Schon eingetragene Werte bleiben gespeichert, falls du den Schalter wieder einschaltest.
+
+### Hinweis zum Update
+- Schema: `Inventory.tareWeightEnabled` kommt neu hinzu (bei allen Lagern eingeschaltet); das Update-Skript legt es ohne Datenverlust an.
+
 ## [0.54.1] - 2026-12-03
 
 ### Behoben

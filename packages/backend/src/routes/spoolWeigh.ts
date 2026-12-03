@@ -31,8 +31,9 @@ async function findSpoolOrThrow(id: string) {
 // EDITOR-Pruefung wie beim Bearbeiten der Spule, Zod-Validierung des gemessenen Gewichts (0-10000 g); ohne
 // hinterlegtes Leergewicht (tareWeightG) wird abgelehnt (400), damit nie ein falscher Wert aus einer fehlenden
 // Tara berechnet wird; nicht existente Spule -> 404.
+// Hat der Besitzer "Leergewicht und Wiegen" fuer das Lager ausgeschaltet, wird auch serverseitig abgelehnt (409).
 // Negativ-Tests: anonym -> 401, Betrachter -> 403, fremde Spule -> 404, negatives/zu grosses Gewicht -> 400,
-// fehlende Tara -> 400.
+// fehlende Tara -> 400, ausgeschaltet -> 409 (tests/security/tareWeightToggle.test.ts).
 // SCOPE: user
 spoolWeighRouter.post(
   "/:id/weigh",
@@ -42,6 +43,9 @@ spoolWeighRouter.post(
     const input = createWeighInputSchema.parse(req.body);
     const before = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(getAuthenticatedUser(req), before.inventoryId, "EDITOR");
+    if (!before.inventory.tareWeightEnabled) {
+      throw new AppError("CONFLICT", "Leergewicht und Wiegen sind für dieses Lager ausgeschaltet.");
+    }
     if (before.tareWeightG === null) {
       throw new AppError("VALIDATION_ERROR", "Bitte zuerst das Leergewicht dieser Spule hinterlegen (im Bearbeiten-Formular).");
     }

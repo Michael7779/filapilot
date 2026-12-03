@@ -23,6 +23,7 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
   const [name, setName] = useState(inventory?.name ?? "");
   const [defaultLocation, setDefaultLocation] = useState(inventory?.defaultLocation ?? "");
   const [locations, setLocations] = useState<string[]>([]);
+  const [tareWeightEnabled, setTareWeightEnabled] = useState(inventory?.tareWeightEnabled ?? true);
   const [color, setColor] = useState<string>(inventory?.color ?? DEFAULT_INVENTORY_COLOR);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -60,7 +61,7 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
     try {
       const body = { name: name.trim(), color } satisfies Record<keyof CreateInventoryInput, string>;
       const saved = inventory
-        ? await apiRequest<Inventory>(`/inventories/${inventory.id}`, { method: "PATCH", body: JSON.stringify({ ...body, defaultLocation }) })
+        ? await apiRequest<Inventory>(`/inventories/${inventory.id}`, { method: "PATCH", body: JSON.stringify({ ...body, defaultLocation, tareWeightEnabled }) })
         : await apiRequest<Inventory>("/inventories", { method: "POST", body: JSON.stringify(body) });
       onSaved(saved);
     } catch (err) {
@@ -74,7 +75,7 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
       <form
         onSubmit={(event) => void handleSubmit(event)}
-        className="flex w-full max-w-[380px] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-6"
+        className="flex max-h-[90dvh] w-full max-w-[380px] flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-white p-6"
       >
         <h2 className="text-lg font-bold">{inventory ? t("inventory.edit") : t("inventory.new")}</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
@@ -112,6 +113,11 @@ export function InventoryFormModal({ inventory, onClose, onSaved }: InventoryFor
           <>
             <LocationField label={t("inventory.defaultLocation")} value={defaultLocation} suggestions={locations} onChange={setDefaultLocation} />
             <p className="-mt-2 text-xs text-[var(--color-text-muted)]">{t("inventory.defaultLocationHint")}</p>
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--color-text-secondary)]">
+              <input type="checkbox" checked={tareWeightEnabled} onChange={(event) => setTareWeightEnabled(event.target.checked)} />
+              {t("inventory.useTare")}
+            </label>
+            <p className="-mt-2 text-xs text-[var(--color-text-muted)]">{t("inventory.useTareHint")}</p>
           </>
         )}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}

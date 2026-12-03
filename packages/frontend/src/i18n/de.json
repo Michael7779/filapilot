@@ -392,6 +392,8 @@
       "temperatureC": "Temperatur (°C)",
       "durationMinutes": "Trockendauer (Min.)",
       "tareWeightG": "Leergewicht (g)",
+      "tareWeightEnabled": "Leergewicht und Wiegen",
+      "defaultLocation": "Standard-Lagerort",
       "bedTempMaxC": "Bett max. (°C)",
       "purchasePriceCents": "Kaufpreis",
       "isRefill": "Nachfüllung",
@@ -516,6 +518,7 @@
     "intro": "Wähle Spulen aus, trage die Werte ein und speichere sie in allen ausgewählten Spulen.",
     "all": "Alle",
     "onlyMissing": "Nur Spulen, bei denen Preis, Lagerort oder Leergewicht fehlt",
+    "onlyMissingNoTare": "Nur Spulen, bei denen Preis oder Lagerort fehlt",
     "selectShown": "Alle angezeigten auswählen ({{count}})",
     "clear": "Auswahl aufheben",
     "empty": "Keine Spule passt zu diesem Filter.",
@@ -571,6 +574,8 @@
     "linked": "{{count}} mit vorhandener ungeöffneter Spule verknüpft (statt neu angelegt)."
   },
   "inventory": {
+    "useTare": "Leergewicht und Wiegen verwenden",
+    "useTareHint": "Ausgeschaltet verschwinden in diesem Lager das Feld „Leergewicht“ und die Aktion „Wiegen“, und neue Spulen bekommen kein Standard-Leergewicht. Schon eingetragene Werte bleiben gespeichert.",
     "defaultLocation": "Standard-Lagerort für neue Spulen",
     "defaultLocationHint": "Wird beim Anlegen vorausgefüllt und für neue Spulen aus der Bambu-Cloud verwendet, die nicht im Drucker stecken.",
     "all": "Alle Lager",

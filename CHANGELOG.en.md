@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.55.0] - 2026-12-03
+
+### Added
+- Stocks: Owners of a stock can switch off "empty weight and weighing" (settings, stocks, "Edit"). The "Weigh" action, the "empty weight" field when adding and editing, and everything about empty weight in "Edit several" then disappear, and new spools get no default empty weight. Values already entered stay saved in case you switch it on again.
+
 ## [0.54.1] - 2026-12-03
 
 ### Fixed

@@ -72,7 +72,7 @@ describe("Massenaenderung: Auswahlliste", () => {
   });
 
   it("zeigt je Spule, was fehlt oder eingetragen ist", () => {
-    const html = renderToStaticMarkup(<SpoolBulkEditList spools={[spool("leer"), complete]} selected={new Set(["voll"])} onToggle={() => undefined} />);
+    const html = renderToStaticMarkup(<SpoolBulkEditList spools={[spool("leer"), complete]} selected={new Set(["voll"])} showTare onToggle={() => undefined} />);
     assert.match(html, /kein Preis · kein Lagerort · kein Leergewicht · 800 g/);
     assert.match(html, /19,99\s€ · Regal A · Leergewicht 250 g · 800 g/);
     assert.equal(html.match(/checked=""/g)?.length, 1);

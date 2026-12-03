@@ -5,6 +5,7 @@ import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
+import { usesTareWeight } from "./tareWeightSetting.js";
 
 const SPOOL_INCLUDE = { material: true, manufacturer: true, inventory: true } as const;
 type SpoolRow = Prisma.SpoolGetPayload<{ include: typeof SPOOL_INCLUDE }>;
@@ -65,6 +66,9 @@ async function recordChanges(changes: Change[], actor: AuditActor): Promise<void
 export async function bulkEditSpools(input: BulkEditSpoolsInput, actor: AuditActor): Promise<number> {
   const changes = await prisma.$transaction(
     async (tx) => {
+      if (input.changes.tareWeightG !== undefined && !(await usesTareWeight(tx, input.inventoryId))) {
+        throw new AppError("VALIDATION_ERROR", "Das Leergewicht ist für dieses Lager ausgeschaltet.");
+      }
       const spools = await tx.spool.findMany({ where: { id: { in: input.spoolIds }, inventoryId: input.inventoryId }, include: SPOOL_INCLUDE });
       if (spools.length !== input.spoolIds.length) {
         throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");

@@ -392,6 +392,8 @@
       "temperatureC": "Temperature (°C)",
       "durationMinutes": "Drying time (min)",
       "tareWeightG": "Empty weight (g)",
+      "tareWeightEnabled": "Empty weight and weighing",
+      "defaultLocation": "Default location",
       "bedTempMaxC": "Bed max. (°C)",
       "purchasePriceCents": "Purchase price",
       "isRefill": "Refill",
@@ -516,6 +518,7 @@
     "intro": "Select spools, enter the values and save them to all selected spools.",
     "all": "All",
     "onlyMissing": "Only spools missing price, location or empty weight",
+    "onlyMissingNoTare": "Only spools missing price or location",
     "selectShown": "Select all shown ({{count}})",
     "clear": "Clear selection",
     "empty": "No spool matches this filter.",
@@ -571,6 +574,8 @@
     "linked": "{{count}} linked to an existing unopened spool (instead of creating new)."
   },
   "inventory": {
+    "useTare": "Use empty spool weight and weighing",
+    "useTareHint": "When off, this stock hides the \"empty weight\" field and the \"Weigh\" action, and new spools get no default empty weight. Values already entered stay saved.",
     "defaultLocation": "Default location for new spools",
     "defaultLocationHint": "Prefilled when adding spools and used for new spools from the Bambu cloud that are not in a printer.",
     "all": "All inventories",

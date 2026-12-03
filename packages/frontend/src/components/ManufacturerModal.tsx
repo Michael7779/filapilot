@@ -9,11 +9,13 @@ const LABEL_CLASS = "flex flex-col gap-1 text-sm font-medium text-[var(--color-t
 
 interface ManufacturerModalProps {
   initial: Manufacturer | null;
+  // false, wenn kein Lager das Leergewicht verwendet; ein gespeicherter Wert bleibt dann stehen
+  showTare: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
 
-export function ManufacturerModal({ initial, onClose, onSaved }: ManufacturerModalProps): React.JSX.Element {
+export function ManufacturerModal({ initial, showTare, onClose, onSaved }: ManufacturerModalProps): React.JSX.Element {
   const { t } = useTranslation();
   const [name, setName] = useState(initial?.name ?? "");
   const [tare, setTare] = useState(String(initial?.defaultTareWeightG ?? ""));
@@ -29,7 +31,7 @@ export function ManufacturerModal({ initial, onClose, onSaved }: ManufacturerMod
     try {
       await apiRequest(initial ? `/manufacturers/${initial.id}` : "/manufacturers", {
         method: initial ? "PATCH" : "POST",
-        body: JSON.stringify({ name: name.trim(), defaultTareWeightG: tare.trim() ? Number(tare) : null })
+        body: JSON.stringify({ name: name.trim(), ...(showTare ? { defaultTareWeightG: tare.trim() ? Number(tare) : null } : {}) })
       });
       onSaved();
     } catch (err) {
@@ -50,11 +52,13 @@ export function ManufacturerModal({ initial, onClose, onSaved }: ManufacturerMod
         {t("catalog.name")}
         <input type="text" value={name} onChange={(event) => setName(event.target.value)} className={INPUT_CLASS} />
       </label>
-      <label className={LABEL_CLASS}>
-        {t("catalog.defaultTare")}
-        <input type="number" min={0} max={10000} step={1} value={tare} onChange={(event) => setTare(event.target.value)} className={INPUT_CLASS} />
-        <span className="text-xs font-normal text-[var(--color-text-muted)]">{t("catalog.defaultTareHint")}</span>
-      </label>
+      {showTare && (
+        <label className={LABEL_CLASS}>
+          {t("catalog.defaultTare")}
+          <input type="number" min={0} max={10000} step={1} value={tare} onChange={(event) => setTare(event.target.value)} className={INPUT_CLASS} />
+          <span className="text-xs font-normal text-[var(--color-text-muted)]">{t("catalog.defaultTareHint")}</span>
+        </label>
+      )}
     </CatalogModalForm>
   );
 }
