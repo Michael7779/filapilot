@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.54.1] - 2026-12-03
+
+### Behoben
+- Spulen: Bei „Bestand aufräumen“ hat „Gleiche Farbe vorauswählen“ auch alte, fast leere Spulen aus der Cloud deinen erst später angelegten ungeöffneten Spulen zugeordnet, und neue volle Spulen gingen leer aus. Vorausgewählt wird jetzt nur eine Spule, die schon vorher in deinem Bestand war, zuerst für die vollsten Cloud-Spulen. Wo es zeitlich nicht passt, steht ein Hinweis oder eine Warnung.
+
 ## [0.54.0] - 2026-12-03
 
 ### Hinzugefuegt

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { CleanupCandidate, CleanupRow } from "@filapilot/shared";
+import { wasInStockBefore, type CleanupCandidate, type CleanupRow } from "@filapilot/shared";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { describeSpoolHint, formatDay } from "../lib/spoolHint.js";
 
@@ -35,6 +35,8 @@ export function SpoolCleanupList({ rows, choices, onChoose }: SpoolCleanupListPr
         const taken = new Set(Object.entries(choices).flatMap(([other, value]) => (other !== cloud.spoolId && value ? [value] : [])));
         const free = candidates.filter((candidate) => !taken.has(candidate.spoolId));
         const picked = candidates.find((candidate) => candidate.spoolId === chosen);
+        const pickedLater = picked !== undefined && !wasInStockBefore(picked, cloud);
+        const noneBefore = !candidates.some((candidate) => wasInStockBefore(candidate, cloud));
         return (
           <li key={cloud.spoolId} className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--color-border)] p-3">
             <div className="flex items-center gap-2 text-sm font-semibold">
@@ -62,6 +64,8 @@ export function SpoolCleanupList({ rows, choices, onChoose }: SpoolCleanupListPr
             </label>
             {/* Die geschlossene Auswahl schneidet lange Beschriftungen ab (vor allem am Handy): darunter steht die ganze. */}
             {picked && <p className="text-xs text-[var(--color-text-secondary)]">{label(picked)}</p>}
+            {pickedLater && <p className="text-xs font-medium text-[var(--color-danger)]">{t("cleanup.pickedLater")}</p>}
+            {!pickedLater && noneBefore && <p className="text-xs text-[var(--color-text-muted)]">{t("cleanup.noneBefore")}</p>}
           </li>
         );
       })}

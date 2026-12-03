@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { preselectDuplicates, type CleanupOverview, type CleanupResult, type CleanupRow } from "@filapilot/shared";
+import { preselectCleanup, type CleanupOverview, type CleanupResult, type CleanupRow } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { SpoolCleanupList } from "./SpoolCleanupList.js";
 
@@ -9,11 +9,6 @@ interface SpoolCleanupModalProps {
   onClose: () => void;
   // Nach dem Zusammenfuehren, damit die Spulenliste neu geladen wird
   onChanged: () => void;
-}
-
-function sameColorChoices(rows: CleanupRow[]): Record<string, string> {
-  const preselected = preselectDuplicates(rows.map((row) => ({ key: row.cloud.spoolId, options: row.candidates })));
-  return Object.fromEntries([...preselected].flatMap(([key, choice]) => (choice.kind === "spool" ? [[key, choice.spoolId]] : [])));
 }
 
 const secondary = "rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium disabled:opacity-60";
@@ -92,9 +87,10 @@ export function SpoolCleanupModal({ inventoryId, onClose, onChanged }: SpoolClea
         {rows?.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("cleanup.empty")}</p>}
         {rows && rows.length > 0 && (
           <>
-            <button type="button" disabled={busy} onClick={() => setChoices(sameColorChoices(rows))} className={`${secondary} w-fit`}>
+            <button type="button" disabled={busy} onClick={() => setChoices(preselectCleanup(rows))} className={`${secondary} w-fit`}>
               {t("cleanup.preselect")}
             </button>
+            <p className="-mt-2 text-xs text-[var(--color-text-muted)]">{t("cleanup.preselectHint")}</p>
             <SpoolCleanupList rows={rows} choices={choices} onChoose={(cloud, target) => setChoices((current) => ({ ...current, [cloud]: target }))} />
             <p className="text-sm text-[var(--color-text-secondary)]">{t("cleanup.selected", { count: merges.length })}</p>
           </>

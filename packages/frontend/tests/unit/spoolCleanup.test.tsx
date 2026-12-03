@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { preselectDuplicates, type CleanupCandidate, type CleanupRow } from "@filapilot/shared";
+import { preselectCleanup, preselectDuplicates, type CleanupCandidate, type CleanupRow } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { SpoolCleanupList } from "../../src/components/SpoolCleanupList.js";
 
@@ -65,5 +65,44 @@ describe("Bestand aufraeumen: Liste", () => {
     assert.equal(html.match(/value="z"/g)?.length, 1);
     assert.equal(html.match(/value="a"/g)?.length, 2);
     assert.ok(html.indexOf('value="a"') < html.indexOf('value="z"'));
+  });
+});
+
+// Cloud-Spule mit eigenem Erscheinungstag und Rest
+const seen = (spoolId: string, createdAt: string, remainingWeightG: number, candidates: CleanupCandidate[]): CleanupRow => {
+  const base = row(spoolId, candidates);
+  return { ...base, cloud: { ...base.cloud, createdAt, remainingWeightG } };
+};
+const stocked = (spoolId: string, extra: Partial<CleanupCandidate> = {}): CleanupCandidate => candidate(spoolId, "Jade-Weiss", { createdAt: "2026-10-20T09:00:00.000Z", ...extra });
+
+describe("Bestand aufraeumen: Vorauswahl nach Zeit und Fuellstand", () => {
+  it("ordnet alten Cloud-Spulen keine spaeter angelegten Lager-Spulen zu, die neue bekommt eine", () => {
+    const stock = [stocked("a"), stocked("b")];
+    const rows = [
+      seen("alt1", "2026-10-02T08:00:00.000Z", 10, stock),
+      seen("alt2", "2026-10-02T08:00:00.000Z", 40, stock),
+      seen("neu", "2026-11-29T08:00:00.000Z", 990, stock)
+    ];
+    assert.deepEqual(preselectCleanup(rows), { neu: "a" });
+  });
+
+  it("richtet sich nach dem Kaufdatum, wenn eines eingetragen ist, und zaehlt denselben Tag mit", () => {
+    const cloud = (candidates: CleanupCandidate[]): CleanupRow[] => [seen("c", "2026-10-02T08:00:00.000Z", 900, candidates)];
+    assert.deepEqual(preselectCleanup(cloud([stocked("gekauft", { purchasedAt: "2026-09-28T00:00:00.000Z" })])), { c: "gekauft" });
+    assert.deepEqual(preselectCleanup(cloud([stocked("spaeter", { createdAt: "2026-09-01T00:00:00.000Z", purchasedAt: "2026-10-05T00:00:00.000Z" })])), {});
+    assert.deepEqual(preselectCleanup(cloud([stocked("heute", { createdAt: "2026-10-02T21:00:00.000Z" })])), { c: "heute" });
+  });
+
+  it("gibt bei zu wenigen Lager-Spulen zuerst den vollsten Cloud-Spulen eine", () => {
+    const stock = [stocked("a")];
+    const rows = [seen("halbleer", "2026-11-01T08:00:00.000Z", 200, stock), seen("voll", "2026-11-05T08:00:00.000Z", 960, stock)];
+    assert.deepEqual(preselectCleanup(rows), { voll: "a" });
+  });
+
+  it("erklaert, warum nichts vorausgewaehlt wird, und warnt bei einer von Hand gewaehlten spaeteren Spule", () => {
+    const rows = [seen("c1", "2026-10-02T08:00:00.000Z", 10, [stocked("a")])];
+    assert.match(render(rows), /War schon in der Cloud, bevor/);
+    assert.match(render(rows, { c1: "a" }), /Achtung: Diese Lager-Spule kam erst dazu/);
+    assert.doesNotMatch(render([seen("c1", "2026-11-29T08:00:00.000Z", 990, [stocked("a")])], { c1: "a" }), /Achtung|War schon in der Cloud/);
   });
 });

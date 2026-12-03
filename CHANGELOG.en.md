@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.54.1] - 2026-12-03
+
+### Fixed
+- Spools: In "Tidy up stock", preselecting the same colour also assigned old, almost empty cloud spools to unopened spools you added only later, and new full spools got none. Now only a spool that was already in your stock before is preselected, for the fullest cloud spools first. Where the dates do not fit, a note or warning is shown.
+
 ## [0.54.0] - 2026-12-03
 
 ### Added

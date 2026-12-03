@@ -539,6 +539,9 @@
     "failed": "The change failed."
   },
   "cleanup": {
+    "preselectHint": "Only a spool that was already in your stock before the cloud spool appeared is preselected. If there are not enough for all, the fullest cloud spools get one first.",
+    "noneBefore": "This was in the cloud before you added the matching spools to your stock. It is probably a different roll, so nothing is preselected here.",
+    "pickedLater": "Careful: this stock spool was only added after the cloud spool already existed. Choose it only if you are sure it is the same roll.",
     "open": "Tidy up stock",
     "title": "Tidy up stock",
     "intro": "These spools from the Bambu Cloud could really be one of your unopened spools. If you pick the matching one, only your spool remains: with your price, purchase date and location, the remaining weight and cloud link, and the history so far.",

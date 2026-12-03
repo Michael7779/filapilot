@@ -539,6 +539,9 @@
     "failed": "Die Änderung ist fehlgeschlagen."
   },
   "cleanup": {
+    "preselectHint": "Vorausgewählt wird nur eine Spule, die schon in deinem Bestand war, bevor die Cloud-Spule auftauchte. Reichen die Spulen nicht für alle, bekommen die vollsten Cloud-Spulen zuerst eine.",
+    "noneBefore": "War schon in der Cloud, bevor du die passenden Spulen im Bestand angelegt hast. Wahrscheinlich ist es eine andere Rolle, deshalb wird hier nichts vorausgewählt.",
+    "pickedLater": "Achtung: Diese Lager-Spule kam erst dazu, nachdem die Cloud-Spule schon da war. Wähle sie nur, wenn du sicher bist, dass es dieselbe Rolle ist.",
     "open": "Bestand aufräumen",
     "title": "Bestand aufräumen",
     "intro": "Hier stehen Spulen aus der Bambu-Cloud, die in Wahrheit eine deiner ungeöffneten Spulen sein könnten. Wählst du die passende aus, bleibt nur deine Spule übrig: mit deinem Kaufpreis, Kaufdatum und Lagerort, dem Restgewicht und der Verbindung zur Cloud sowie dem bisherigen Verlauf.",

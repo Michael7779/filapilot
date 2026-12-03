@@ -293,3 +293,11 @@
   Befund (2026-12-03, behoben in 0.54.0): Jedes Bearbeiten einer Spule sendete `purchasedAt: null` und loeschte ein vorhandenes
   Kaufdatum (zum Beispiel aus dem Spoolman-Import).
   Test: `packages/frontend/tests/unit/spoolBulkEdit.test.tsx`
+- **R45**: Ab 0.54.1 (ersetzt in R40 die Regel von "Gleiche Farbe vorauswaehlen"): Vorausgewaehlt wird nur eine ungeoeffnete Spule, die schon
+  da war (Kaufdatum, sonst Anlege-Tag), bevor die Cloud-Spule in FilaPilot erschien (`wasInStockBefore()`, Kalendertag, gleicher Tag zaehlt).
+  Reichen die Spulen nicht, bekommen zuerst die Cloud-Spulen mit dem hoechsten Fuellstand eine (`preselectCleanup()`). Gibt es zeitlich
+  keine, steht ein Hinweis in der Zeile; eine von Hand gewaehlte spaetere Spule bekommt eine Warnung, bleibt aber moeglich (der Server
+  erzwingt die Zeitregel bewusst nicht, weil man seinen Bestand auch nachtraeglich erfassen kann).
+  Befund (2026-12-03, behoben in 0.54.1): Die Vorauswahl verglich nur Material und Farbe und ging die Cloud-Spulen von alt nach neu durch.
+  Fast leere Spulen vom 02.10. bekamen die am 20.10. angelegten ungeoeffneten Spulen, die neue volle Spule vom 29.11. ging leer aus.
+  Test: `packages/frontend/tests/unit/spoolCleanup.test.tsx`
