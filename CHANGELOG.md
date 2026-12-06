@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.5] - 2026-12-06
+
+### Geändert
+- Wunschliste: „Wunsch hinzufügen“ steht jetzt in derselben Zeile wie die Reiter (neben „Abrechnung“) und spart so Platz in der Höhe. Auf dem Handy zeigt der Knopf nur ein Plus-Symbol.
+
 ## [0.58.4] - 2026-12-06
 
 ### Behoben

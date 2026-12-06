@@ -131,7 +131,8 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
 - **R33**: Ab 0.58.3 (in 0.58.2 noch als Formular oben auf der Seite, das ausserhalb des sichtbaren Bereichs lag): "Wunsch hinzufuegen" und "Bearbeiten" an einem Wunsch
   (Liste und Bestellliste) oeffnen einen Dialog (`role=dialog`, modal) mit Ueberschrift "Wunsch hinzufuegen" bzw. "Wunsch bearbeiten"; beim Bearbeiten sind die Felder
   mit dem Wunsch vorbelegt. ESC und "Abbrechen" schliessen ohne zu speichern, "Speichern"/"Hinzufuegen" speichert und schliesst.
-  Test: `packages/frontend/tests/unit/wishlistForm.test.tsx` (Dialog, Ueberschrift, Speichern/Abbrechen; ESC und Vorbelegung nur im Browser pruefbar)
+  Der Knopf "Wunsch hinzufuegen" steht ab 0.58.5 in der Zeile der Reiter (auf dem Handy nur als Plus-Symbol mit `aria-label`), nicht auf dem Reiter "Abrechnung".
+  Test: `packages/frontend/tests/unit/wishlistForm.test.tsx` (Dialog, Ueberschrift, Speichern/Abbrechen; ESC, Vorbelegung und Knopf-Anordnung nur im Browser pruefbar)
 
 - **R34**: Ab 0.58.4: In der Farbauswahl des Wunsch-Dialogs bleibt eine gespeicherte Farbe, die der Hersteller bei diesem Material nicht anbietet
   (`isColorOfferedByCatalog`), als Eintrag "{Farbe} (gibt es hier nicht)" sichtbar, ist aber nicht waehlbar (`disabled`). Angebotene Farben bleiben waehlbar.
