@@ -92,7 +92,7 @@ describe("Bambu-Cloud-Client (mit gefaelschten Antworten der Cloud)", () => {
 
   it("beschreibt die Felder der Spulenliste nur mit Namen - und welche Notiz-artigen Felder Text enthalten, nie die Inhalte", () => {
     const described = describeHitFields([
-      { id: "1", color: "FF0000", note: "", memoText: "GEHEIM-NOTIZ" },
+      { id: "1", color: "rot", note: "", memoText: "GEHEIM-NOTIZ" },
       { id: "2", note: null, "GEHEIM schluessel mit leerzeichen": 1 },
       "kein objekt"
     ]);
@@ -100,25 +100,26 @@ describe("Bambu-Cloud-Client (mit gefaelschten Antworten der Cloud)", () => {
       fields: ["color", "id", "memoText", "note"],
       noteLikeWithText: ["memoText"],
       unreadableColors: [
-        { id: "1", name: null, color: "FF0000" },
+        { id: "1", name: null, color: "rot" },
         { id: "2", name: null, color: null }
       ]
     });
     assert.ok(!JSON.stringify(described).includes("GEHEIM"));
   });
 
-  it("nennt Spulen, deren Farbe nicht als #RRGGBB lesbar ist, mit Kennung, Name und Rohwert - lesbare Farben nie", () => {
+  it("nennt Spulen, deren Farbe nicht als #RRGGBB lesbar ist, mit Kennung, Name und Rohwert - lesbare Farben (auch ohne Raute, wie 000000FF) nie", () => {
     const described = describeHitFields([
       { id: 11, filamentName: "PLA Matte", color: "#00AE42FF" },
       { id: 12, filamentName: "PLA Matte", color: "" },
       { id: 13, filamentName: "PLA Matte" },
       { id: 14, filamentName: "PLA Matte", color: "000000FF" },
-      { id: 15, filamentName: "PLA Matte", color: "#000000" }
+      { id: 15, filamentName: "PLA Matte", color: "#000000" },
+      { id: 16, filamentName: "PLA Matte", color: "schwarz" }
     ]);
     assert.deepEqual(described.unreadableColors, [
       { id: "12", name: "PLA Matte", color: "" },
       { id: "13", name: "PLA Matte", color: null },
-      { id: "14", name: "PLA Matte", color: "000000FF" }
+      { id: "16", name: "PLA Matte", color: "schwarz" }
     ]);
   });
 

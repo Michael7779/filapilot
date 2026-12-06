@@ -102,6 +102,16 @@ describe("Farbnamen", () => {
     assert.equal(normalizeHexColor(null), null);
   });
 
+  it("liest Hex-Werte auch ohne Raute (so liefert sie die Bambu-Cloud, z.B. 000000FF)", () => {
+    assert.equal(normalizeHexColor("000000FF"), "#000000");
+    assert.equal(normalizeHexColor("f7d959"), "#F7D959");
+    assert.equal(normalizeHexColor("  0056B8ff "), "#0056B8");
+    assert.equal(normalizeHexColor("12345"), null);
+    assert.equal(normalizeHexColor("1234567"), null);
+    assert.equal(normalizeHexColor("gggggg"), null);
+    assert.equal(normalizeHexColor(""), null);
+  });
+
   it("findet den naechsten deutschen Namen", () => {
     assert.equal(nearestColorName("#000000"), "Schwarz");
     assert.equal(nearestColorName("#FFFFFF"), "Weiß");

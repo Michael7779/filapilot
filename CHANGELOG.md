@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.57.1] - 2026-12-06
+
+### Behoben
+- Bambu-Cloud: Spulen, deren Farbe die Cloud ohne Raute meldet (zum Beispiel PLA Matte in Schwarz), bekamen den Farbnamen „Unbekannt“. FilaPilot liest solche Farben jetzt richtig und nennt sie, wie im Shop, zum Beispiel „Anthrazit“. Schon angelegte Spulen ändert das nicht; dort kannst du die Farbe unter „Bearbeiten“ wählen.
+
 ## [0.57.0] - 2026-12-06
 
 ### Hinzugefuegt

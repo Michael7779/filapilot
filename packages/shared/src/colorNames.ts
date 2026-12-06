@@ -41,10 +41,10 @@ const COLOR_NAMES: { name: string; hex: string }[] = [
 
 const HEX_DIGITS = /^[0-9a-fA-F]+$/;
 
-// "#RRGGBBAA" oder "#RRGGBB" -> "#RRGGBB" (gross), sonst null
+// "#RRGGBBAA", "#RRGGBB" oder dasselbe ohne Raute (so meldet die Bambu-Cloud z.B. "000000FF") -> "#RRGGBB" (gross), sonst null
 export function normalizeHexColor(value: string | null | undefined): string | null {
   const text = value?.trim() ?? "";
-  const digits = text.startsWith("#") ? text.slice(1) : "";
+  const digits = text.startsWith("#") ? text.slice(1) : text;
   if ((digits.length !== 6 && digits.length !== 8) || !HEX_DIGITS.test(digits)) {
     return null;
   }

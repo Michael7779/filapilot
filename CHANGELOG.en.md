@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.57.1] - 2026-12-06
+
+### Fixed
+- Bambu cloud: Spools whose colour the cloud reports without a hash sign (for example PLA Matte in black) got the colour name "Unbekannt". FilaPilot now reads such colours correctly and names them as in the shop, for example "Anthrazit". Spools that already exist are not changed; you can pick the colour under "Edit".
+
 ## [0.57.0] - 2026-12-06
 
 ### Added
