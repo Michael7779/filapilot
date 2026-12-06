@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_ORDER_IMPORT_CHARS, type OrderImportPreview, type OrderImportResult } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
@@ -6,6 +6,7 @@ import { buildImportInput, defaultImportChoices, importReady, isValidOrderNumber
 import { formatEuro } from "../lib/formatEuro.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WishlistFileDrop } from "./WishlistFileDrop.js";
 import { WishlistOrderImportList } from "./WishlistOrderImportList.js";
 
 interface WishlistOrderImportModalProps {
@@ -23,6 +24,7 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
   const [orderNumber, setOrderNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -34,11 +36,8 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  async function handleFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
+  async function handleFile(file: File): Promise<void> {
+    setFileName(file.name);
     setError(null);
     setBusy(true);
     try {
@@ -83,10 +82,7 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
       <form onSubmit={(submit) => void handleSubmit(submit)} className="flex max-h-[92vh] w-full max-w-[720px] flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-white p-6">
         <h2 className="text-lg font-bold">{t("wishlist.orderImport.title")}</h2>
         <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.orderImport.hint")}</p>
-        <label className="flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
-          {t("wishlist.orderImport.file")}
-          <input type="file" accept=".eml,message/rfc822" disabled={busy} onChange={(change) => void handleFile(change)} className="text-sm" />
-        </label>
+        <WishlistFileDrop accept=".eml,message/rfc822" disabled={busy} fileName={fileName} onFile={(file) => void handleFile(file)} />
         {preview && (
           <>
             {preview.alreadyImported && <p className="text-sm text-[var(--color-danger)]">{t("wishlist.orderImport.alreadyImported")}</p>}

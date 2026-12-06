@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.58.1] - 2026-12-06
+
+### Changed
+- Order list: Uploading the order confirmation now has a clear drop area. Drag the email file onto it or click the area; the file name then appears in it.
+
 ## [0.58.0] - 2026-12-06
 
 ### Added

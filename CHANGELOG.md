@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.1] - 2026-12-06
+
+### Geändert
+- Bestellliste: Beim Hochladen der Bestellbestätigung gibt es jetzt ein deutliches Ablagefeld. Du ziehst die E-Mail-Datei dorthin oder klickst auf das Feld, danach steht der Dateiname darin.
+
 ## [0.58.0] - 2026-12-06
 
 ### Hinzugefuegt

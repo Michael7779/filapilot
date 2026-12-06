@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OrderImportPreview, OrderImportPreviewLine } from "@filapilot/shared";
 import "../../src/i18n/index.js";
+import { WishlistFileDrop } from "../../src/components/WishlistFileDrop.js";
 import { WishlistOrderImportList } from "../../src/components/WishlistOrderImportList.js";
 import { buildImportInput, defaultImportChoices, importReady, isValidOrderNumber, toDeliveryChoice } from "../../src/lib/orderImport.js";
 
@@ -114,5 +115,18 @@ describe("Bestellbestaetigung hochladen: Liste", () => {
     const data = preview([line({ colorName: null, colorOptions: [], problems: ["NO_COLOR"] })]);
     const html = renderToStaticMarkup(<WishlistOrderImportList preview={data} choices={defaultImportChoices(data, null)} onChange={() => undefined} />);
     assert.match(html, /placeholder="Farbe eintragen"/);
+  });
+});
+
+describe("Bestellbestaetigung hochladen: Ablagefeld", () => {
+  it("zeigt ein deutliches Feld zum Ablegen oder Anklicken und danach den Dateinamen", () => {
+    const empty = renderToStaticMarkup(<WishlistFileDrop accept=".eml" disabled={false} fileName={null} onFile={() => undefined} />);
+    assert.match(empty, /Bestellbestätigung hier ablegen oder anklicken/);
+    assert.match(empty, /E-Mail-Datei \(\.eml\) ziehen oder zum Auswählen klicken/);
+    assert.match(empty, /border-dashed/);
+    assert.match(empty, /type="file"[^>]*accept="\.eml"/);
+    const chosen = renderToStaticMarkup(<WishlistFileDrop accept=".eml" disabled={true} fileName="bestellung.eml" onFile={() => undefined} />);
+    assert.match(chosen, /bestellung\.eml/);
+    assert.match(chosen, /disabled=""/);
   });
 });
