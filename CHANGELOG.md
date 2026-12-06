@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.57.0] - 2026-12-06
+
+### Hinzugefuegt
+- Bestellliste: Mit „Spulen im Bestand anlegen“ legt FilaPilot aus den Wünschen der Bestellliste ungeöffnete Spulen an, mit Hersteller, Material, Farbe, Lieferform (Spule oder Nachfüllung), Kaufdatum und dem Einzelpreis aus der Bestellliste. Das Lager wird für jede Person vorgeschlagen und lässt sich ändern. Wünsche, bei denen etwas fehlt, werden mit dem Grund angezeigt. Aus einem Wunsch entstehen nie zweimal Spulen; angelegte Wünsche sind als „Im Bestand angelegt“ markiert und stehen danach auf erledigt.
+
+### Hinweis zum Update
+- Schema: `WishlistItem.stockedAt` kommt neu hinzu (bei allen bisherigen Wünschen leer); das Update-Skript legt es ohne Datenverlust an.
+
 ## [0.56.0] - 2026-12-06
 
 ### Hinzugefuegt

@@ -40,6 +40,11 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, extr
             {t(`wishlist.status.${item.status}`)}
           </span>
           <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />
+          {item.stockedAt && (
+            <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
+              {t("wishlist.stock.stocked")}
+            </span>
+          )}
           {showInOrderBadge && item.inOrder && (
             <span className="rounded-full border px-2 py-0.5 text-xs font-medium" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
               {t("wishlist.inOrder")}

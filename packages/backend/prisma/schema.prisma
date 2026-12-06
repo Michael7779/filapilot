@@ -115,6 +115,7 @@ model WishlistItem {
   delivery        WishlistDelivery @default(ANY)
   // Zeitpunkt, zu dem aus diesem Wunsch ungeoeffnete Spulen im Bestand angelegt wurden (null = noch nicht). Verhindert, dass
   // dieselbe Bestellung doppelt angelegt wird; gesetzt wird es vor dem Anlegen und bei einem Fehler wieder zurueckgenommen.
+  stockedAt       DateTime?
   // Gehoert zur tatsaechlichen Bestellliste der Sammelbestellung (instanzweit, wie der Status von jedem aktiven
   // Nutzer setzbar). Die Bestellliste ist keine eigene Tabelle, sondern die Auswahl aus der Wunschliste.
   inOrder         Boolean        @default(false)

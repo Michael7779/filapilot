@@ -15,6 +15,7 @@ function wish(over: Partial<WishlistItem>): WishlistItem {
     quantity: 1,
     status: "OPEN",
     delivery: "ANY",
+    stockedAt: null,
     inOrder: false,
     unitPriceCents: null,
     manufacturerId: "m1",

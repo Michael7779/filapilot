@@ -30,6 +30,7 @@ interface WishlistRow {
   quantity: number;
   status: string;
   delivery: string;
+  stockedAt: Date | null;
   inOrder: boolean;
   unitPriceCents: number | null;
   manufacturerId: string | null;
@@ -53,6 +54,7 @@ function toPublic(row: WishlistRow): WishlistItem {
     quantity: row.quantity,
     status: row.status as WishlistItem["status"],
     delivery: row.delivery as WishlistItem["delivery"],
+    stockedAt: row.stockedAt,
     inOrder: row.inOrder,
     unitPriceCents: row.unitPriceCents,
     manufacturerId: row.manufacturerId,

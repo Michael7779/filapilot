@@ -7,7 +7,8 @@ import {
   type WishlistFilter,
   type WishlistItem,
   type WishlistOrderCost,
-  type WishlistStatus
+  type WishlistStatus,
+  type WishlistStockResult
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
@@ -33,6 +34,7 @@ export function WishlistPage(): React.JSX.Element {
   const user = useAuthStore((state) => state.user);
   const [items, setItems] = useState<WishlistItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<WishlistItem | null>(null);
   const [tab, setTab] = useState<WishlistTab>("list");
   const [filter, setFilter] = useState<WishlistFilter>(EMPTY_WISHLIST_FILTER);
@@ -94,6 +96,15 @@ export function WishlistPage(): React.JSX.Element {
       });
       setCosts((current) => withCost(current, saved));
     });
+  }
+
+  async function handleStocked(result: WishlistStockResult): Promise<void> {
+    setNotice(
+      result.skipped.length > 0
+        ? t("wishlist.stock.doneSkipped", { created: result.created, skipped: result.skipped.length })
+        : t("wishlist.stock.done", { created: result.created })
+    );
+    await load();
   }
 
   function startEdit(item: WishlistItem): void {
@@ -158,6 +169,7 @@ export function WishlistPage(): React.JSX.Element {
       {items && items.length > 0 && tab !== "settlement" && <WishlistFilterBar items={items} filter={filter} onChange={setFilter} />}
 
       {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
+      {notice && <p className="text-sm text-[var(--color-success)]">{notice}</p>}
       {!items && !error && <p className="text-sm text-[var(--color-text-secondary)]">{t("common.loading")}</p>}
       {items && items.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.empty")}</p>}
       {items && items.length > 0 && tab !== "settlement" && visible.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.filter.noMatch")}</p>}
@@ -191,6 +203,7 @@ export function WishlistPage(): React.JSX.Element {
           materials={materials}
           canEdit={canEditContent}
           onCosts={(manufacturerId, shipping, discount) => void saveCosts(manufacturerId, shipping, discount)}
+          onStocked={(result) => void handleStocked(result)}
           onBulk={(ids, patch) => void bulk(ids, patch)}
           onEdit={startEdit}
           onRemove={(item) => void remove(item)}

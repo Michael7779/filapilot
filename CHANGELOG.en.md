@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.57.0] - 2026-12-06
+
+### Added
+- Order list: "Add spools to stock" creates unopened spools from the wishes in the order list, with manufacturer, material, colour, packaging (spool or refill), purchase date and the unit price from the order list. The stock is suggested for each person and can be changed. Wishes with missing details are shown with the reason. A wish never creates spools twice; wishes that were added are marked "Added to stock" and are set to done afterwards.
+
 ## [0.56.0] - 2026-12-06
 
 ### Added

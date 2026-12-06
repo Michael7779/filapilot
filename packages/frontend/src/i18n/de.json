@@ -52,6 +52,29 @@
       "chooseHint": "Für die Bestellung ist das nicht egal: Spule und Nachfüllung sind verschiedene Ware zu verschiedenen Preisen. Was soll bestellt werden? Das betrifft {{count}} Wünsche.",
       "setFailed": "Die Lieferform konnte nicht gespeichert werden."
     },
+    "stock": {
+      "button": "Als Spulen im Bestand anlegen ({{count}})",
+      "title": "Spulen im Bestand anlegen",
+      "hint": "Aus den Wünschen der Bestellliste entstehen ungeöffnete Spulen mit Hersteller, Material, Farbe, Lieferform und Preis. Wähle für jeden Wunsch das Lager. Danach gelten die Wünsche als erledigt.",
+      "purchasedAt": "Kaufdatum der Bestellung",
+      "inventory": "Lager",
+      "noInventory": "Du darfst in keinem Lager Spulen anlegen.",
+      "nothing": "Es gibt nichts anzulegen.",
+      "price": "Preis je Spule {{price}}",
+      "noPrice": "ohne Preis",
+      "summary": "{{spools}} Spulen aus {{items}} Wünschen werden angelegt.",
+      "submit": "Anlegen",
+      "loadFailed": "Die Vorschau konnte nicht geladen werden.",
+      "failed": "Die Spulen konnten nicht angelegt werden.",
+      "done": "{{created}} Spulen im Bestand angelegt.",
+      "doneSkipped": "{{created}} Spulen im Bestand angelegt, {{skipped}} Wünsche wurden übersprungen.",
+      "stocked": "Im Bestand angelegt",
+      "block": {
+        "NO_CATALOG": "Hersteller, Material und Farbe fehlen im Wunsch. Ergänze sie beim Bearbeiten.",
+        "NO_DELIVERY": "Spule oder Nachfüllung ist noch offen.",
+        "MATERIAL_MISMATCH": "Das Material gehört zu einem anderen Hersteller."
+      }
+    },
     "inOrder": "In der Bestellliste",
     "tabs": { "list": "Wunschliste", "order": "Bestellliste ({{count}})", "settlement": "Abrechnung" },
     "price": {

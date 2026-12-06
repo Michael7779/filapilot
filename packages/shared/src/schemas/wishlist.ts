@@ -24,6 +24,8 @@ export const wishlistItemSchema = z.object({
   status: wishlistStatusSchema,
   // Spule, Nachfuellung oder egal; fuer die Bestellung ist es nicht egal (Preis und Ware sind verschieden).
   delivery: wishlistDeliverySchema,
+  // Zeitpunkt, zu dem daraus Spulen im Bestand angelegt wurden (null = noch nicht)
+  stockedAt: z.coerce.date().nullable(),
   // Teil der Bestellliste (aus der Wunschliste ausgewaehlt); der Status gilt fuer beide Ansichten gemeinsam.
   inOrder: z.boolean(),
   // Preis je Spule in Cent fuer die Abrechnung (null = noch nicht eingetragen)

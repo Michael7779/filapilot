@@ -7,11 +7,13 @@ import {
   type WishlistChosenDelivery,
   type WishlistItem,
   type WishlistOrderCost,
-  type WishlistStatus
+  type WishlistStatus,
+  type WishlistStockResult
 } from "@filapilot/shared";
 import { WishlistDeliveryDialog } from "./WishlistDeliveryDialog.js";
 import { WishlistGroupCosts } from "./WishlistGroupCosts.js";
 import { WishlistOrderLineRow } from "./WishlistOrderLineRow.js";
+import { WishlistStockModal } from "./WishlistStockModal.js";
 
 export interface BulkPatch {
   status?: WishlistStatus;
@@ -28,6 +30,8 @@ interface WishlistOrderViewProps {
   canEdit: (item: WishlistItem) => boolean;
   onBulk: (ids: string[], patch: BulkPatch) => void;
   onCosts: (manufacturerId: string, shippingCents: number, discountCents: number) => void;
+  // Aus Wuenschen der Bestellliste wurden Spulen im Bestand angelegt (oder es wurde nichts angelegt)
+  onStocked: (result: WishlistStockResult) => void;
   onEdit: (item: WishlistItem) => void;
   onRemove: (item: WishlistItem) => void;
 }
@@ -45,9 +49,11 @@ const GROUP_BUTTON_CLASS = "rounded-lg border border-[var(--color-border)] px-2.
 // Bestellliste der Sammelbestellung: alle Wuensche aller Nutzer, nach Hersteller gruppiert, gleiche Wuensche zu einer
 // Position zusammengefasst. Per Checkbox waehlt man aus, was wirklich bestellt wird; der Status ist derselbe wie in der
 // Wunschliste (eine Aenderung gilt fuer beide Ansichten).
-export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, onCosts, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
+export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, onCosts, onStocked, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [onlySelected, setOnlySelected] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
+  const stockable = items.filter((item) => item.inOrder && !item.stockedAt).length;
   // Aufnehmen in die Bestellliste, wartet auf die Antwort "Spule oder Nachfuellung?" (nur wenn Wuensche noch auf "egal" stehen)
   const [pending, setPending] = useState<{ ids: string[]; patch: BulkPatch; undecided: string[] } | null>(null);
 
@@ -82,16 +88,32 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
 
   return (
     <div className="flex flex-col gap-4">
+      {stockOpen && (
+        <WishlistStockModal
+          onClose={() => setStockOpen(false)}
+          onDone={(result) => {
+            setStockOpen(false);
+            onStocked(result);
+          }}
+        />
+      )}
       {pending && <WishlistDeliveryDialog count={pending.undecided.length} onChoose={chooseDelivery} onClose={() => setPending(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-medium">{t("wishlist.order.summary", { positions: selectedPositions, spools: selectedQuantity })}</p>
           <p className="text-xs text-[var(--color-text-muted)]">{t("wishlist.order.hint")}</p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-          <input type="checkbox" checked={onlySelected} onChange={(event) => setOnlySelected(event.target.checked)} />
-          {t("wishlist.order.onlySelected")}
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          {stockable > 0 && (
+            <button type="button" onClick={() => setStockOpen(true)} className="rounded-lg border px-3 py-1.5 text-sm font-medium" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
+              {t("wishlist.stock.button", { count: stockable })}
+            </button>
+          )}
+          <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+            <input type="checkbox" checked={onlySelected} onChange={(event) => setOnlySelected(event.target.checked)} />
+            {t("wishlist.order.onlySelected")}
+          </label>
+        </div>
       </div>
 
       {groups.length === 0 && (

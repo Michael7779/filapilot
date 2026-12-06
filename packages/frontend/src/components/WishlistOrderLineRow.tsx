@@ -59,6 +59,11 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
             {line.title}
           </span>
           <WishlistDeliveryBadge delivery={line.delivery} warnIfAny={line.selection !== "none"} />
+          {line.items.every((item) => item.stockedAt) && (
+            <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
+              {t("wishlist.stock.stocked")}
+            </span>
+          )}
           {line.status !== "MIXED" && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: STATUS_STYLE[line.status].bg, color: STATUS_STYLE[line.status].fg }}>
               {t(`wishlist.status.${line.status}`)}

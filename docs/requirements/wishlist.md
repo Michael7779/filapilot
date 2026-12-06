@@ -68,6 +68,26 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   den Richtpreis der Nachfuellung, sonst den mit Spule. Beim Aufnehmen von Wuenschen auf `ANY` fragt ein Dialog "Spule oder Nachfuellung?" (ESC/Abbrechen
   legt nichts an); die Antwort gilt nur fuer die Wuensche auf `ANY`. "Zur Wunschliste" an einer ungeoeffneten Spule uebernimmt `isRefill`, an einer
   angebrochenen bleibt es `ANY`. Test: `tests/unit/wishlistOrder.test.ts`, `packages/frontend/tests/unit/wishlistDelivery.test.tsx`
+- **R21**: Ab 0.57.0: `GET /api/wishlist/stock-preview` (SCOPE: user) liefert die Wuensche der Bestellliste, aus denen noch keine Spulen angelegt wurden
+  (`inOrder` und `stockedAt` leer), mit Hersteller, Material, Farbe, Lieferform, Einzelpreis und dem Wunsch-Namen. Ein Wunsch ist nicht anlegbar
+  (`blockReason`), wenn Hersteller/Material/Farbe fehlen (`NO_CATALOG`), die Lieferform noch `ANY` ist (`NO_DELIVERY`) oder das Material nicht zum
+  Hersteller passt (`MATERIAL_MISMATCH`). Lagerauswahl: nur Lager, in denen der Nutzer mindestens Bearbeiter ist; Vorschlag je Wunsch = Lager, dessen
+  Besitzer der Wuenschende ist (sonst ein Lager, in dem er Bearbeiter ist). Anonym 401.
+  Test: `tests/security/wishlistStock.test.ts`
+- **R22**: Ab 0.57.0: `POST /api/wishlist/stock` (SCOPE: user) legt je Wunsch `quantity` ungeoeffnete Spulen im gewaehlten Lager an (1000 g, `isRefill` bei
+  `REFILL`, Kaufdatum aus der Anfrage, Preis = Einzelpreis des Wunsches, sonst Referenzpreis des Materials je Lieferform, sonst keiner). Die Spulendaten
+  kommen aus dem Wunsch in der Datenbank, vom Client kommen nur Wunsch-ID und Lager-ID. Der Nutzer braucht in JEDEM Ziel-Lager mindestens die Rolle
+  Bearbeiter, sonst wird nichts angelegt: fremdes Lager 404, Betrachter 403. Ungueltige Eingaben (unbekannte Schluessel, doppelte Wunsch-ID, 0 oder mehr
+  als 100 Eintraege, mehr als 200 Spulen insgesamt) 400. Anonym 401.
+  Test: `tests/security/wishlistStock.test.ts`
+- **R23**: Ab 0.57.0: Doppeltes Anlegen ist ausgeschlossen: Pro Wunsch wird `stockedAt` in einer Transaktion nur gesetzt, solange es leer ist (`updateMany`
+  mit `stockedAt: null`); wer die Markierung nicht bekommt, legt nichts an und die Wuensche erscheinen als uebersprungen (`ALREADY_STOCKED`,
+  `NOT_IN_ORDER`, `NOT_FOUND`). Scheitert das Anlegen, wird die Markierung wieder entfernt. Bei Erfolg wird der Wunsch auf "erledigt" gesetzt und ein
+  Ereignis protokolliert. Test: `tests/security/wishlistStock.test.ts` (zweiter Aufruf, gleichzeitige Aufrufe)
+- **R24**: Ab 0.57.0: In der Bestellliste oeffnet "Spulen im Bestand anlegen" ein Fenster (ESC schliesst) mit Vorschau, Lager-Auswahl je Wunsch (alphabetisch),
+  Kaufdatum (heute vorbelegt) und Zusammenfassung; nicht anlegbare Wuensche zeigen den Grund. Angelegte Wuensche tragen die Marke "Im Bestand angelegt".
+  Test: `packages/frontend/tests/unit/wishlistStock.test.tsx`
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

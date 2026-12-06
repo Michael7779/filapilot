@@ -31,6 +31,7 @@ import { printerLightRouter } from "./routes/printerLight.js";
 import { printJobsRouter } from "./routes/printJobs.js";
 import { customFieldDefinitionsRouter } from "./routes/customFieldDefinitions.js";
 import { wishlistRouter } from "./routes/wishlist.js";
+import { wishlistStockRouter } from "./routes/wishlistStock.js";
 import { sizzleProductsRouter } from "./routes/sizzleProducts.js";
 import { sizzleWishesRouter } from "./routes/sizzleWishes.js";
 import { sizzleCostsRouter } from "./routes/sizzleCosts.js";
@@ -78,6 +79,7 @@ export function createApp() {
   app.use("/api/printers", ...filament, printerCameraRouter, printerLightRouter, printersRouter);
   app.use("/api/print-jobs", ...filament, printJobsRouter);
   app.use("/api/custom-field-definitions", ...filament, customFieldDefinitionsRouter);
+  app.use("/api/wishlist", ...filament, wishlistStockRouter);
   app.use("/api/wishlist", ...filament, wishlistRouter);
   // SizzleBrothers-Wunschliste: eigene Freigabe, die die Routen selbst verlangen (requireSizzleAccess)
   app.use("/api/sizzle/products", sizzleProductsRouter);

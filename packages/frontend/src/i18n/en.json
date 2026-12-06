@@ -52,6 +52,29 @@
       "chooseHint": "It matters for the order: a spool and a refill are different goods at different prices. What should be ordered? This affects {{count}} wishes.",
       "setFailed": "The packaging could not be saved."
     },
+    "stock": {
+      "button": "Add to stock as spools ({{count}})",
+      "title": "Add spools to the stock",
+      "hint": "The wishes of the order list become unopened spools with manufacturer, material, color, packaging and price. Choose the stock for each wish. Afterwards the wishes count as done.",
+      "purchasedAt": "Purchase date of the order",
+      "inventory": "Stock",
+      "noInventory": "You are not allowed to add spools to any stock.",
+      "nothing": "There is nothing to add.",
+      "price": "Price per spool {{price}}",
+      "noPrice": "no price",
+      "summary": "{{spools}} spools from {{items}} wishes will be added.",
+      "submit": "Add",
+      "loadFailed": "The preview could not be loaded.",
+      "failed": "The spools could not be added.",
+      "done": "{{created}} spools added to the stock.",
+      "doneSkipped": "{{created}} spools added to the stock, {{skipped}} wishes were skipped.",
+      "stocked": "Added to stock",
+      "block": {
+        "NO_CATALOG": "The wish has no manufacturer, material and color. Add them when editing.",
+        "NO_DELIVERY": "Spool or refill is still open.",
+        "MATERIAL_MISMATCH": "The material belongs to another manufacturer."
+      }
+    },
     "inOrder": "In the order list",
     "tabs": { "list": "Wishlist", "order": "Order list ({{count}})", "settlement": "Settlement" },
     "price": {
