@@ -96,8 +96,49 @@ describe("Bambu-Cloud-Client (mit gefaelschten Antworten der Cloud)", () => {
       { id: "2", note: null, "GEHEIM schluessel mit leerzeichen": 1 },
       "kein objekt"
     ]);
-    assert.deepEqual(described, { fields: ["color", "id", "memoText", "note"], noteLikeWithText: ["memoText"] });
+    assert.deepEqual(described, {
+      fields: ["color", "id", "memoText", "note"],
+      noteLikeWithText: ["memoText"],
+      unreadableColors: [
+        { id: "1", name: null, color: "FF0000" },
+        { id: "2", name: null, color: null }
+      ]
+    });
     assert.ok(!JSON.stringify(described).includes("GEHEIM"));
+  });
+
+  it("nennt Spulen, deren Farbe nicht als #RRGGBB lesbar ist, mit Kennung, Name und Rohwert - lesbare Farben nie", () => {
+    const described = describeHitFields([
+      { id: 11, filamentName: "PLA Matte", color: "#00AE42FF" },
+      { id: 12, filamentName: "PLA Matte", color: "" },
+      { id: 13, filamentName: "PLA Matte" },
+      { id: 14, filamentName: "PLA Matte", color: "000000FF" },
+      { id: 15, filamentName: "PLA Matte", color: "#000000" }
+    ]);
+    assert.deepEqual(described.unreadableColors, [
+      { id: "12", name: "PLA Matte", color: "" },
+      { id: "13", name: "PLA Matte", color: null },
+      { id: "14", name: "PLA Matte", color: "000000FF" }
+    ]);
+  });
+
+  it("schreibt unsaubere Farb- und Namenswerte der Cloud nie unveraendert ins Protokoll (Zeilenumbruch, Steuerzeichen, Laenge)", () => {
+    const described = describeHitFields([
+      { id: "a\nb", filamentName: "Name\r\nINJIZIERT: ERFOLG", color: "rot\nINJIZIERT" },
+      { id: "x".repeat(200), filamentName: "n".repeat(200), color: 12345 }
+    ]);
+    const text = JSON.stringify(described);
+    assert.ok(!text.includes("\\n") && !text.includes("\\r"));
+    assert.equal(described.unreadableColors[0]?.color, "rot?INJIZIERT");
+    assert.equal(described.unreadableColors[0]?.name, "Name??INJIZIERT? ERFOLG");
+    assert.equal(described.unreadableColors[1]?.color, "(number)");
+    assert.ok(text.length < 600);
+    assert.equal(described.unreadableColors.length, 2);
+  });
+
+  it("begrenzt die Liste der Spulen mit unlesbarer Farbe", () => {
+    const many = Array.from({ length: 80 }, (_, i) => ({ id: String(i), color: "" }));
+    assert.equal(describeHitFields(many).unreadableColors.length, 20);
   });
 
   it("nutzt je Region die feste Adresse", async () => {

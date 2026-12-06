@@ -143,3 +143,9 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   desselben Herstellers und Materials, sonst den Richtpreis des Materials (mit Spule, sonst Nachfuellung); Unbekanntes bleibt leer.
   Vorhandene Spulen aendert der Abgleich dadurch nicht.
   Test: `tests/integration/spoolDefaults.test.ts`
+- **R21**: Beim Lesen der Spulenliste protokolliert der Server (Stufe Warnung) jede Spule, deren Farbe nicht als `#RRGGBB` bzw. `#RRGGBBAA`
+  gelesen werden kann (fehlend, leer oder anderes Format), mit Kennung, Name und Rohwert der Farbe, hoechstens 20 je Lauf (`describeHitFields`,
+  `unreadableColors`). Diese Spulen bekommen den Farbnamen "Unbekannt" (Befund 2026-12-06: PLA Matte "Kohlschwarz" aus Bambu Studio, im
+  Shop "Anthrazit", Code 11101, kam ohne lesbare Farbe an; die Ursache steht erst nach dem naechsten Abgleich im Protokoll). Werte werden vor dem
+  Protokollieren bereinigt (nur Buchstaben, Ziffern und `# . _ + -`, begrenzte Laenge), damit die Cloud das Protokoll nicht verfaelschen kann.
+  Die uebrigen Felder bleiben ohne Werte (R17). Test: `tests/unit/bambuCloudClient.test.ts`.
