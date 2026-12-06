@@ -41,6 +41,7 @@ export function WishlistPage(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<WishlistItem | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [tab, setTab] = useState<WishlistTab>("list");
   const [filter, setFilter] = useState<WishlistFilter>(EMPTY_WISHLIST_FILTER);
   const [costs, setCosts] = useState<WishlistOrderCost[]>([]);
@@ -145,9 +146,19 @@ export function WishlistPage(): React.JSX.Element {
     await load();
   }
 
+  function startAdd(): void {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
   function startEdit(item: WishlistItem): void {
     setEditing(item);
-    setTab("list");
+    setFormOpen(true);
+  }
+
+  function closeForm(): void {
+    setFormOpen(false);
+    setEditing(null);
   }
 
   async function remove(item: WishlistItem): Promise<void> {
@@ -202,7 +213,12 @@ export function WishlistPage(): React.JSX.Element {
         {tabButton("settlement", t("wishlist.tabs.settlement"))}
       </div>
 
-      {tab === "list" && <WishlistForm editing={editing} onSaved={async () => { setEditing(null); await load(); }} onCancelEdit={() => setEditing(null)} />}
+      {tab !== "settlement" && (
+        <button type="button" onClick={startAdd} className="self-start rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: "var(--accent)" }}>
+          {t("wishlist.addTitle")}
+        </button>
+      )}
+      {formOpen && <WishlistForm editing={editing} onSaved={async () => { closeForm(); await load(); }} onClose={closeForm} />}
 
       {items && items.length > 0 && tab !== "settlement" && <WishlistFilterBar items={items} filter={filter} onChange={setFilter} />}
 

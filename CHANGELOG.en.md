@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.58.3] - 2026-12-06
+
+### Changed
+- Wishlist: Adding or editing a wish now happens in its own window. It opens via "Add wish" or "Edit", also from the order list, and closes with "Cancel" or the Esc key.
+
 ## [0.58.2] - 2026-12-06
 
 ### Fixed

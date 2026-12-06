@@ -29,16 +29,22 @@ const item: WishlistItem = {
 };
 
 const render = (editing: WishlistItem | null): string =>
-  renderToStaticMarkup(<WishlistForm editing={editing} onSaved={async () => undefined} onCancelEdit={() => undefined} />);
+  renderToStaticMarkup(<WishlistForm editing={editing} onSaved={async () => undefined} onClose={() => undefined} />);
 
-describe("Wunschliste: Formular im Bearbeiten-Modus", () => {
-  it("zeigt beim Bearbeiten eine Ueberschrift und den Abbrechen-Knopf", () => {
+describe("Wunschliste: Wunsch im eigenen Fenster", () => {
+  it("oeffnet das Bearbeiten als Dialog mit Ueberschrift, Speichern und Abbrechen", () => {
     const html = render(item);
+    assert.match(html, /role="dialog"/);
+    assert.match(html, /aria-modal="true"/);
     assert.ok(html.includes("Wunsch bearbeiten"));
+    assert.ok(html.includes("Speichern"));
     assert.ok(html.includes("Abbrechen"));
   });
 
-  it("zeigt ohne Bearbeitung keine Bearbeiten-Ueberschrift", () => {
-    assert.ok(!render(null).includes("Wunsch bearbeiten"));
+  it("oeffnet das Hinzufuegen ebenfalls als Dialog, ohne Bearbeiten-Ueberschrift", () => {
+    const html = render(null);
+    assert.match(html, /role="dialog"/);
+    assert.ok(html.includes("Wunsch hinzufügen"));
+    assert.ok(!html.includes("Wunsch bearbeiten"));
   });
 });

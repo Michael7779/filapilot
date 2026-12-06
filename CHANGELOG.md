@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.3] - 2026-12-06
+
+### Geändert
+- Wunschliste: Einen Wunsch hinzufügen oder bearbeiten geht jetzt in einem eigenen Fenster. Es öffnet sich über „Wunsch hinzufügen“ oder „Bearbeiten“, auch aus der Bestellliste, und schließt mit „Abbrechen“ oder der Taste Esc.
+
 ## [0.58.2] - 2026-12-06
 
 ### Behoben
