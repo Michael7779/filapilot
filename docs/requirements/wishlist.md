@@ -133,6 +133,10 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   mit dem Wunsch vorbelegt. ESC und "Abbrechen" schliessen ohne zu speichern, "Speichern"/"Hinzufuegen" speichert und schliesst.
   Test: `packages/frontend/tests/unit/wishlistForm.test.tsx` (Dialog, Ueberschrift, Speichern/Abbrechen; ESC und Vorbelegung nur im Browser pruefbar)
 
+- **R34**: Ab 0.58.4: In der Farbauswahl des Wunsch-Dialogs bleibt eine gespeicherte Farbe, die der Hersteller bei diesem Material nicht anbietet
+  (`isColorOfferedByCatalog`), als Eintrag "{Farbe} (gibt es hier nicht)" sichtbar, ist aber nicht waehlbar (`disabled`). Angebotene Farben bleiben waehlbar.
+  Test: `packages/frontend/tests/unit/wishlistForm.test.tsx`
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

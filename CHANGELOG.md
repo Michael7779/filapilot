@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.4] - 2026-12-06
+
+### Behoben
+- Wunschliste: Im Fenster zum Bearbeiten sah eine Farbe wie „Schwarz“ bei PLA Matte auswählbar aus, obwohl der Hersteller sie dort nicht anbietet. Eine solche gespeicherte Farbe bleibt jetzt sichtbar, ist mit „gibt es hier nicht“ gekennzeichnet und lässt sich nicht mehr neu auswählen.
+
 ## [0.58.3] - 2026-12-06
 
 ### Geändert

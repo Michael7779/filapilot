@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { WishlistItem } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { WishlistForm } from "../../src/components/WishlistForm.js";
+import { WishlistColorSelect } from "../../src/components/WishlistColorSelect.js";
 
 const item: WishlistItem = {
   id: "w1",
@@ -46,5 +47,22 @@ describe("Wunschliste: Wunsch im eigenen Fenster", () => {
     assert.match(html, /role="dialog"/);
     assert.ok(html.includes("Wunsch hinzufügen"));
     assert.ok(!html.includes("Wunsch bearbeiten"));
+  });
+});
+
+describe("Wunschliste: Farbauswahl im Dialog", () => {
+  it("zeigt eine Farbe, die der Hersteller bei diesem Material nicht anbietet, nicht waehlbar mit Hinweis", () => {
+    const html = renderToStaticMarkup(
+      <WishlistColorSelect value={{ name: "Schwarz", hex: "#000000" }} onChange={() => undefined} manufacturerName="Bambu Lab" materialName="PLA Matte" className="x" />
+    );
+    assert.match(html, /<option value="Schwarz" disabled="" selected="">Schwarz \(gibt es hier nicht\)<\/option>/);
+    assert.match(html, /<option value="Anthrazit">Anthrazit<\/option>/);
+  });
+
+  it("laesst angebotene Farben waehlbar", () => {
+    const html = renderToStaticMarkup(
+      <WishlistColorSelect value={{ name: "Anthrazit", hex: "#000000" }} onChange={() => undefined} manufacturerName="Bambu Lab" materialName="PLA Matte" className="x" />
+    );
+    assert.ok(!html.includes("disabled"));
   });
 });

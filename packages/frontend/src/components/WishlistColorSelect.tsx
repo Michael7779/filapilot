@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { getColorPresets, type ColorPreset } from "@filapilot/shared";
+import { getColorPresets, isColorOfferedByCatalog, type ColorPreset } from "@filapilot/shared";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 
 export interface WishlistColor {
@@ -42,11 +42,15 @@ export function WishlistColorSelect({ value, onChange, manufacturerName, materia
         className={className}
       >
         <option value="">{t("wishlist.anyColor")}</option>
-        {options.map((option) => (
-          <option key={option.name} value={option.name}>
-            {option.name}
-          </option>
-        ))}
+        {options.map((option) => {
+          // Eine gespeicherte Farbe, die der Hersteller bei diesem Material nicht anbietet, bleibt sichtbar, ist aber nicht waehlbar
+          const offered = isColorOfferedByCatalog(manufacturerName, materialName, option.name);
+          return (
+            <option key={option.name} value={option.name} disabled={!offered}>
+              {offered ? option.name : t("wishlist.colorNotInRange", { color: option.name })}
+            </option>
+          );
+        })}
       </select>
     </label>
   );

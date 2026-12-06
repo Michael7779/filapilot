@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.58.4] - 2026-12-06
+
+### Fixed
+- Wishlist: In the edit window a colour such as "Schwarz" for PLA Matte looked selectable although the manufacturer does not offer it there. Such a stored colour now stays visible, is marked "not offered here" and can no longer be selected again.
+
 ## [0.58.3] - 2026-12-06
 
 ### Changed
