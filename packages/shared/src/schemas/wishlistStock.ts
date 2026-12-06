@@ -25,6 +25,8 @@ export const wishlistStockEntrySchema = z.object({
   colorName: z.string().nullable(),
   colorHex: z.string().nullable(),
   addedByName: z.string(),
+  // Bestelldatum (JJJJ-MM-TT), wenn der Wunsch aus einer Bestellbestaetigung kam - Vorschlag fuer das Kaufdatum
+  orderedAt: z.string().nullable(),
   blockReason: wishlistStockBlockReasonSchema.nullable(),
   // Lager der Person, die den Wunsch hatte, soweit der anfragende Nutzer dort bearbeiten darf
   suggestedInventoryId: z.string().uuid().nullable()

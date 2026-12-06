@@ -24,3 +24,6 @@ backups/
 
 # Testbild aus scripts/test-p1s-camera.mjs (zeigt das Zuhause des Nutzers)
 p1s-kamera-test.jpg
+
+# Echte Bestellbestaetigungen enthalten Name und Adresse - nie ins Repository
+*.eml

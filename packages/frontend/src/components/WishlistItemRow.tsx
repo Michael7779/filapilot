@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { WishlistItem, WishlistStatus } from "@filapilot/shared";
+import type { WishlistAvailability, WishlistItem, WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WishlistAvailabilityBadge } from "./WishlistAvailabilityBadge.js";
 import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 
 interface WishlistItemRowProps {
@@ -13,6 +14,8 @@ interface WishlistItemRowProps {
   leading?: ReactNode;
   // Zeigt in der Wunschliste, dass der Eintrag zur Bestellliste gehoert
   showInOrderBadge?: boolean;
+  // Lieferbarkeit im Bambu-Shop (ohne Angabe oder UNKNOWN: keine Marke)
+  availability?: WishlistAvailability;
   // Zusatz unter den Angaben, z.B. das Preisfeld der Bestellliste
   extra?: ReactNode;
   onStatus: (item: WishlistItem, status: WishlistStatus) => void;
@@ -25,7 +28,7 @@ function toStatus(value: string): WishlistStatus {
 }
 
 // Eine Zeile der Wunsch- bzw. Bestellliste; beide Ansichten zeigen denselben Eintrag und denselben Status.
-export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
+export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, availability, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3">
@@ -40,6 +43,7 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, extr
             {t(`wishlist.status.${item.status}`)}
           </span>
           <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />
+          {availability && <WishlistAvailabilityBadge availability={availability} />}
           {item.stockedAt && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
               {t("wishlist.stock.stocked")}

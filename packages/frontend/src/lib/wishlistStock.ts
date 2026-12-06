@@ -29,3 +29,11 @@ export function stockSummary(entries: readonly WishlistStockEntry[], choices: St
   const chosen = entries.filter((entry) => selected.has(entry.itemId));
   return { items: chosen.length, spools: chosen.reduce((sum, entry) => sum + entry.quantity, 0) };
 }
+
+// Vorschlag fuer das Kaufdatum: das Bestelldatum, wenn alle anlegbaren Wuensche dasselbe haben (aus einer Bestellbestaetigung),
+// sonst leer (die Oberflaeche nimmt dann heute).
+export function suggestedPurchaseDate(entries: readonly WishlistStockEntry[]): string | null {
+  const dates = new Set(entries.filter((entry) => entry.blockReason === null).map((entry) => entry.orderedAt));
+  const [only] = dates;
+  return dates.size === 1 && only ? only : null;
+}

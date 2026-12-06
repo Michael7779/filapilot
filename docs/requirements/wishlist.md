@@ -88,6 +88,42 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   Kaufdatum (heute vorbelegt) und Zusammenfassung; nicht anlegbare Wuensche zeigen den Grund. Angelegte Wuensche tragen die Marke "Im Bestand angelegt".
   Test: `packages/frontend/tests/unit/wishlistStock.test.tsx`
 
+- **R25**: Ab 0.58.0: `GET /api/wishlist/availability` (SCOPE: user) liefert den Stand der Lieferbarkeit im Bambu-Lab-EU-Shop aus dem Speicher des Servers
+  (je Produktseite: Zeitpunkt der Abfrage und Varianten mit Farbe, Lieferform, Preis in Cent, lieferbar ja/nein); beim Neustart des Servers ist er leer.
+  Anonym 401. Test: `tests/security/wishlistAvailability.test.ts`
+- **R26**: Ab 0.58.0: `POST /api/wishlist/availability/refresh` (SCOPE: user, Body leer, jede Angabe 400) liest die oeffentlichen Produktseiten
+  (eu.store.bambulab.com/de/products/...) fuer die Materialien der nicht erledigten Wuensche. Die Adressen kommen nur aus der festen Liste in
+  `bambuShop.ts` (geprueft, nie aus Eingaben); Weiterleitungen werden nicht verfolgt; ehrliche Kennung "FilaPilot (self-hosted)"; hoechstens eine Runde
+  pro Minute und nie zwei gleichzeitig (eine zu frueh gestellte Anfrage fragt den Shop nicht ab, `started: false`); eine Seite nach der anderen mit
+  einer Sekunde Pause; Antwort hoechstens 8 Mio. Zeichen, hoechstens 400 Varianten je Seite. Es wird nichts umgangen: liefert eine Seite keine
+  Varianten (z.B. eine Pruefseite des Shops) oder einen Fehler, bleibt ihr alter Stand, und scheitern alle Seiten, antwortet die Route 502
+  `UPSTREAM_ERROR` ohne Einzelheiten. Test: `tests/security/wishlistAvailability.test.ts`, `tests/unit/bambuShop.test.ts`
+- **R27**: Ab 0.58.0: `wishlistAvailability` (shared) bestimmt je Wunsch IN_STOCK (lieferbar), SOLD_OUT (ausverkauft), NOT_LISTED (Farbe/Lieferform im Shop nicht
+  gefunden) oder UNKNOWN (kein Bambu-Material mit bekannter Produktseite, keine Farbe oder noch nicht abgefragt). Verglichen wird die Farbe ohne Gross-/Kleinschreibung, Umlaute
+  und Satzzeichen; bei Lieferform "egal" genuegt eine lieferbare Variante, sonst muss die Lieferform passen. Test: `tests/unit/bambuShop.test.ts`
+- **R28**: Ab 0.58.0: Die Wunschliste zeigt je Wunsch die Marke (UNKNOWN bleibt unsichtbar) und oben eine Leiste mit Stand, "Jetzt pruefen" und
+  "Alle lieferbaren in die Bestellliste": uebernommen werden nur lieferbare Wuensche mit festgelegter Lieferform, die weder in der Bestellliste noch erledigt noch
+  im Bestand angelegt sind (Sammel-Route, serverseitig weiter geprueft); lieferbare Wuensche auf "egal" werden gezaehlt und nicht uebernommen.
+  Test: `packages/frontend/tests/unit/wishlistAvailability.test.tsx`
+- **R29**: Ab 0.58.0: `POST /api/wishlist/order-import/preview` (SCOPE: user, Body `{ content }`, hoechstens 1,5 Mio. Zeichen, strict) liest eine Bestellbestaetigung (.eml)
+  und liefert Bestellnummer, Datum, Versand, Rabatt, die Positionen und die Zuordnung zu Wuenschen; es wird nichts gespeichert. Gelesen werden NUR Betreff
+  (Bestellnummer), Datum, Positionen (Name x Menge, Variante, bezahlter Zeilenbetrag) und die Summenzeilen Versand/Rabatt - Name und Adresse der Mail werden nie
+  gelesen oder zurueckgegeben. Der Zeilenbetrag ist der bezahlte Betrag nach Rabatt; der Einzelpreis ist Betrag/Menge auf ganze Cent gerundet. Unbrauchbare
+  Dateien 400. Ware, die nicht zu einem Material des Herstellers "Bambu Lab" gehoert (z.B. Zubehoer), steht unter "nicht uebernommen". Anonym 401.
+  Test: `tests/unit/orderConfirmationParser.test.ts`, `tests/security/wishlistOrderImport.test.ts`
+- **R30**: Ab 0.58.0: `POST /api/wishlist/order-import` (SCOPE: user, strict, hoechstens 100 Positionen, Menge 1..999, Preis 0..10.000 EUR, Lieferform SPOOL/REFILL) uebernimmt die
+  Bestellung in einer Transaktion: Wuensche mit gleichem Material, gleicher Farbe und passender Lieferform (oder "egal") werden - zuerst die in der Bestellliste, dann
+  die aeltesten, nur ganze Wuensche - der Position zugeordnet (Status "bestellt", in der Bestellliste, Lieferform und Einzelpreis aus der Bestaetigung, `orderRef`,
+  `orderedAt`); den Rest legt der Server als neuen Wunsch fuer die gewaehlte Person an ("fuer wen", nur Konten mit Filament-Zugriff, sonst 400). Die Zuordnung
+  berechnet der Server aus der Datenbank, der Client nennt nur Material, Farbe, Menge, Lieferform, Preis und "fuer wen". Erledigte oder schon im Bestand angelegte
+  Wuensche und Wuensche einer anderen Bestellung werden nie zugeordnet (bedingte Aenderung, auch bei gleichzeitigen Aufrufen). Dieselbe Bestellnummer wird nur einmal
+  uebernommen (409, unter einer Datenbank-Sperre). Versand und Rabatt werden zu den Nebenkosten des Herstellers addiert; die Uebernahme steht im Protokoll.
+  Test: `tests/security/wishlistOrderImport.test.ts`
+- **R31**: Ab 0.58.0: Die Wunschliste hat in der Bestellliste "Bestellbestaetigung hochladen" (Dialog, ESC schliesst): Datei waehlen, Vorschau mit Farbe/Lieferform je
+  Position (nicht erkannte werden aus einer alphabetischen Liste gewaehlt), erfuellte Wuensche, "fuer wen" fuer den Rest; "Uebernehmen" erst, wenn alles gewaehlt, die Nummer
+  gueltig und die Bestellung neu ist. Das Bestelldatum wird beim Anlegen von Spulen aus der Bestellliste als Kaufdatum vorgeschlagen (wenn es fuer alle gleich ist).
+  Test: `packages/frontend/tests/unit/orderImport.test.tsx`, `packages/frontend/tests/unit/wishlistStock.test.tsx`
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

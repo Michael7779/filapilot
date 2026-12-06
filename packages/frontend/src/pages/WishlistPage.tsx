@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   EMPTY_WISHLIST_FILTER,
+  type BambuShopState,
+  type OrderImportResult,
   filterWishlistItems,
   type Material,
   type WishlistFilter,
@@ -11,11 +13,14 @@ import {
   type WishlistStockResult
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
+import { availabilityOfItem, deliverableWishes } from "../lib/wishlistAvailability.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+import { WishlistAvailabilityBar } from "../components/WishlistAvailabilityBar.js";
 import { WishlistFilterBar } from "../components/WishlistFilterBar.js";
 import { WishlistForm } from "../components/WishlistForm.js";
 import { WishlistItemRow } from "../components/WishlistItemRow.js";
+import { WishlistOrderImportModal } from "../components/WishlistOrderImportModal.js";
 import { WishlistOrderView, type BulkPatch } from "../components/WishlistOrderView.js";
 import { WishlistSettlementView } from "../components/WishlistSettlementView.js";
 
@@ -40,6 +45,9 @@ export function WishlistPage(): React.JSX.Element {
   const [filter, setFilter] = useState<WishlistFilter>(EMPTY_WISHLIST_FILTER);
   const [costs, setCosts] = useState<WishlistOrderCost[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [shop, setShop] = useState<BambuShopState | null>(null);
+  const [shopBusy, setShopBusy] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   async function load(): Promise<void> {
     try {
@@ -55,6 +63,8 @@ export function WishlistPage(): React.JSX.Element {
     void load();
     // Richtpreise der Materialien als Preisvorschlag in der Bestellliste; ohne sie geht es einfach ohne Vorschlag
     apiRequest<Material[]>("/materials").then(setMaterials).catch(() => setMaterials([]));
+    // Stand der Lieferbarkeit im Bambu-Shop (ohne Abfrage beim Shop); ohne ihn zeigt die Liste einfach keine Marken
+    apiRequest<BambuShopState>("/wishlist/availability").then(setShop).catch(() => setShop(null));
   }, []);
 
   function canEditContent(item: WishlistItem): boolean {
@@ -107,6 +117,34 @@ export function WishlistPage(): React.JSX.Element {
     await load();
   }
 
+  // Fragt den Bambu-Shop ab (der Server begrenzt auf eine Runde pro Minute) und zeigt danach den neuen Stand
+  async function checkShop(): Promise<void> {
+    setShopBusy(true);
+    setNotice(null);
+    await guarded(async () => {
+      const result = await apiRequest<{ started: boolean; failed: number; state: BambuShopState }>("/wishlist/availability/refresh", { method: "POST", body: JSON.stringify({}) });
+      setShop(result.state);
+      if (!result.started) {
+        setNotice(t("wishlist.availability.tooSoon"));
+      } else {
+        setNotice(result.failed > 0 ? t("wishlist.availability.checkedSome", { count: result.failed }) : t("wishlist.availability.checkedDone"));
+      }
+    });
+    setShopBusy(false);
+  }
+
+  async function takeOverDeliverable(ids: string[]): Promise<void> {
+    setNotice(null);
+    await bulk(ids, { inOrder: true });
+    setNotice(t("wishlist.availability.takenOver", { count: ids.length }));
+  }
+
+  async function handleImported(result: OrderImportResult): Promise<void> {
+    setImportOpen(false);
+    setNotice(t("wishlist.orderImport.done", { matched: result.matched, created: result.created }));
+    await load();
+  }
+
   function startEdit(item: WishlistItem): void {
     setEditing(item);
     setTab("list");
@@ -137,6 +175,7 @@ export function WishlistPage(): React.JSX.Element {
   const sorted = [...visible].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
   const doneCount = items ? items.filter((item) => item.status === "DONE").length : 0;
   const orderCount = items ? items.filter((item) => item.inOrder).length : 0;
+  const deliverable = items ? deliverableWishes(items, shop) : { ready: [], undecided: 0 };
 
   const tabButton = (value: WishlistTab, label: string): React.JSX.Element => (
     <button
@@ -174,6 +213,17 @@ export function WishlistPage(): React.JSX.Element {
       {items && items.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.empty")}</p>}
       {items && items.length > 0 && tab !== "settlement" && visible.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.filter.noMatch")}</p>}
 
+      {tab === "list" && items && items.length > 0 && (
+        <WishlistAvailabilityBar
+          state={shop}
+          busy={shopBusy}
+          readyCount={deliverable.ready.length}
+          undecidedCount={deliverable.undecided}
+          onCheck={() => void checkShop()}
+          onTakeOver={() => void takeOverDeliverable(deliverable.ready)}
+        />
+      )}
+
       {tab === "list" && doneCount > 0 && (
         <button type="button" onClick={() => void clearDone()} className="self-start text-sm font-medium" style={{ color: "var(--accent)" }}>
           {t("wishlist.clearDone", { count: doneCount })}
@@ -188,6 +238,7 @@ export function WishlistPage(): React.JSX.Element {
               item={item}
               canEdit={canEditContent(item)}
               showInOrderBadge
+              availability={availabilityOfItem(item, shop)}
               onStatus={(entry, status) => void patchItem(entry, { status })}
               onEdit={startEdit}
               onRemove={(entry) => void remove(entry)}
@@ -195,6 +246,13 @@ export function WishlistPage(): React.JSX.Element {
           ))}
         </ul>
       )}
+
+      {tab === "order" && (
+        <button type="button" onClick={() => setImportOpen(true)} className="self-start rounded-lg border px-3 py-1.5 text-sm font-medium" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
+          {t("wishlist.orderImport.button")}
+        </button>
+      )}
+      {importOpen && <WishlistOrderImportModal onClose={() => setImportOpen(false)} onDone={(result) => void handleImported(result)} />}
 
       {tab === "order" && visible.length > 0 && (
         <WishlistOrderView

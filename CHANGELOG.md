@@ -8,6 +8,15 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.0] - 2026-12-06
+
+### Hinzugefuegt
+- Wunschliste: FilaPilot zeigt jetzt an, ob ein Wunsch im deutschen Bambu-Shop lieferbar, ausverkauft oder dort nicht zu finden ist. „Jetzt prüfen“ liest dafür die öffentlichen Produktseiten des Shops (höchstens einmal pro Minute). „Alle lieferbaren in die Bestellliste“ übernimmt auf einen Klick alle lieferbaren Wünsche, bei denen Spule oder Nachfüllung feststeht.
+- Bestellliste: Mit „Bestellbestätigung hochladen“ liest FilaPilot die E-Mail der Bambu-Lab-Bestellbestätigung (Datei .eml) und ordnet die bestellten Filamente deinen Wünschen zu: Status „bestellt“, Lieferform und Preis kommen aus der Bestätigung. Filamente ohne Wunsch werden als neuer Wunsch für eine Person deiner Wahl angelegt. Name und Adresse aus der Mail werden nicht gelesen, Versand wird zu den Nebenkosten addiert, und eine Bestellung lässt sich nur einmal übernehmen. Beim Anlegen der Spulen im Bestand wird das Bestelldatum als Kaufdatum vorgeschlagen.
+
+### Hinweis zum Update
+- Schema: `WishlistItem.orderRef` und `WishlistItem.orderedAt` kommen neu hinzu (bei allen bisherigen Wünschen leer); das Update-Skript legt sie ohne Datenverlust an.
+
 ## [0.57.1] - 2026-12-06
 
 ### Behoben

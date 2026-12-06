@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.58.0] - 2026-12-06
+
+### Added
+- Wishlist: FilaPilot now shows whether a wish is available, sold out or not found in the German Bambu shop. "Check now" reads the public product pages of the shop for this (at most once a minute). "All available to the order list" takes all available wishes into the order list with one click, as long as spool or refill is decided.
+- Order list: "Upload order confirmation" reads the Bambu Lab order confirmation email (.eml file) and assigns the ordered filaments to your wishes: status "ordered", packaging and price come from the confirmation. Filaments without a wish are created as a new wish for a person of your choice. Name and address from the mail are not read, shipping is added to the extra costs, and an order can only be imported once. When adding the spools to stock, the order date is suggested as the purchase date.
+
 ## [0.57.1] - 2026-12-06
 
 ### Fixed

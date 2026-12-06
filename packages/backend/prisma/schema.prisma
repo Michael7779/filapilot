@@ -140,7 +140,13 @@ model WishlistItem {
   updatedByUser   User?          @relation("WishlistUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
   updatedByName   String?
   updatedAt       DateTime       @updatedAt
+  // Bestellnummer aus der Bestaetigung des Shops, wenn der Wunsch aus einer hochgeladenen Bestellbestaetigung in die Bestellliste kam
+  // (null = nicht daraus). Verhindert, dass dieselbe Bestellung zweimal uebernommen wird, und dass ein Wunsch zwei Bestellungen dient.
+  orderRef        String?
+  // Bestelldatum dieser Bestellung (Kaufdatum fuer die spaeter angelegten Spulen)
+  orderedAt       DateTime?
 
+  @@index([orderRef])
   @@map("wishlist_items")
 }
 

@@ -98,6 +98,7 @@ export async function buildStockPreview(user: Actor): Promise<WishlistStockPrevi
     colorName: item.colorName,
     colorHex: item.colorHex,
     addedByName: item.addedByName,
+    orderedAt: item.orderedAt?.toISOString().slice(0, 10) ?? null,
     blockReason: blockReasonOf(item),
     suggestedInventoryId: (item.addedByUserId !== null ? suggestions.get(item.addedByUserId) : undefined) ?? null
   }));

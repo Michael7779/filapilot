@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { WishlistStockPreview, WishlistStockResult } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { todayInput } from "../lib/spoolFields.js";
-import { defaultStockChoices, selectedStockEntries, stockSummary, type StockChoices } from "../lib/wishlistStock.js";
+import { defaultStockChoices, selectedStockEntries, stockSummary, suggestedPurchaseDate, type StockChoices } from "../lib/wishlistStock.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 import { WishlistStockList } from "./WishlistStockList.js";
 
@@ -37,6 +37,10 @@ export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps)
       .then((loaded) => {
         setPreview(loaded);
         setChoices(defaultStockChoices(loaded));
+        const suggested = suggestedPurchaseDate(loaded.entries);
+        if (suggested) {
+          setPurchasedAt(suggested);
+        }
       })
       .catch((err: unknown) => setError(err instanceof ApiRequestError ? err.message : t("wishlist.stock.loadFailed")));
   }, [t]);
