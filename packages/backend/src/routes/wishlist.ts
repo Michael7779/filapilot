@@ -6,6 +6,7 @@ import {
   createWishlistItemInputSchema,
   setWishlistOrderCostInputSchema,
   updateWishlistItemInputSchema,
+  type BulkUpdateWishlistInput,
   type WishlistItem,
   type WishlistOrderCost
 } from "@filapilot/shared";
@@ -28,6 +29,7 @@ interface WishlistRow {
   note: string | null;
   quantity: number;
   status: string;
+  delivery: string;
   inOrder: boolean;
   unitPriceCents: number | null;
   manufacturerId: string | null;
@@ -50,6 +52,7 @@ function toPublic(row: WishlistRow): WishlistItem {
     note: row.note,
     quantity: row.quantity,
     status: row.status as WishlistItem["status"],
+    delivery: row.delivery as WishlistItem["delivery"],
     inOrder: row.inOrder,
     unitPriceCents: row.unitPriceCents,
     manufacturerId: row.manufacturerId,
@@ -76,6 +79,7 @@ function contentSnapshot(row: WishlistRow): Record<string, unknown> {
     note: row.note,
     quantity: row.quantity,
     status: row.status,
+    delivery: row.delivery,
     inOrder: row.inOrder,
     unitPriceCents: row.unitPriceCents,
     manufacturerName: row.manufacturer?.name ?? null,
@@ -107,6 +111,48 @@ async function assertCatalogRefsExist(manufacturerId?: string | null, materialId
       throw new AppError("VALIDATION_ERROR", "Unbekanntes Material.");
     }
   }
+}
+
+// Die Bestellliste braucht eine festgelegte Lieferform: Spule und Nachfuellung sind verschiedene Ware zu verschiedenen
+// Preisen. Abgelehnt wird der WECHSEL - ein Wunsch auf "egal" kommt nicht in die Bestellliste, und ein Wunsch in der
+// Bestellliste wird nicht zurueck auf "egal" gestellt. Altbestand (schon in der Bestellliste, vor der Lieferform angelegt)
+// bleibt dadurch normal bearbeitbar, solange sich daran nichts aendert.
+function assertDeliveryDecided(before: { inOrder: boolean; delivery: string }, input: { inOrder?: boolean | undefined; delivery?: string | undefined }): void {
+  const nextInOrder = input.inOrder ?? before.inOrder;
+  const nextDelivery = input.delivery ?? before.delivery;
+  const joinsOrder = input.inOrder === true && !before.inOrder;
+  const resetsToAny = input.delivery === "ANY" && before.delivery !== "ANY";
+  if (nextInOrder && nextDelivery === "ANY" && (joinsOrder || resetsToAny)) {
+    throw new AppError("VALIDATION_ERROR", "Bitte zuerst festlegen, ob es Filament mit Spule oder eine Nachfuellung sein soll.");
+  }
+}
+
+// Sammel-Route: Wuensche auf "egal" duerfen nur mit einer mitgeschickten Lieferform in die Bestellliste (alles oder nichts).
+async function assertBulkDeliveryDecided(input: BulkUpdateWishlistInput): Promise<void> {
+  if (input.inOrder !== true || input.delivery !== undefined) {
+    return;
+  }
+  const undecided = await prisma.wishlistItem.count({ where: { id: { in: input.ids }, delivery: "ANY", inOrder: false } });
+  if (undecided > 0) {
+    throw new AppError("VALIDATION_ERROR", "Bitte zuerst festlegen, ob es Filament mit Spule oder eine Nachfuellung sein soll.");
+  }
+}
+
+function describeBulkChanges(input: BulkUpdateWishlistInput): string[] {
+  const changes: string[] = [];
+  if (input.status) {
+    changes.push(`Status ${input.status}`);
+  }
+  if (input.inOrder !== undefined) {
+    changes.push(input.inOrder ? "in die Bestellliste" : "aus der Bestellliste");
+  }
+  if (input.unitPriceCents !== undefined) {
+    changes.push("Preis");
+  }
+  if (input.delivery) {
+    changes.push(input.delivery === "REFILL" ? "Nachfuellung" : "mit Spule");
+  }
+  return changes;
 }
 
 // Threat-Model: Ein anderer Nutzer koennte versuchen, Titel/Notiz/Menge eines fremden Wunsches zu veraendern oder
@@ -235,27 +281,20 @@ wishlistRouter.patch(
   asyncHandler(async (req, res) => {
     const input = bulkUpdateWishlistInputSchema.parse(req.body);
     const user = getAuthenticatedUser(req);
+    await assertBulkDeliveryDecided(input);
     const result = await prisma.wishlistItem.updateMany({
       where: { id: { in: input.ids } },
       data: omitUndefined({
         status: input.status,
         inOrder: input.inOrder,
         unitPriceCents: input.unitPriceCents,
+        delivery: input.delivery,
         updatedByUserId: user.id,
         updatedByName: user.username
       })
     });
     if (result.count > 0) {
-      const changes: string[] = [];
-      if (input.status) {
-        changes.push(`Status ${input.status}`);
-      }
-      if (input.inOrder !== undefined) {
-        changes.push(input.inOrder ? "in die Bestellliste" : "aus der Bestellliste");
-      }
-      if (input.unitPriceCents !== undefined) {
-        changes.push("Preis");
-      }
+      const changes = describeBulkChanges(input);
       await recordAudit({
         actor: actorFromRequest(req),
         action: "EVENT",
@@ -282,6 +321,7 @@ wishlistRouter.patch(
     if (touchesContent && user.role !== "ADMIN" && user.id !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefuegt hat oder ein Admin darf ihn aendern.");
     }
+    assertDeliveryDecided(before, input);
 
     const updated = await prisma.wishlistItem.update({
       where: { id },

@@ -153,7 +153,7 @@ describe("Wunschliste (instanzweit) - Negativ-Tests", () => {
   });
 
   it("Bestellliste: neuer Wunsch ist nicht ausgewaehlt, jeder aktive Nutzer darf die Auswahl setzen, Typfehler 400", async () => {
-    const created = await call("post", "/api/wishlist", alice, { title: "Auswahl-Test" });
+    const created = await call("post", "/api/wishlist", alice, { title: "Auswahl-Test", delivery: "REFILL" });
     assert.equal(created.body.data.inOrder, false);
     const id = created.body.data.id;
 
@@ -173,8 +173,8 @@ describe("Wunschliste (instanzweit) - Negativ-Tests", () => {
   });
 
   it("Sammel-Route: setzt Auswahl und Status fuer mehrere Wuensche auf einmal, jeder aktive Nutzer, anonym 401", async () => {
-    const first = await call("post", "/api/wishlist", alice, { title: "Sammel 1" });
-    const second = await call("post", "/api/wishlist", alice, { title: "Sammel 2" });
+    const first = await call("post", "/api/wishlist", alice, { title: "Sammel 1", delivery: "SPOOL" });
+    const second = await call("post", "/api/wishlist", alice, { title: "Sammel 2", delivery: "SPOOL" });
     const untouched = await call("post", "/api/wishlist", alice, { title: "Sammel unberuehrt" });
     const ids = [first.body.data.id, second.body.data.id];
 

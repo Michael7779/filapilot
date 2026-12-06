@@ -42,6 +42,16 @@
     "updatedBy": "zuletzt geändert von {{name}}",
     "status": { "OPEN": "Offen", "ORDERED": "Bestellt", "DONE": "Erledigt" },
     "statusLabel": "Status",
+    "delivery": {
+      "label": "Lieferform",
+      "ANY": "Egal",
+      "SPOOL": "Filament mit Spule",
+      "REFILL": "Nachfüllung",
+      "undecided": "Spule oder Nachfüllung noch offen",
+      "chooseTitle": "Spule oder Nachfüllung?",
+      "chooseHint": "Für die Bestellung ist das nicht egal: Spule und Nachfüllung sind verschiedene Ware zu verschiedenen Preisen. Was soll bestellt werden? Das betrifft {{count}} Wünsche.",
+      "setFailed": "Die Lieferform konnte nicht gespeichert werden."
+    },
     "inOrder": "In der Bestellliste",
     "tabs": { "list": "Wunschliste", "order": "Bestellliste ({{count}})", "settlement": "Abrechnung" },
     "price": {

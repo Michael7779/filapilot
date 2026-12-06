@@ -1,4 +1,4 @@
-import type { WishlistItem, WishlistStatus } from "./schemas/wishlist.js";
+import type { WishlistDelivery, WishlistItem, WishlistStatus } from "./schemas/wishlist.js";
 
 // Filterwert fuer "Eintraege ohne Hersteller" (ein leerer Wert heisst "alle").
 export const NO_MANUFACTURER_FILTER = "none";
@@ -61,6 +61,7 @@ type GroupableItem = Pick<
   | "quantity"
   | "inOrder"
   | "status"
+  | "delivery"
   | "unitPriceCents"
   | "addedByName"
   | "manufacturerId"
@@ -85,6 +86,8 @@ export interface WishlistOrderLine<T extends GroupableItem> {
   materialName: string | null;
   colorName: string | null;
   colorHex: string | null;
+  // Spule, Nachfuellung oder egal - gleiche Wuensche mit verschiedener Lieferform sind getrennte Positionen
+  delivery: WishlistDelivery;
   items: T[];
   totalQuantity: number;
   selectedQuantity: number;
@@ -114,7 +117,7 @@ function compareText(a: string | null, b: string | null, locale: string): number
 
 function lineKey(item: GroupableItem): string {
   const detail = item.colorName === null ? `t:${item.title.trim().toLowerCase()}` : `c:${item.colorName.trim().toLowerCase()}`;
-  return `${item.manufacturerId ?? ""}|${item.materialId ?? ""}|${detail}`;
+  return `${item.manufacturerId ?? ""}|${item.materialId ?? ""}|${detail}|${item.delivery}`;
 }
 
 function sharedStatus(items: readonly GroupableItem[]): WishlistStatus | "MIXED" {
@@ -161,6 +164,7 @@ function buildLine<T extends GroupableItem>(key: string, items: T[], locale: str
     materialName: first?.materialName ?? null,
     colorName: first?.colorName ?? null,
     colorHex: first?.colorHex ?? null,
+    delivery: first?.delivery ?? "ANY",
     items: sorted,
     totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
     selectedQuantity: selectedItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -218,6 +222,13 @@ export function groupWishlistByManufacturer<T extends GroupableItem>(items: read
     }
     return compareText(a.manufacturerName, b.manufacturerName, locale);
   });
+}
+
+// Welche der angegebenen Wuensche noch nicht festgelegt sind (Lieferform "egal") und dadurch nicht in die Bestellliste duerfen.
+// Schon ausgewaehlte Altbestands-Wuensche zaehlen nicht: sie sind ja bereits in der Bestellliste.
+export function undecidedDeliveryIds(items: readonly Pick<WishlistItem, "id" | "delivery" | "inOrder">[], ids: readonly string[]): string[] {
+  const wanted = new Set(ids);
+  return items.filter((item) => wanted.has(item.id) && item.delivery === "ANY" && !item.inOrder).map((item) => item.id);
 }
 
 // Hersteller, der im Wunschlisten-Formular vorbelegt ist: der vom Admin eingestellte Standard-Hersteller (derselbe wie im

@@ -8,6 +8,17 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.56.0] - 2026-12-06
+
+### Hinzugefuegt
+- Wunschliste: Jeder Wunsch hat jetzt eine Lieferform: Filament mit Spule, Nachfüllung oder egal. Bei „Zur Wunschliste“ an einer ungeöffneten Spule steht sie schon richtig. In die Bestellliste kommt ein Wunsch nur, wenn feststeht, ob es eine Spule oder eine Nachfüllung sein soll; sonst fragt FilaPilot beim Auswählen nach. In der Bestellliste lässt sich die Lieferform je Position ändern, und der Preisvorschlag richtet sich danach.
+
+### Geändert
+- Bestellliste: Gleiche Wünsche werden nur noch zusammengefasst, wenn auch die Lieferform gleich ist. Eine Nachfüllung und eine Spule derselben Farbe sind getrennte Positionen. Bisherige Wünsche stehen auf „egal“; in der Bestellliste siehst du bei ihnen den Hinweis „Spule oder Nachfüllung noch offen“.
+
+### Hinweis zum Update
+- Schema: `WishlistItem.delivery` kommt neu hinzu (bei allen bisherigen Wünschen „egal“); das Update-Skript legt es ohne Datenverlust an.
+
 ## [0.55.0] - 2026-12-03
 
 ### Hinzugefuegt

@@ -6,7 +6,8 @@ import {
   filterWishlistItems,
   groupWishlistByManufacturer,
   isWishlistFilterActive,
-  presetManufacturerId
+  presetManufacturerId,
+  undecidedDeliveryIds
 } from "@filapilot/shared";
 
 type FilterItem = Parameters<typeof filterWishlistItems>[0][number];
@@ -44,6 +45,7 @@ function groupItem(over: Partial<GroupItem>): GroupItem {
     materialName: null,
     colorName: null,
     colorHex: null,
+    delivery: "ANY",
     ...over
   };
 }
@@ -174,6 +176,23 @@ describe("Bestellliste: gleiche Wuensche zu einer Zeile zusammenfassen", () => {
     assert.equal(group?.lines.length, 4);
   });
 
+  it("fasst Eintraege nur bei gleicher Lieferform zusammen: Spule, Nachfuellung und egal sind getrennte Positionen", () => {
+    const [group] = groupWishlistByManufacturer(
+      [
+        groupItem({ ...bambu, delivery: "REFILL", quantity: 2, addedByName: "micky" }),
+        groupItem({ ...bambu, delivery: "REFILL", quantity: 1, addedByName: "marcus" }),
+        groupItem({ ...bambu, delivery: "SPOOL", quantity: 1 }),
+        groupItem({ ...bambu, delivery: "ANY", quantity: 1 })
+      ],
+      "de"
+    );
+    assert.equal(group?.lines.length, 3);
+    const refill = group?.lines.find((line) => line.delivery === "REFILL");
+    assert.equal(refill?.totalQuantity, 3);
+    assert.equal(refill?.items.length, 2);
+    assert.deepEqual(group?.lines.map((line) => line.delivery).sort(), ["ANY", "REFILL", "SPOOL"]);
+  });
+
   it("addiert die Mengen derselben Person und zaehlt die Auswahl je Zeile (keine/teilweise/alle)", () => {
     const [group] = groupWishlistByManufacturer(
       [
@@ -237,5 +256,21 @@ describe("presetManufacturerId: vorbelegter Hersteller im Wunschlisten-Formular"
   it("bleibt leer, wenn der Standard-Hersteller nicht (mehr) in der Liste steht oder die Liste noch leer ist", () => {
     assert.equal(presetManufacturerId("m9", manufacturers), "");
     assert.equal(presetManufacturerId("m1", []), "");
+  });
+});
+
+describe("undecidedDeliveryIds: welche Wuensche brauchen erst eine Lieferform", () => {
+  const items = [
+    { id: "a", delivery: "ANY" as const, inOrder: false },
+    { id: "b", delivery: "SPOOL" as const, inOrder: false },
+    { id: "c", delivery: "ANY" as const, inOrder: true },
+    { id: "d", delivery: "REFILL" as const, inOrder: false }
+  ];
+
+  it("nennt nur Wuensche auf egal, die noch nicht in der Bestellliste sind und in der Anfrage vorkommen", () => {
+    assert.deepEqual(undecidedDeliveryIds(items, ["a", "b", "c", "d"]), ["a"]);
+    assert.deepEqual(undecidedDeliveryIds(items, ["b", "d"]), []);
+    assert.deepEqual(undecidedDeliveryIds(items, ["c"]), []);
+    assert.deepEqual(undecidedDeliveryIds(items, []), []);
   });
 });

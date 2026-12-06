@@ -73,7 +73,7 @@ export function WishlistPage(): React.JSX.Element {
     setItems((current) => current?.map((entry) => (entry.id === updated.id ? updated : entry)) ?? null);
   }
 
-  async function patchItem(item: WishlistItem, patch: { status?: WishlistStatus; inOrder?: boolean; unitPriceCents?: number | null }): Promise<void> {
+  async function patchItem(item: WishlistItem, patch: { status?: WishlistStatus }): Promise<void> {
     await guarded(async () => {
       replaceItem(await apiRequest<WishlistItem>(`/wishlist/${item.id}`, { method: "PATCH", body: JSON.stringify(patch) }));
     });

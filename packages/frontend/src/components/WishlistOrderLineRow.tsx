@@ -1,19 +1,28 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { WishlistItem, WishlistOrderLine, WishlistStatus } from "@filapilot/shared";
+import { sortAlphabetically } from "../lib/sortAlphabetically.js";
+import type { WishlistChosenDelivery, WishlistItem, WishlistOrderLine, WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 import { WishlistPriceField } from "./WishlistPriceField.js";
+import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 import type { BulkPatch } from "./WishlistOrderView.js";
 
 interface WishlistOrderLineRowProps {
   line: WishlistOrderLine<WishlistItem>;
   canEdit: (item: WishlistItem) => boolean;
+  // Richtpreis des Materials passend zur Lieferform der Position (Spule oder Nachfuellung)
   suggestionCents: number | null;
   onBulk: (ids: string[], patch: BulkPatch) => void;
   onEdit: (item: WishlistItem) => void;
   onRemove: (item: WishlistItem) => void;
+}
+
+const CHOSEN_DELIVERIES: readonly WishlistChosenDelivery[] = ["SPOOL", "REFILL"];
+
+function toDelivery(value: string): WishlistChosenDelivery | null {
+  return CHOSEN_DELIVERIES.find((delivery) => delivery === value) ?? null;
 }
 
 function toStatus(value: string): WishlistStatus | null {
@@ -23,7 +32,7 @@ function toStatus(value: string): WishlistStatus | null {
 // Eine Position der Bestellliste: gleiche Wuensche mehrerer Personen (gleicher Hersteller, gleiches Material, gleiche
 // Farbe) sind zusammengefasst. Auswahl, Status und Preis gelten fuer alle zugehoerigen Wuensche auf einmal.
 export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, onEdit, onRemove }: WishlistOrderLineRowProps): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const checkbox = useRef<HTMLInputElement>(null);
   const ids = line.items.map((item) => item.id);
 
@@ -49,6 +58,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
             <span className="mr-1 tabular-nums">{line.totalQuantity}x</span>
             {line.title}
           </span>
+          <WishlistDeliveryBadge delivery={line.delivery} warnIfAny={line.selection !== "none"} />
           {line.status !== "MIXED" && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: STATUS_STYLE[line.status].bg, color: STATUS_STYLE[line.status].fg }}>
               {t(`wishlist.status.${line.status}`)}
@@ -91,6 +101,28 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
           />
         )}
       </div>
+      <select
+        value={line.delivery}
+        aria-label={t("wishlist.delivery.label")}
+        onChange={(event) => {
+          const delivery = toDelivery(event.target.value);
+          if (delivery) {
+            onBulk(ids, { delivery });
+          }
+        }}
+        className={WISHLIST_INPUT_CLASS}
+      >
+        {line.delivery === "ANY" && (
+          <option value="ANY" disabled>
+            {t("wishlist.delivery.ANY")}
+          </option>
+        )}
+        {sortAlphabetically(CHOSEN_DELIVERIES, (delivery) => t(`wishlist.delivery.${delivery}`), i18n.language).map((delivery) => (
+          <option key={delivery} value={delivery}>
+            {t(`wishlist.delivery.${delivery}`)}
+          </option>
+        ))}
+      </select>
       <select
         value={line.status}
         aria-label={t("wishlist.statusLabel")}

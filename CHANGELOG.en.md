@@ -7,6 +7,14 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.56.0] - 2026-12-06
+
+### Added
+- Wishlist: Every wish now has a packaging: filament with spool, refill or any. "Add to wishlist" on an unopened spool already sets it correctly. A wish only goes into the order list once it is clear whether it should be a spool or a refill; otherwise FilaPilot asks when you select it. In the order list you can change the packaging per position, and the suggested price follows it.
+
+### Changed
+- Order list: Equal wishes are only combined when the packaging is the same, too. A refill and a spool of the same color are separate positions. Existing wishes are set to "any"; in the order list they show the note "Spool or refill still open".
+
 ## [0.55.0] - 2026-12-03
 
 ### Added

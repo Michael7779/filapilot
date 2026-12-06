@@ -42,6 +42,16 @@
     "updatedBy": "last changed by {{name}}",
     "status": { "OPEN": "Open", "ORDERED": "Ordered", "DONE": "Done" },
     "statusLabel": "Status",
+    "delivery": {
+      "label": "Packaging",
+      "ANY": "Any",
+      "SPOOL": "Filament with spool",
+      "REFILL": "Refill",
+      "undecided": "Spool or refill still open",
+      "chooseTitle": "Spool or refill?",
+      "chooseHint": "It matters for the order: a spool and a refill are different goods at different prices. What should be ordered? This affects {{count}} wishes.",
+      "setFailed": "The packaging could not be saved."
+    },
     "inOrder": "In the order list",
     "tabs": { "list": "Wishlist", "order": "Order list ({{count}})", "settlement": "Settlement" },
     "price": {

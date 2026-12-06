@@ -57,6 +57,14 @@ enum WishlistStatus {
   DONE
 }
 
+// Lieferform eines Wunsches: ANY = egal (noch nicht festgelegt), SPOOL = Filament mit Spule, REFILL = Nachfuellung.
+// In die Bestellliste kommt ein Wunsch nur mit SPOOL oder REFILL.
+enum WishlistDelivery {
+  ANY
+  SPOOL
+  REFILL
+}
+
 model User {
   id                       String            @id @default(uuid())
   username                 String            @unique
@@ -102,6 +110,11 @@ model WishlistItem {
   note            String?
   quantity        Int            @default(1)
   status          WishlistStatus @default(OPEN)
+  // Spule, Nachfuellung oder egal. Wie Status und Preis von jedem aktiven Nutzer setzbar (Entscheidung fuer die Bestellung,
+  // kein Inhalt des Wunsches); bestehende Wuensche stehen auf egal.
+  delivery        WishlistDelivery @default(ANY)
+  // Zeitpunkt, zu dem aus diesem Wunsch ungeoeffnete Spulen im Bestand angelegt wurden (null = noch nicht). Verhindert, dass
+  // dieselbe Bestellung doppelt angelegt wird; gesetzt wird es vor dem Anlegen und bei einem Fehler wieder zurueckgenommen.
   // Gehoert zur tatsaechlichen Bestellliste der Sammelbestellung (instanzweit, wie der Status von jedem aktiven
   // Nutzer setzbar). Die Bestellliste ist keine eigene Tabelle, sondern die Auswahl aus der Wunschliste.
   inOrder         Boolean        @default(false)

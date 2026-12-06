@@ -8,12 +8,22 @@ const colorHexSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const wishlistStatusSchema = z.enum(["OPEN", "ORDERED", "DONE"]);
 export type WishlistStatus = z.infer<typeof wishlistStatusSchema>;
 
+// Lieferform: egal (noch offen), Filament mit Spule oder Nachfuellung. In die Bestellliste kommt ein Wunsch nur mit
+// SPOOL oder REFILL (die Route erzwingt das).
+export const wishlistDeliverySchema = z.enum(["ANY", "SPOOL", "REFILL"]);
+export type WishlistDelivery = z.infer<typeof wishlistDeliverySchema>;
+// Festgelegte Lieferformen (ohne "egal") - so wird sie in der Bestellliste und bei der Sammel-Route angegeben.
+export const wishlistChosenDeliverySchema = z.enum(["SPOOL", "REFILL"]);
+export type WishlistChosenDelivery = z.infer<typeof wishlistChosenDeliverySchema>;
+
 export const wishlistItemSchema = z.object({
   id: z.string().uuid(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).nullable(),
   quantity: z.number().int().min(1).max(999),
   status: wishlistStatusSchema,
+  // Spule, Nachfuellung oder egal; fuer die Bestellung ist es nicht egal (Preis und Ware sind verschieden).
+  delivery: wishlistDeliverySchema,
   // Teil der Bestellliste (aus der Wunschliste ausgewaehlt); der Status gilt fuer beide Ansichten gemeinsam.
   inOrder: z.boolean(),
   // Preis je Spule in Cent fuer die Abrechnung (null = noch nicht eingetragen)
@@ -40,6 +50,7 @@ export const createWishlistItemInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
   note: z.string().trim().max(500).nullable().default(null),
   quantity: z.number().int().min(1).max(999).default(1),
+  delivery: wishlistDeliverySchema.default("ANY"),
   manufacturerId: z.string().uuid().nullable().optional().default(null),
   materialId: z.string().uuid().nullable().optional().default(null),
   colorName: colorNameSchema.nullable().optional().default(null),
@@ -55,6 +66,7 @@ export const updateWishlistItemInputSchema = z
     note: z.string().trim().max(500).nullable(),
     quantity: z.number().int().min(1).max(999),
     status: wishlistStatusSchema,
+    delivery: wishlistDeliverySchema,
     inOrder: z.boolean(),
     unitPriceCents: priceCentsSchema.nullable(),
     manufacturerId: z.string().uuid().nullable(),
@@ -73,12 +85,15 @@ export const bulkUpdateWishlistInputSchema = z
     ids: z.array(z.string().uuid()).min(1).max(BULK_WISHLIST_MAX_IDS),
     status: wishlistStatusSchema.optional(),
     inOrder: z.boolean().optional(),
-    unitPriceCents: priceCentsSchema.nullable().optional()
+    unitPriceCents: priceCentsSchema.nullable().optional(),
+    // Lieferform festlegen (nur Spule oder Nachfuellung): gilt fuer alle angegebenen Wuensche, auch beim Aufnehmen in die Bestellliste
+    delivery: wishlistChosenDeliverySchema.optional()
   })
   .strict()
-  .refine((input) => input.status !== undefined || input.inOrder !== undefined || input.unitPriceCents !== undefined, {
-    message: "status, inOrder oder unitPriceCents erforderlich"
-  });
+  .refine(
+    (input) => input.status !== undefined || input.inOrder !== undefined || input.unitPriceCents !== undefined || input.delivery !== undefined,
+    { message: "status, inOrder, unitPriceCents oder delivery erforderlich" }
+  );
 export type BulkUpdateWishlistInput = z.infer<typeof bulkUpdateWishlistInputSchema>;
 
 export const CONTENT_FIELDS = ["title", "note", "quantity", "manufacturerId", "materialId", "colorName", "colorHex"] as const;

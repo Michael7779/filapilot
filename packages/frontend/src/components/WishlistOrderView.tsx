@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { groupWishlistByManufacturer, type Material, type WishlistItem, type WishlistOrderCost, type WishlistStatus } from "@filapilot/shared";
+import {
+  groupWishlistByManufacturer,
+  undecidedDeliveryIds,
+  type Material,
+  type WishlistChosenDelivery,
+  type WishlistItem,
+  type WishlistOrderCost,
+  type WishlistStatus
+} from "@filapilot/shared";
+import { WishlistDeliveryDialog } from "./WishlistDeliveryDialog.js";
 import { WishlistGroupCosts } from "./WishlistGroupCosts.js";
 import { WishlistOrderLineRow } from "./WishlistOrderLineRow.js";
 
@@ -8,6 +17,7 @@ export interface BulkPatch {
   status?: WishlistStatus;
   inOrder?: boolean;
   unitPriceCents?: number | null;
+  delivery?: WishlistChosenDelivery;
 }
 
 interface WishlistOrderViewProps {
@@ -22,6 +32,14 @@ interface WishlistOrderViewProps {
   onRemove: (item: WishlistItem) => void;
 }
 
+// Richtpreis des Materials als Preisvorschlag: Nachfuellung kostet weniger als Filament mit Spule; bei "egal" gilt der Spulenpreis.
+function suggestedPrice(material: Material | undefined, delivery: WishlistItem["delivery"]): number | null {
+  if (!material) {
+    return null;
+  }
+  return (delivery === "REFILL" ? material.priceRefillCents : material.priceWithSpoolCents) ?? null;
+}
+
 const GROUP_BUTTON_CLASS = "rounded-lg border border-[var(--color-border)] px-2.5 py-1 text-xs font-medium disabled:opacity-40";
 
 // Bestellliste der Sammelbestellung: alle Wuensche aller Nutzer, nach Hersteller gruppiert, gleiche Wuensche zu einer
@@ -30,6 +48,31 @@ const GROUP_BUTTON_CLASS = "rounded-lg border border-[var(--color-border)] px-2.
 export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, onCosts, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [onlySelected, setOnlySelected] = useState(false);
+  // Aufnehmen in die Bestellliste, wartet auf die Antwort "Spule oder Nachfuellung?" (nur wenn Wuensche noch auf "egal" stehen)
+  const [pending, setPending] = useState<{ ids: string[]; patch: BulkPatch; undecided: string[] } | null>(null);
+
+  function requestBulk(ids: string[], patch: BulkPatch): void {
+    const undecided = patch.inOrder === true && patch.delivery === undefined ? undecidedDeliveryIds(items, ids) : [];
+    if (undecided.length > 0) {
+      setPending({ ids, patch, undecided });
+      return;
+    }
+    onBulk(ids, patch);
+  }
+
+  // Die gewaehlte Lieferform gilt nur fuer die Wuensche auf "egal"; die anderen behalten ihre eigene.
+  function chooseDelivery(delivery: WishlistChosenDelivery): void {
+    if (!pending) {
+      return;
+    }
+    const undecided = new Set(pending.undecided);
+    onBulk(pending.undecided, { ...pending.patch, delivery });
+    const rest = pending.ids.filter((id) => !undecided.has(id));
+    if (rest.length > 0) {
+      onBulk(rest, pending.patch);
+    }
+    setPending(null);
+  }
 
   const shown = onlySelected ? items.filter((item) => item.inOrder) : items;
   const groups = groupWishlistByManufacturer(shown, i18n.language);
@@ -39,6 +82,7 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
 
   return (
     <div className="flex flex-col gap-4">
+      {pending && <WishlistDeliveryDialog count={pending.undecided.length} onChoose={chooseDelivery} onClose={() => setPending(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-medium">{t("wishlist.order.summary", { positions: selectedPositions, spools: selectedQuantity })}</p>
@@ -70,7 +114,7 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={unselectedIds.length === 0} onClick={() => onBulk(unselectedIds, { inOrder: true })} className={GROUP_BUTTON_CLASS}>
+                <button type="button" disabled={unselectedIds.length === 0} onClick={() => requestBulk(unselectedIds, { inOrder: true })} className={GROUP_BUTTON_CLASS}>
                   {t("wishlist.order.selectAll")}
                 </button>
                 <button type="button" disabled={selected.length === 0} onClick={() => onBulk(selected.map((item) => item.id), { inOrder: false })} className={GROUP_BUTTON_CLASS}>
@@ -96,8 +140,8 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
                   key={line.key}
                   line={line}
                   canEdit={canEdit}
-                  suggestionCents={materials.find((material) => material.id === line.items[0]?.materialId)?.priceWithSpoolCents ?? null}
-                  onBulk={onBulk}
+                  suggestionCents={suggestedPrice(materials.find((material) => material.id === line.items[0]?.materialId), line.delivery)}
+                  onBulk={requestBulk}
                   onEdit={onEdit}
                   onRemove={onRemove}
                 />

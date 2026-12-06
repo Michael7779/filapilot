@@ -4,6 +4,7 @@ import type { WishlistItem, WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 
 interface WishlistItemRowProps {
   item: WishlistItem;
@@ -38,6 +39,7 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, extr
           <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: STATUS_STYLE[item.status].bg, color: STATUS_STYLE[item.status].fg }}>
             {t(`wishlist.status.${item.status}`)}
           </span>
+          <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />
           {showInOrderBadge && item.inOrder && (
             <span className="rounded-full border px-2 py-0.5 text-xs font-medium" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
               {t("wishlist.inOrder")}

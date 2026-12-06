@@ -56,6 +56,18 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   "Auswahl als bestellt/erledigt"; der Status ist derselbe wie in der Wunschliste, eine Aenderung gilt in beiden
   Ansichten. Test: `tests/unit/wishlistOrder.test.ts` (Gruppierung), Oberflaeche manuell im Browser geprueft.
 
+- **R19**: Ab 0.56.0: `delivery` (`ANY` egal, `SPOOL` Filament mit Spule, `REFILL` Nachfuellung; Standard `ANY`) am Wunsch. Wie Status, Auswahl und
+  Preis darf es jeder aktive Nutzer setzen, auch bei fremden Wuenschen (`PATCH /api/wishlist/:id`, Sammel-Route `PATCH /api/wishlist/bulk` mit
+  `delivery` = nur `SPOOL`/`REFILL`) - es ist eine Entscheidung fuer die Bestellung, kein Inhalt; zusammen mit Inhalt (Titel, Menge, ...) bei einem
+  fremden Wunsch 403. Anlegen mit Angabe oder ohne (dann `ANY`). Serverseitig erzwungen: Ein Wunsch auf `ANY` kommt nicht in die Bestellliste (400,
+  auch in der Sammel-Route alles oder nichts; mit mitgeschickter Lieferform geht es), und ein Wunsch in der Bestellliste wird nicht zurueck auf `ANY`
+  gestellt (400). Geprueft wird nur der WECHSEL: Altbestand (in der Bestellliste, auf `ANY`) bleibt bearbeitbar. Unbekannte Werte 400, anonym 401.
+  Test: `tests/security/wishlistDelivery.test.ts`, `tests/security/wishlist.test.ts`
+- **R20**: Ab 0.56.0: Die Bestellliste fasst Wuensche nur bei gleicher Lieferform zu einer Position zusammen (`lineKey` enthaelt `delivery`). Die Position zeigt die
+  Lieferform als Marke (bei `ANY` in der Bestellliste als Warnung "noch offen") und bietet sie zur Aenderung an; der Preisvorschlag nimmt bei `REFILL`
+  den Richtpreis der Nachfuellung, sonst den mit Spule. Beim Aufnehmen von Wuenschen auf `ANY` fragt ein Dialog "Spule oder Nachfuellung?" (ESC/Abbrechen
+  legt nichts an); die Antwort gilt nur fuer die Wuensche auf `ANY`. "Zur Wunschliste" an einer ungeoeffneten Spule uebernimmt `isRefill`, an einer
+  angebrochenen bleibt es `ANY`. Test: `tests/unit/wishlistOrder.test.ts`, `packages/frontend/tests/unit/wishlistDelivery.test.tsx`
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

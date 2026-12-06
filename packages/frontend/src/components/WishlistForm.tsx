@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { presetManufacturerId, type CreateWishlistItemInput, type Manufacturer, type Material, type WishlistItem } from "@filapilot/shared";
+import { presetManufacturerId, type CreateWishlistItemInput, type Manufacturer, type Material, type WishlistDelivery, type WishlistItem } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { fetchSpoolFormDefaults } from "../lib/spoolPhoto.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { WishlistColorSelect, colorOptionsFor, type WishlistColor } from "./WishlistColorSelect.js";
 
 export const WISHLIST_INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-primary)]";
+
+const DELIVERY_OPTIONS: readonly WishlistDelivery[] = ["ANY", "SPOOL", "REFILL"];
+
+function toDelivery(value: string): WishlistDelivery {
+  return DELIVERY_OPTIONS.find((option) => option === value) ?? "ANY";
+}
 
 interface WishlistFormProps {
   editing: WishlistItem | null;
@@ -25,6 +31,7 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
   const [manufacturerId, setManufacturerId] = useState("");
   const [materialId, setMaterialId] = useState("");
   const [color, setColor] = useState<WishlistColor | null>(null);
+  const [delivery, setDelivery] = useState<WishlistDelivery>("ANY");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Standard-Hersteller aus den Einstellungen (wie im "Neue Spule"-Formular): vorbelegt, aber aenderbar
@@ -65,6 +72,7 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
     setManufacturerId(editing.manufacturerId ?? "");
     setMaterialId(editing.materialId ?? "");
     setColor(editing.colorName && editing.colorHex ? { name: editing.colorName, hex: editing.colorHex } : null);
+    setDelivery(editing.delivery);
   }, [editing]);
 
   const availableMaterials = manufacturerId
@@ -97,6 +105,7 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
     setManufacturerId(presetId);
     setMaterialId("");
     setColor(null);
+    setDelivery("ANY");
     setError(null);
   }
 
@@ -116,7 +125,8 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
         manufacturerId: manufacturerId || null,
         materialId: materialId || null,
         colorName: color?.name ?? null,
-        colorHex: color?.hex ?? null
+        colorHex: color?.hex ?? null,
+        delivery
       };
       if (editing) {
         await apiRequest(`/wishlist/${editing.id}`, { method: "PATCH", body: JSON.stringify(input) });
@@ -171,6 +181,16 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
         materialName={materialName}
         className={WISHLIST_INPUT_CLASS}
       />
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)] sm:flex-1">
+        {t("wishlist.delivery.label")}
+        <select value={delivery} onChange={(event) => setDelivery(toDelivery(event.target.value))} className={WISHLIST_INPUT_CLASS}>
+          {sortAlphabetically(DELIVERY_OPTIONS, (option) => t(`wishlist.delivery.${option}`), i18n.language).map((option) => (
+            <option key={option} value={option}>
+              {t(`wishlist.delivery.${option}`)}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)] sm:flex-1">
         {t("wishlist.itemTitle")}
         <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} className={WISHLIST_INPUT_CLASS} />

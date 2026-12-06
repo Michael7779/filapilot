@@ -22,7 +22,8 @@ import type {
   CustomFieldDefinition,
   Manufacturer,
   Material,
-  SpoolWithRelations
+  SpoolWithRelations,
+  WishlistDelivery
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { downloadFile } from "../lib/download.js";
@@ -58,6 +59,14 @@ import {
   uploadSpoolPhoto,
   type PhotoChange
 } from "../lib/spoolPhoto.js";
+
+// Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen (egal).
+function wishlistDeliveryOf(spool: SpoolWithRelations): WishlistDelivery {
+  if (spool.openedAt !== null) {
+    return "ANY";
+  }
+  return spool.isRefill ? "REFILL" : "SPOOL";
+}
 
 export function SpoolsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -198,7 +207,9 @@ export function SpoolsPage(): React.JSX.Element {
           manufacturerId: spool.manufacturerId,
           materialId: spool.materialId,
           colorName: spool.colorName,
-          colorHex: spool.colorHex
+          colorHex: spool.colorHex,
+          // Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen
+          delivery: wishlistDeliveryOf(spool)
         })
       });
       setActionNotice(t("spools.addedToWishlist"));
