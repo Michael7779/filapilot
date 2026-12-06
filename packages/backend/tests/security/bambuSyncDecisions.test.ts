@@ -130,4 +130,53 @@ describe("Bambu-Abgleich: Antworten auf Rueckfragen (Negativ-Tests)", () => {
     assert.deepEqual([res.body.data.created, res.body.data.linked, res.body.data.pending.length], [0, 1, 0]);
     assert.equal((await prisma.spool.findUniqueOrThrow({ where: { id: mine } })).bambuCloudId, CLOUD_ID);
   });
+
+  it("eine archivierte Spule aus einem anderen Lager wird nie zurueckgeholt: es wird neu angelegt, die fremde bleibt archiviert", async () => {
+    const { materialId, manufacturerId } = await createCatalogEntries();
+    const archivedForeign = await prisma.spool.create({
+      data: {
+        materialId,
+        manufacturerId,
+        inventoryId: lagerB,
+        colorName: "Schwarz",
+        colorHex: "#000000",
+        initialWeightG: 1000,
+        remainingWeightG: 300,
+        openedAt: new Date(),
+        bambuCloudId: "cloud-old",
+        archivedAt: new Date(),
+        archiveReason: "CLOUD_REMOVED"
+      }
+    });
+    const res = await answer(lagerA, editor, { decisions: { [CLOUD_ID]: archivedForeign.id } });
+    assert.equal(res.status, 200);
+    assert.deepEqual([res.body.data.created, res.body.data.restored], [1, 0]);
+    const other = await prisma.spool.findUniqueOrThrow({ where: { id: archivedForeign.id } });
+    assert.deepEqual([other.bambuCloudId, other.remainingWeightG, other.archivedAt !== null, other.inventoryId], ["cloud-old", 300, true, lagerB]);
+  });
+
+  it("Betrachter und Fremde koennen keine archivierte Spule zurueckholen", async () => {
+    const { materialId, manufacturerId } = await createCatalogEntries();
+    const archivedMine = await prisma.spool.create({
+      data: { materialId, manufacturerId, inventoryId: lagerA, colorName: "Schwarz", colorHex: "#000000", initialWeightG: 1000, remainingWeightG: 300, openedAt: new Date(), bambuCloudId: "cloud-old", archivedAt: new Date(), archiveReason: "CLOUD_REMOVED" }
+    });
+    const body = { decisions: { [CLOUD_ID]: archivedMine.id } };
+    assert.equal((await answer(lagerA, viewer, body)).status, 403);
+    assert.equal((await answer(lagerA, outsider, body)).status, 404);
+    assert.equal((await answer(lagerA, null, body)).status, 401);
+    const spool = await prisma.spool.findUniqueOrThrow({ where: { id: archivedMine.id } });
+    assert.deepEqual([spool.bambuCloudId, spool.archivedAt !== null], ["cloud-old", true]);
+  });
+
+  it("der Bearbeiter kann die eigene archivierte Spule zurueckholen", async () => {
+    const { materialId, manufacturerId } = await createCatalogEntries();
+    const archivedMine = await prisma.spool.create({
+      data: { materialId, manufacturerId, inventoryId: lagerA, colorName: "Schwarz", colorHex: "#000000", initialWeightG: 1000, remainingWeightG: 300, openedAt: new Date(), bambuCloudId: "cloud-old", archivedAt: new Date(), archiveReason: "CLOUD_REMOVED" }
+    });
+    const res = await answer(lagerA, editor, { decisions: { [CLOUD_ID]: archivedMine.id } });
+    assert.equal(res.status, 200);
+    assert.deepEqual([res.body.data.created, res.body.data.restored], [0, 1]);
+    const spool = await prisma.spool.findUniqueOrThrow({ where: { id: archivedMine.id } });
+    assert.deepEqual([spool.bambuCloudId, spool.archivedAt, spool.remainingWeightG], [CLOUD_ID, null, 800]);
+  });
 });

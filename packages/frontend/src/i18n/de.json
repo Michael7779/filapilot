@@ -535,9 +535,10 @@
     },
     "questions": {
       "title": "Ist das schon im Bestand? ({{count}})",
-      "intro": "Diese Spulen sind neu in der Bambu-Cloud. Im Bestand liegen ungeöffnete Spulen, die dieselben sein könnten. Wenn du eine Spule verknüpfst, wird sie als geöffnet markiert und übernimmt das Restgewicht aus der Cloud – so wird sie nicht doppelt gezählt.",
+      "intro": "Diese Spulen sind neu in der Bambu-Cloud. Im Bestand liegen ungeöffnete Spulen, die dieselben sein könnten. Wenn du eine Spule verknüpfst, wird sie als geöffnet markiert und übernimmt das Restgewicht aus der Cloud – so wird sie nicht doppelt gezählt. Eine angebrochene Spule kann auch eine sein, die in der Cloud gelöscht und deshalb bei dir archiviert wurde: Mit „wiederherstellen“ kommt sie aus dem Archiv zurück, mit ihrem bisherigen Verlauf.",
       "cloudInfo": "Die Cloud meldet {{remaining}} g von {{total}} g.",
       "useExisting": "Meine ungeöffnete Spule „{{label}}“",
+      "restoreExisting": "Meine gelöschte Spule „{{label}}“ wiederherstellen",
       "sameColor": "gleiche Farbe",
       "createNew": "Nein, als neue Spule anlegen",
       "hint": "Ohne Antwort wird nichts angelegt. Die Frage kommt beim nächsten Abgleich wieder und steht bis dahin auf dem Dashboard unter „Braucht Aufmerksamkeit“.",

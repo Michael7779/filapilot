@@ -79,14 +79,16 @@ export interface BambuConnectionInfo {
   pendingSpools: number;
 }
 
-// Eine ungeoeffnete Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte (mit Kaufdatum, Preis und Lagerort, um gleiche
-// Rollen zu unterscheiden).
+// Eine Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte: eine ungeoeffnete (mit Kaufdatum, Preis und Lagerort, um gleiche
+// Rollen zu unterscheiden) oder - nur bei einer angebrochenen Cloud-Spule - eine archivierte, die in der Cloud geloescht wurde.
 export interface BambuSyncCandidate extends SpoolHint {
   spoolId: string;
   label: string;
   colorHex: string | null;
   // true = Farbe (fast) gleich - dann ist das mit hoher Wahrscheinlichkeit dieselbe Spule
   closeColor: boolean;
+  // true = in der Cloud geloeschte, archivierte Spule (wird bei "verwenden" zurueckgeholt, nicht als ungeoeffnet verknuepft)
+  archived: boolean;
 }
 
 // Eine neue Spule aus der Cloud, bei der der Abgleich nicht allein entscheidet, sondern nachfragt.

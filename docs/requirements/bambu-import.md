@@ -152,3 +152,11 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
 - **R22**: Ab 0.57.1: Farbwerte werden mit oder ohne vorangestellte Raute gelesen (`normalizeHexColor`: `RRGGBB` oder `RRGGBBAA`, auch `000000FF`).
   Die Bambu-Cloud liefert die Farbe einer Spule teils ohne Raute; vorher bekam sie dadurch den Farbnamen "Unbekannt". Weiterhin nicht lesbar:
   falsche Laenge, Nicht-Hex-Zeichen, leer. Test: `tests/unit/bambuMapping.test.ts`, `tests/unit/bambuCloudClient.test.ts`.
+- **R23**: Ab 0.59.0: Eine neue, angebrochene Cloud-Spule (Restgewicht kleiner als das Ursprungsgewicht) wird bei der Rueckfrage (Abschnitt "Rueckfrage bei neuen Spulen") zusaetzlich mit
+  archivierten Spulen verglichen, die wegen "in der Cloud geloescht" archiviert wurden (`archiveReason = CLOUD_REMOVED`; gleiches Lager, Hersteller, Material, aehnliche
+  Farbe; `archivedSpoolRestore.ts::findArchivedCloudCandidates`). Eine volle Cloud-Spule bekommt keine solchen Kandidaten (das ist eine neue, ungeoeffnete Spule).
+  Wird eine archivierte Spule gewaehlt, wird sie zurueckgeholt (`restoreArchivedSpool`): neue Cloud-ID, nicht mehr archiviert, Restgewicht aus der Cloud, Verlauf
+  bleibt, `summary.restored` zaehlt sie. Nichts wird vorgewaehlt. Serverseitig erzwungen: nur Spulen des eigenen Lagers, nur `CLOUD_REMOVED` (von Hand archivierte
+  nie), nur mit alter Cloud-ID; sonst wird neu angelegt. Grenze: loescht und ersetzt jemand die Spule innerhalb eines einzigen Abgleichs, wird die neue angelegt
+  (die alte ist dann noch nicht archiviert). Test: `tests/integration/bambuSyncQuestions.test.ts`, `tests/security/bambuSyncDecisions.test.ts`,
+  `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`.

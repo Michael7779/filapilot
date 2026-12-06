@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.59.0] - 2026-12-06
+
+### Hinzugefuegt
+- Bambu-Cloud: Löschst du eine Spule in der Bambu-Cloud und setzt sie später wieder ein, fragt FilaPilot jetzt, ob es dieselbe Spule ist. Mit „wiederherstellen“ kommt deine archivierte Spule samt Verlauf zurück, statt dass eine zweite angelegt wird. Gefragt wird nur bei angebrochenen Spulen, volle Spulen gelten weiter als neue, ungeöffnete.
+
 ## [0.58.5] - 2026-12-06
 
 ### Geändert

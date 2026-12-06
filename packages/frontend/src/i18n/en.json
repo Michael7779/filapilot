@@ -535,8 +535,9 @@
     },
     "questions": {
       "title": "Is this already in stock? ({{count}})",
-      "intro": "These spools are new in the Bambu Cloud. Your stock contains unopened spools that could be the same ones. If you link a spool, it is marked as opened and takes over the remaining weight from the cloud, so it is not counted twice.",
+      "intro": "These spools are new in the Bambu Cloud. Your stock contains unopened spools that could be the same ones. If you link a spool, it is marked as opened and takes over the remaining weight from the cloud, so it is not counted twice. A used spool can also be one that was deleted in the cloud and therefore archived on your side: \"Restore\" brings it back from the archive with its previous history.",
       "cloudInfo": "The cloud reports {{remaining}} g of {{total}} g.",
+      "restoreExisting": "Restore my deleted spool \"{{label}}\"",
       "useExisting": "My unopened spool \"{{label}}\"",
       "sameColor": "same colour",
       "createNew": "No, create a new spool",

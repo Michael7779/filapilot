@@ -126,4 +126,62 @@ describe("Bambu-Cloud-Abgleich: Rueckfrage bei neuen Spulen", () => {
     await runCloudSync(inventoryId, actor, false, { "cloud-black": unopenedId });
     assert.equal((await getConnectionInfo(inventoryId)).pendingSpools, 0);
   });
+
+  // Eine in der Cloud geloeschte und deshalb archivierte Spule (bambuCloudId ist die alte ID)
+  async function archivedOld(over: { colorHex?: string; colorName?: string; archiveReason?: "MANUAL" | "CLOUD_REMOVED" } = {}): Promise<string> {
+    const { materialId, manufacturerId } = await createCatalogEntries();
+    return (
+      await prisma.spool.create({
+        data: {
+          materialId,
+          manufacturerId,
+          inventoryId,
+          colorName: over.colorName ?? "Schwarz",
+          colorHex: over.colorHex ?? "#000000",
+          initialWeightG: 1000,
+          remainingWeightG: 300,
+          openedAt: new Date(),
+          bambuCloudId: "cloud-old",
+          archivedAt: new Date(),
+          archiveReason: over.archiveReason ?? "CLOUD_REMOVED"
+        }
+      })
+    ).id;
+  }
+
+  it("bietet bei einer angebrochenen neuen Cloud-Spule auch die in der Cloud geloeschte, archivierte Spule an", async () => {
+    const oldId = await archivedOld();
+    const summary = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv());
+    assert.deepEqual([summary.created, summary.restored, summary.pending.length], [0, 0, 1]);
+    const candidates = summary.pending[0]?.candidates ?? [];
+    assert.deepEqual(candidates.map((entry) => [entry.spoolId, entry.archived]).sort(), [[oldId, true], [unopenedId, false]].sort());
+  });
+
+  it("bietet die archivierte Spule bei einer vollen Cloud-Spule nicht an (das ist eine neue, ungeoeffnete Spule)", async () => {
+    await archivedOld();
+    const summary = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 1000 })], actor, inv());
+    assert.deepEqual(summary.pending[0]?.candidates.map((entry) => [entry.spoolId, entry.archived]), [[unopenedId, false]]);
+  });
+
+  it("holt die archivierte Spule auf Antwort zurueck: neue Cloud-ID, nicht archiviert, Restgewicht der Cloud, nichts doppelt", async () => {
+    const oldId = await archivedOld();
+    const summary = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv(), { "cloud-black": oldId });
+    assert.deepEqual([summary.created, summary.linked, summary.restored, summary.pending.length], [0, 0, 1, 0]);
+    const spool = await prisma.spool.findUniqueOrThrow({ where: { id: oldId } });
+    assert.deepEqual([spool.bambuCloudId, spool.archivedAt, spool.archiveReason, spool.remainingWeightG], ["cloud-black", null, null, 800]);
+    assert.equal(await prisma.spool.count({ where: { inventoryId } }), 2, "nur die ungeoeffnete und die wiederhergestellte Spule");
+    const again = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv());
+    assert.deepEqual([again.created, again.archived, again.pending.length], [0, 0, 0]);
+  });
+
+  it("von Hand archivierte Spulen und Spulen mit deutlich anderer Farbe werden nicht angeboten und nie zurueckgeholt", async () => {
+    const manual = await archivedOld({ archiveReason: "MANUAL" });
+    const white = await archivedOld({ colorHex: "#FFFFFF", colorName: "Weiss" });
+    const summary = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv());
+    assert.deepEqual(summary.pending[0]?.candidates.map((entry) => entry.spoolId), [unopenedId]);
+    const answered = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv(), { "cloud-black": manual });
+    assert.deepEqual([answered.created, answered.restored], [1, 0]);
+    assert.notEqual((await prisma.spool.findUniqueOrThrow({ where: { id: manual } })).archivedAt, null);
+    assert.notEqual((await prisma.spool.findUniqueOrThrow({ where: { id: white } })).archivedAt, null);
+  });
 });

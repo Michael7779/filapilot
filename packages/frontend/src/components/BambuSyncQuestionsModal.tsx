@@ -17,7 +17,8 @@ const NEW_SPOOL = "new";
 const UNDECIDED = "";
 
 // Vorauswahl: gleiche Rollen sind austauschbar (die aelteste freie wird gewaehlt, jede nur einmal); passen verschieden benannte
-// Farben, muss selbst gewaehlt werden (nichts vorgewaehlt); sonst "neu anlegen". Abgeschickt wird erst nach "Uebernehmen".
+// Farben, muss selbst gewaehlt werden (nichts vorgewaehlt); sonst "neu anlegen". Steht eine archivierte Spule zur Wahl, raet FilaPilot
+// nichts: der Benutzer muss selbst antworten. Abgeschickt wird erst nach "Uebernehmen".
 function initialChoices(questions: BambuSyncQuestion[]): Record<string, string> {
   const preselected = preselectDuplicates(
     questions.map((question) => ({
@@ -28,6 +29,9 @@ function initialChoices(questions: BambuSyncQuestion[]): Record<string, string> 
   return Object.fromEntries(
     questions.map((question) => {
       const choice = preselected.get(question.cloudId);
+      if (question.candidates.some((candidate) => candidate.archived)) {
+        return [question.cloudId, UNDECIDED];
+      }
       if (choice?.kind === "spool") {
         return [question.cloudId, choice.spoolId];
       }
@@ -44,7 +48,8 @@ function toDecisions(questions: BambuSyncQuestion[], choices: Record<string, str
   return Object.fromEntries(questions.map((question) => [question.cloudId, choices[question.cloudId] === NEW_SPOOL ? null : (choices[question.cloudId] ?? null)]));
 }
 
-// Rueckfrage nach dem Abgleich mit der Bambu-Cloud: eine neue Cloud-Spule koennte eine ungeoeffnete Spule sein, die schon im Bestand liegt.
+// Rueckfrage nach dem Abgleich mit der Bambu-Cloud: eine neue Cloud-Spule koennte eine ungeoeffnete Spule sein, die schon im Bestand liegt,
+// oder eine angebrochene, die in der Cloud geloescht (und deshalb archiviert) wurde und zurueckgekehrt ist.
 export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLater }: BambuSyncQuestionsModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [choices, setChoices] = useState<Record<string, string>>(() => initialChoices(questions));
@@ -121,7 +126,7 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1">
-                  {t("bambu.questions.useExisting", { label: candidate.label })}
+                  {t(candidate.archived ? "bambu.questions.restoreExisting" : "bambu.questions.useExisting", { label: candidate.label })}
                   <span className="block text-xs text-[var(--color-text-muted)]">{describeSpoolHint(t, i18n.language, candidate)}</span>
                 </span>
                 {candidate.closeColor && <span className="text-xs text-[var(--color-text-muted)]">{t("bambu.questions.sameColor")}</span>}

@@ -60,7 +60,7 @@ async function addNewSpool(
   }
   if (decisions.has(spool.cloudId)) {
     const outcome = await applyDecision(context, spool, decisions.get(spool.cloudId) ?? null);
-    summary[outcome === "linked" ? "linked" : "created"] += 1;
+    summary[outcome] += 1;
     return;
   }
   const question = await questionForNewSpool(context, spool);

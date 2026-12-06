@@ -10,11 +10,12 @@ function question(candidates: BambuSyncQuestion["candidates"]): BambuSyncQuestio
   return { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 800, totalG: 1000, candidates };
 }
 
-const candidate = (spoolId: string, closeColor: boolean, label = "Schwarz " + spoolId) => ({
+const candidate = (spoolId: string, closeColor: boolean, label = "Schwarz " + spoolId, archived = false) => ({
   spoolId,
   label,
   colorHex: "#000000",
   closeColor,
+  archived,
   purchasedAt: null,
   purchasePriceCents: null,
   location: null
@@ -62,6 +63,21 @@ describe("Rueckfrage: ist die neue Cloud-Spule schon im Bestand?", () => {
     assert.doesNotMatch(html, /checked=""/);
     assert.match(html, /Bitte bei jeder Spule eine Antwort wählen/);
     assert.match(html, /<button[^>]*disabled=""[^>]*>Übernehmen/);
+  });
+
+  it("bietet eine in der Cloud geloeschte, archivierte Spule als \"wiederherstellen\" an und waehlt sie nie von selbst vor", () => {
+    const html = render([question([candidate("old", true, "Schwarz", true)])]);
+    assert.match(html, /Meine gelöschte Spule „Schwarz“ wiederherstellen/);
+    assert.doesNotMatch(html, /Meine ungeöffnete Spule/);
+    assert.doesNotMatch(html, /checked=""/);
+    assert.match(html, /Bitte bei jeder Spule eine Antwort wählen/);
+  });
+
+  it("zeigt ungeoeffnete und archivierte Spule nebeneinander, ohne eine von beiden vorzuwaehlen", () => {
+    const html = render([question([candidate("a", true, "Schwarz"), candidate("old", true, "Schwarz", true)])]);
+    assert.match(html, /Meine ungeöffnete Spule „Schwarz“/);
+    assert.match(html, /Meine gelöschte Spule „Schwarz“ wiederherstellen/);
+    assert.doesNotMatch(html, /checked=""/);
   });
 
   it("zeigt Kaufdatum, Preis und Lagerort, damit man gleiche Rollen unterscheiden kann", () => {
