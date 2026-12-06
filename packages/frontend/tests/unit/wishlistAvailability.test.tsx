@@ -5,6 +5,7 @@ import type { BambuShopState, WishlistItem } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { WishlistAvailabilityBadge } from "../../src/components/WishlistAvailabilityBadge.js";
 import { WishlistAvailabilityBar } from "../../src/components/WishlistAvailabilityBar.js";
+import { WishlistItemRow } from "../../src/components/WishlistItemRow.js";
 import { availabilityOfItem, deliverableWishes } from "../../src/lib/wishlistAvailability.js";
 
 function wish(over: Partial<WishlistItem>): WishlistItem {
@@ -79,5 +80,17 @@ describe("Wunschliste: Lieferbarkeit im Shop (Oberflaeche)", () => {
     const idle = renderToStaticMarkup(<WishlistAvailabilityBar state={null} busy={false} readyCount={0} undecidedCount={0} onCheck={() => undefined} onTakeOver={() => undefined} />);
     assert.match(idle, /Noch nicht geprüft/);
     assert.match(idle, /disabled=""[^>]*>Alle lieferbaren/);
+  });
+});
+
+describe("Wunschliste: Farbe, die es beim Hersteller nicht gibt", () => {
+  const row = (item: WishlistItem): string =>
+    renderToStaticMarkup(<WishlistItemRow item={item} canEdit={false} onStatus={() => undefined} onEdit={() => undefined} onRemove={() => undefined} />);
+
+  it("warnt bei einer Farbe, die der Hersteller bei diesem Material nicht anbietet, und sonst nicht", () => {
+    assert.match(row(wish({ materialName: "PLA Matte", colorName: "Schwarz" })), /Die Farbe „Schwarz“ gibt es bei PLA Matte nicht/);
+    assert.doesNotMatch(row(wish({ materialName: "PLA Matte", colorName: "Anthrazit" })), /gibt es bei PLA Matte nicht/);
+    assert.doesNotMatch(row(wish({ manufacturerName: "Anderer Hersteller", colorName: "Schwarz" })), /gibt es bei/);
+    assert.doesNotMatch(row(wish({ colorName: null })), /gibt es bei/);
   });
 });

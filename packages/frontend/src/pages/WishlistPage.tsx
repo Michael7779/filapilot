@@ -148,7 +148,6 @@ export function WishlistPage(): React.JSX.Element {
   function startEdit(item: WishlistItem): void {
     setEditing(item);
     setTab("list");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function remove(item: WishlistItem): Promise<void> {

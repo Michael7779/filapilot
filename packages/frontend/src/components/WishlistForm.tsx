@@ -37,6 +37,7 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
   // Standard-Hersteller aus den Einstellungen (wie im "Neue Spule"-Formular): vorbelegt, aber aenderbar
   const [defaultManufacturerId, setDefaultManufacturerId] = useState<string | null>(null);
   const presetApplied = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const presetId = presetManufacturerId(defaultManufacturerId, manufacturers);
 
   useEffect(() => {
@@ -73,6 +74,8 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
     setMaterialId(editing.materialId ?? "");
     setColor(editing.colorName && editing.colorHex ? { name: editing.colorName, hex: editing.colorHex } : null);
     setDelivery(editing.delivery);
+    // Die Seite scrollt im Hauptbereich (nicht im Fenster): das Formular selbst in den sichtbaren Bereich holen
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editing]);
 
   const availableMaterials = manufacturerId
@@ -149,9 +152,12 @@ export function WishlistForm({ editing, onSaved, onCancelEdit }: WishlistFormPro
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void handleSubmit(event)}
       className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--color-border)] bg-white p-4 sm:flex sm:flex-wrap sm:items-end"
+      style={editing ? { borderColor: "var(--accent)" } : undefined}
     >
+      {editing && <h3 className="col-span-2 w-full text-sm font-bold">{t("wishlist.editTitle")}</h3>}
       <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)] sm:flex-1">
         {t("spools.manufacturer")}
         <select value={manufacturerId} onChange={(event) => applyCatalogPick(event.target.value, materialId, color)} className={WISHLIST_INPUT_CLASS}>

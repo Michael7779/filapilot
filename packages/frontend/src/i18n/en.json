@@ -24,6 +24,7 @@
     "title": "Wishlist",
     "hint": "Instance-wide list for a group order – everyone sees who added what.",
     "itemTitle": "What do you need?",
+    "editTitle": "Edit wish",
     "anyManufacturer": "Any manufacturer",
     "anyMaterial": "Any material",
     "color": "Color",
@@ -52,6 +53,7 @@
       "chooseHint": "It matters for the order: a spool and a refill are different goods at different prices. What should be ordered? This affects {{count}} wishes.",
       "setFailed": "The packaging could not be saved."
     },
+    "colorNotOffered": "The colour \"{{color}}\" does not exist for {{material}}. Under \"Edit\" choose a colour the manufacturer offers.",
     "orderImport": {
       "button": "Upload order confirmation",
       "title": "Import order confirmation",

@@ -24,6 +24,7 @@
     "title": "Wunschliste",
     "hint": "Instanzweite Liste für eine Sammelbestellung – jeder sieht, wer was hinzugefügt hat.",
     "itemTitle": "Was brauchst du?",
+    "editTitle": "Wunsch bearbeiten",
     "anyManufacturer": "Beliebiger Hersteller",
     "anyMaterial": "Beliebiges Material",
     "color": "Farbe",
@@ -52,6 +53,7 @@
       "chooseHint": "Für die Bestellung ist das nicht egal: Spule und Nachfüllung sind verschiedene Ware zu verschiedenen Preisen. Was soll bestellt werden? Das betrifft {{count}} Wünsche.",
       "setFailed": "Die Lieferform konnte nicht gespeichert werden."
     },
+    "colorNotOffered": "Die Farbe „{{color}}“ gibt es bei {{material}} nicht. Wähle unter „Bearbeiten“ eine Farbe, die der Hersteller anbietet.",
     "orderImport": {
       "button": "Bestellbestätigung hochladen",
       "title": "Bestellbestätigung übernehmen",

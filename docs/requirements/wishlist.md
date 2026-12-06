@@ -124,6 +124,14 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   gueltig und die Bestellung neu ist. Das Bestelldatum wird beim Anlegen von Spulen aus der Bestellliste als Kaufdatum vorgeschlagen (wenn es fuer alle gleich ist).
   Test: `packages/frontend/tests/unit/orderImport.test.tsx`, `packages/frontend/tests/unit/wishlistStock.test.tsx`
 
+- **R32**: Ab 0.58.2: "Zur Wunschliste" an einer Spule nimmt als Farbe den Namen aus der Farbliste des Herstellers fuer dieses Material, wenn Name oder
+  Farbwert genau passen (`catalogColorFor`, z.B. altes "Schwarz" -> "Anthrazit" bei PLA Matte); sonst bleibt die Farbe der Spule. Ein Wunsch, dessen Farbe der Hersteller
+  bei diesem Material nicht anbietet (`isColorOfferedByCatalog`, nur wenn es eine eigene Farbliste gibt), zeigt einen Hinweis. Der Server nimmt weiterhin jeden Farbnamen an
+  (benutzerdefinierte Farben bleiben moeglich). Test: `tests/unit/manufacturerColorCatalog.test.ts`, `packages/frontend/tests/unit/wishlistAvailability.test.tsx`
+- **R33**: Ab 0.58.2: "Bearbeiten" an einem Wunsch (Liste und Bestellliste) fuellt das Formular vor, wechselt auf die Liste und scrollt das Formular im Hauptbereich
+  (nicht im Fenster) in den sichtbaren Bereich; im Bearbeiten-Modus steht darueber die Ueberschrift "Wunsch bearbeiten" und der Rahmen ist in der Akzentfarbe.
+  Test: `packages/frontend/tests/unit/wishlistForm.test.tsx` (Ueberschrift/Abbrechen nur im Bearbeiten-Modus; das Scrollen selbst ist nur im Browser pruefbar)
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

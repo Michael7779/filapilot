@@ -5,6 +5,7 @@ import {
   EMPTY_SPOOL_FILTER,
   LOW_STOCK_THRESHOLD_RATIO,
   filterSpools,
+  catalogColorFor,
   isSpoolOnWishlist,
   isFilterActive,
   sortSpools,
@@ -200,14 +201,17 @@ export function SpoolsPage(): React.JSX.Element {
   async function handleAddToWishlist(spool: SpoolWithRelations): Promise<void> {
     setActionNotice(null);
     try {
+      // Gibt es die Farbe der Spule beim Hersteller unter anderem Namen (z.B. altes "Schwarz" = "Anthrazit"), kommt der Name aus dessen Liste
+      const catalogColor = catalogColorFor(spool.manufacturerName, spool.materialName, { name: spool.colorName, hex: spool.colorHex });
+      const colorName = catalogColor?.name ?? spool.colorName;
       await apiRequest("/wishlist", {
         method: "POST",
         body: JSON.stringify({
-          title: `${spool.manufacturerName} ${spool.materialName} ${spool.colorName}`,
+          title: `${spool.manufacturerName} ${spool.materialName} ${colorName}`,
           manufacturerId: spool.manufacturerId,
           materialId: spool.materialId,
-          colorName: spool.colorName,
-          colorHex: spool.colorHex,
+          colorName,
+          colorHex: catalogColor?.hex ?? spool.colorHex,
           // Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen
           delivery: wishlistDeliveryOf(spool)
         })

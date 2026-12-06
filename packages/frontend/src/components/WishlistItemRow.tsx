@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { WishlistAvailability, WishlistItem, WishlistStatus } from "@filapilot/shared";
+import { isColorOfferedByCatalog, type WishlistAvailability, type WishlistItem, type WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
@@ -60,6 +60,9 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, avai
             {item.colorHex && <ColorDot hex={item.colorHex} size="h-3 w-3" />}
             {[item.manufacturerName, item.materialName, item.colorName].filter(Boolean).join(" · ")}
           </div>
+        )}
+        {item.colorName && !isColorOfferedByCatalog(item.manufacturerName, item.materialName, item.colorName) && (
+          <div className="text-xs text-[var(--color-warning)]">{t("wishlist.colorNotOffered", { material: item.materialName ?? "", color: item.colorName })}</div>
         )}
         {item.note && <div className="text-sm text-[var(--color-text-secondary)]">{item.note}</div>}
         <div className="text-xs text-[var(--color-text-muted)]">

@@ -442,3 +442,26 @@ export function colorAfterCatalogChange<T extends { name: string; hex: string }>
   const stillOffered = getColorPresets(next.manufacturerName, next.materialName).some((preset) => sameName(preset.name, color.name));
   return stillOffered ? color : null;
 }
+
+// Gibt es fuer diese Hersteller+Material-Kombination eine eigene Farbliste (nicht nur die allgemeine)?
+function hasSpecificColorPresets(manufacturerName: string | null, materialName: string | null): boolean {
+  return Boolean(manufacturerName && materialName && MANUFACTURER_COLOR_PRESETS[`${manufacturerName}::${materialName}`]);
+}
+
+// Bietet der Hersteller diese Farbe bei diesem Material an? Ohne eigene Farbliste laesst sich das nicht beurteilen: dann true.
+export function isColorOfferedByCatalog(manufacturerName: string | null, materialName: string | null, colorName: string): boolean {
+  if (!hasSpecificColorPresets(manufacturerName, materialName)) {
+    return true;
+  }
+  return getColorPresets(manufacturerName, materialName).some((preset) => sameName(preset.name, colorName));
+}
+
+// Die Farbe der Liste des Herstellers, die zu einer vorhandenen Farbe passt: gleicher Name, sonst exakt derselbe Farbwert
+// (z.B. alte "Schwarz" -> "Anthrazit" bei PLA Matte). Ohne eigene Farbliste oder ohne Treffer: null (die Farbe bleibt, wie sie ist).
+export function catalogColorFor(manufacturerName: string | null, materialName: string | null, color: { name: string; hex: string | null }): ColorPreset | null {
+  if (!hasSpecificColorPresets(manufacturerName, materialName)) {
+    return null;
+  }
+  const presets = getColorPresets(manufacturerName, materialName);
+  return presets.find((preset) => sameName(preset.name, color.name)) ?? (color.hex ? presets.find((preset) => sameName(preset.hex, color.hex ?? "")) : undefined) ?? null;
+}

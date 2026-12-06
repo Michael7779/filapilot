@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.58.2] - 2026-12-06
+
+### Fixed
+- Wishlist: "Add to wishlist" on a spool sometimes gave the wish a colour that the manufacturer does not offer for this material (for example "Schwarz" for PLA Matte, where it is called "Anthrazit"). FilaPilot now takes the name from the manufacturer's colour list when the colour value matches exactly. Wishes with a colour the manufacturer does not offer show a note so you can change them under "Edit".
+- Wishlist: Clicking "Edit" seemed to do nothing because the form sat at the top, outside the visible area. The page now jumps to the form, and "Edit wish" is shown above it.
+
 ## [0.58.1] - 2026-12-06
 
 ### Changed

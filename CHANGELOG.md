@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.58.2] - 2026-12-06
+
+### Behoben
+- Wunschliste: Bei „Zur Wunschliste“ an einer Spule bekam der Wunsch teils eine Farbe, die es beim Hersteller für dieses Material gar nicht gibt (zum Beispiel „Schwarz“ bei PLA Matte, dort heißt sie „Anthrazit“). FilaPilot nimmt jetzt den Namen aus der Farbliste des Herstellers, wenn der Farbwert genau passt. Wünsche mit einer Farbe, die der Hersteller nicht anbietet, zeigen einen Hinweis, damit du sie unter „Bearbeiten“ ändern kannst.
+- Wunschliste: Ein Klick auf „Bearbeiten“ schien nichts zu tun, weil das Formular oben außerhalb des sichtbaren Bereichs stand. Jetzt springt die Seite zum Formular, und darüber steht „Wunsch bearbeiten“.
+
 ## [0.58.1] - 2026-12-06
 
 ### Geändert
