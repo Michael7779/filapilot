@@ -138,6 +138,18 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   (`isColorOfferedByCatalog`), als Eintrag "{Farbe} (gibt es hier nicht)" sichtbar, ist aber nicht waehlbar (`disabled`). Angebotene Farben bleiben waehlbar.
   Test: `packages/frontend/tests/unit/wishlistForm.test.tsx`
 
+- **R35**: Ab 0.60.0: Die Marke der Lieferbarkeit ist ein Link in den Bambu-Shop (neuer Tab, `rel="noopener noreferrer"`): auf die Variante
+  (`?id=<Nummer>`), wenn die Seite ihre Nummer nennt, sonst auf die Produktseite; ohne bekannte Bambu-Produktseite gibt es keinen Link. Keine neue Route:
+  die Antwort von R25 traegt je Variante zusaetzlich `id` und `restockAt`. Die Nummer wird beim Lesen nur als Ziffernfolge (1-20 Stellen) uebernommen und beim
+  Bauen der Adresse (`bambuShopVariantUrl`, shared) nochmals geprueft; die Adresse beginnt immer mit der festen Shop-Adresse (nie aus Nutzereingaben).
+  Test: `tests/unit/bambuShop.test.ts`, `packages/frontend/tests/unit/wishlistAvailability.test.tsx`
+- **R36**: Ab 0.60.0: Bei "ausverkauft" zeigt die Wunschzeile "Laut Shop wieder lieferbar: ca. {Datum}". Gelesen wird der Termin aus den Seitendaten des Shops
+  (`"isSoldOut":true,"eta":"<13 Ziffern>"`, Millisekunden seit 1970) und ueber die Varianten-Nummer dem Angebot zugeordnet; auch ein mitten im Wert getrennter
+  Datenblock wird gelesen. Bei mehreren passenden Varianten (Lieferform "egal") gilt der fruehste Termin in der Zukunft. Kein Termin wird gezeigt, wenn der Shop
+  keinen nennt, er schon vorbei ist, die Variante lieferbar ist oder der Wert keine 13-stellige Zeitangabe ist. Es ist die Angabe des Shops ("Versand ca."),
+  keine Zusage. Grenze: Der Shop nennt nicht fuer jede ausverkaufte Variante einen Termin (bei der Pruefung von PLA Matte: 3 von 5).
+  Test: `tests/unit/bambuShop.test.ts`, `packages/frontend/tests/unit/wishlistAvailability.test.tsx`
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

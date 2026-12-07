@@ -36,23 +36,60 @@ function isAvailable(schemaAvailability: string): boolean {
   return schemaAvailability === "InStock" || schemaAvailability === "LimitedAvailability";
 }
 
+interface ShopOffer {
+  priceText: string;
+  availability: string;
+  id: string | null;
+}
+
+// Liest Preis, Verfuegbarkeit und die Nummer der Variante (aus der Adresse "...?id=123") aus dem Angebot einer Variante.
+function readOffer(body: string): ShopOffer | null {
+  const priceText = /"price":\s*"?([0-9.]{1,12})"?/.exec(body)?.[1];
+  const availability = /"availability":\s*"https?:\/\/schema\.org\/(\w{1,40})"/.exec(body)?.[1];
+  if (priceText === undefined || availability === undefined) {
+    return null;
+  }
+  return { priceText, availability, id: /"url":\s*"[^"]{0,300}?[?&]id=(\d{1,20})"/.exec(body)?.[1] ?? null };
+}
+
+// Die Seitendaten des Shops stehen in Bloecken, die mitten in einem Wert getrennt sein koennen; diese Trennstelle wird vor dem Lesen entfernt.
+const PAGE_DATA_BREAK = '"])</script><script>self.__next_f.push([1,"';
+const RESTOCK_LOOKBACK_CHARS = 6_000;
+
+// Ausverkaufte Varianten tragen in den Seitendaten einen Termin ("isSoldOut":true,"eta":"1796918399000", Millisekunden seit 1970), ab dem der
+// Shop sie voraussichtlich wieder versendet. Die Variante ist die zuletzt davor genannte "id". Nur 13-stellige Werte werden gelesen.
+function readRestockTimes(text: string): Map<string, string> {
+  const times = new Map<string, string>();
+  for (const match of text.matchAll(/"isSoldOut":true,"eta":"(\d{13})"/g)) {
+    const before = text.slice(Math.max(0, match.index - RESTOCK_LOOKBACK_CHARS), match.index);
+    const id = [...before.matchAll(/"id":"(\d{6,20})"/g)].at(-1)?.[1];
+    if (id !== undefined && !times.has(id)) {
+      times.set(id, new Date(Number(match[1])).toISOString());
+    }
+  }
+  return times;
+}
+
 // Liest die Varianten aus dem Text der Produktseite. Die Seite bettet je Variante ein schema.org-Angebot ein ("name", "offers" mit
 // "price" und "availability"); je nach Einbettung stehen die Anfuehrungszeichen maskiert (\") - das wird vorher geglaettet.
 // Ungueltige Eintraege werden uebersprungen.
 export function extractShopVariants(page: string): ShopVariant[] {
-  const text = page.replaceAll('\\"', '"');
-  const offerPattern = /"name":\s*"([^"\\]{1,200})",\s*"offers":\s*\{[^{}]{0,800}?"price":\s*"?([0-9.]{1,12})"?[^{}]{0,400}?"availability":\s*"https?:\/\/schema\.org\/(\w{1,40})"/g;
+  const text = page.replaceAll('\\"', '"').replaceAll(PAGE_DATA_BREAK, "");
+  const restockTimes = readRestockTimes(text);
   const variants: ShopVariant[] = [];
   const seen = new Set<string>();
-  for (const match of text.matchAll(offerPattern)) {
-    const [, name = "", priceText = "", availability = ""] = match;
-    const priceCents = priceTextToCents(priceText.slice(0, MAX_PRICE_TEXT_CHARS));
-    const key = `${name}|${priceText}`;
-    if (priceCents === null || name.length > MAX_NAME_CHARS || seen.has(key)) {
+  for (const match of text.matchAll(/"name":\s*"([^"\\]{1,200})",\s*"offers":\s*\{([^{}]{0,1500})\}/g)) {
+    const [, name = "", body = ""] = match;
+    const offer = readOffer(body);
+    const priceCents = offer ? priceTextToCents(offer.priceText.slice(0, MAX_PRICE_TEXT_CHARS)) : null;
+    const key = `${name}|${offer?.priceText}`;
+    if (!offer || priceCents === null || name.length > MAX_NAME_CHARS || seen.has(key)) {
       continue;
     }
     seen.add(key);
-    variants.push({ ...parseShopVariantName(name), priceCents, available: isAvailable(availability) });
+    const available = isAvailable(offer.availability);
+    const restockAt = !available && offer.id !== null ? (restockTimes.get(offer.id) ?? null) : null;
+    variants.push({ ...parseShopVariantName(name), priceCents, available, id: offer.id, restockAt });
     if (variants.length >= MAX_VARIANTS_PER_PAGE) {
       break;
     }

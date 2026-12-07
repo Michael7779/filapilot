@@ -44,6 +44,13 @@ export function bambuShopProductUrl(handle: string): string {
   return `${BAMBU_SHOP_ORIGIN}/de/products/${handle}`;
 }
 
+// Adresse einer bestimmten Variante (Farbe/Lieferform) auf der Produktseite. Die Nummer stammt aus der gelesenen Shop-Seite und wird
+// hier nochmals geprueft (nur Ziffern); ohne gueltige Nummer fuehrt die Adresse auf die Produktseite.
+export function bambuShopVariantUrl(handle: string, variantId: string | null): string {
+  const base = bambuShopProductUrl(handle);
+  return variantId !== null && /^\d{1,20}$/.test(variantId) ? `${base}?id=${variantId}` : base;
+}
+
 export function bambuShopHandle(manufacturerName: string | null | undefined, materialName: string | null | undefined): string | null {
   if (manufacturerName?.trim() !== BAMBU_MANUFACTURER_NAME || !materialName) {
     return null;
@@ -61,6 +68,10 @@ export interface ShopVariant {
   delivery: ShopDelivery | null;
   priceCents: number;
   available: boolean;
+  // Nummer der Variante im Shop (fuer den Link direkt auf diese Farbe); null, wenn die Seite keine nennt
+  id: string | null;
+  // Termin (ISO), ab dem der Shop eine ausverkaufte Variante voraussichtlich wieder versendet; null, wenn er keinen nennt
+  restockAt: string | null;
 }
 
 export interface ShopProductState {
@@ -117,18 +128,63 @@ export interface AvailabilitySubject {
   delivery: "ANY" | ShopDelivery;
 }
 
-export function wishlistAvailability(item: AvailabilitySubject, state: BambuShopState | null | undefined): WishlistAvailability {
+// Die Varianten der Produktseite, die zu Farbe und Lieferform des Wunsches passen (leer, wenn nichts bekannt ist)
+export function matchingShopVariants(item: AvailabilitySubject, state: BambuShopState | null | undefined): ShopVariant[] {
   const handle = bambuShopHandle(item.manufacturerName, item.materialName);
   const product = handle && state ? state.products[handle] : undefined;
   if (!product || !item.colorName) {
-    return "UNKNOWN";
+    return [];
   }
   const wanted = shopColorKey(item.colorName);
-  const matches = product.variants.filter(
+  return product.variants.filter(
     (variant) => variant.color !== null && shopColorKey(variant.color) === wanted && (item.delivery === "ANY" || variant.delivery === null || variant.delivery === item.delivery)
   );
+}
+
+export function wishlistAvailability(item: AvailabilitySubject, state: BambuShopState | null | undefined): WishlistAvailability {
+  const handle = bambuShopHandle(item.manufacturerName, item.materialName);
+  if (!handle || !state?.products[handle] || !item.colorName) {
+    return "UNKNOWN";
+  }
+  const matches = matchingShopVariants(item, state);
   if (matches.length === 0) {
     return "NOT_LISTED";
   }
   return matches.some((variant) => variant.available) ? "IN_STOCK" : "SOLD_OUT";
+}
+
+// Was die Wunschliste zu einem Wunsch aus dem Shop zeigt: Lieferbarkeit, Link und (bei ausverkauft) der Termin der Wiederverfuegbarkeit
+export interface WishlistShopInfo {
+  availability: WishlistAvailability;
+  // Seite im Shop: direkt auf die Variante, wenn bekannt, sonst die Produktseite; null ohne bekannte Produktseite
+  url: string | null;
+  // Fruehester genannter Termin (ISO) in der Zukunft; nur bei ausverkauft und nur, wenn der Shop einen nennt
+  restockAt: string | null;
+}
+
+function earliestFutureRestock(variants: readonly ShopVariant[], now: number): string | null {
+  let best: { time: number; iso: string } | null = null;
+  for (const variant of variants) {
+    const time = variant.restockAt === null ? Number.NaN : Date.parse(variant.restockAt);
+    if (!variant.available && time > now && (best === null || time < best.time)) {
+      best = { time, iso: variant.restockAt ?? "" };
+    }
+  }
+  return best?.iso ?? null;
+}
+
+export function wishlistShopInfo(item: AvailabilitySubject, state: BambuShopState | null | undefined, now: number = Date.now()): WishlistShopInfo {
+  const availability = wishlistAvailability(item, state);
+  const handle = bambuShopHandle(item.manufacturerName, item.materialName);
+  if (!handle) {
+    return { availability, url: null, restockAt: null };
+  }
+  const matches = matchingShopVariants(item, state);
+  // Bei mehreren passenden Varianten (Lieferform "egal") zeigt der Link auf eine lieferbare, sonst auf die erste
+  const target = matches.find((variant) => variant.available) ?? matches[0];
+  return {
+    availability,
+    url: bambuShopVariantUrl(handle, target?.id ?? null),
+    restockAt: availability === "SOLD_OUT" ? earliestFutureRestock(matches, now) : null
+  };
 }

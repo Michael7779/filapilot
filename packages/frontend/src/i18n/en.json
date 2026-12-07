@@ -101,7 +101,9 @@
       "undecided": "{{count}} available wishes are still set to \"any\". Choose spool or refill for them and they will be included.",
       "IN_STOCK": "Available in the shop",
       "SOLD_OUT": "Sold out in the shop",
-      "NOT_LISTED": "Not found in the shop"
+      "NOT_LISTED": "Not found in the shop",
+      "openShop": "Open in the Bambu shop",
+      "restock": "Back in stock per shop: approx. {{date}}"
     },
     "stock": {
       "button": "Add to stock as spools ({{count}})",

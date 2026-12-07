@@ -101,7 +101,9 @@
       "undecided": "{{count}} lieferbare Wünsche stehen noch auf „egal“. Lege bei ihnen Spule oder Nachfüllung fest, dann werden sie mit übernommen.",
       "IN_STOCK": "Im Shop lieferbar",
       "SOLD_OUT": "Im Shop ausverkauft",
-      "NOT_LISTED": "Im Shop nicht gefunden"
+      "NOT_LISTED": "Im Shop nicht gefunden",
+      "openShop": "Im Bambu-Shop öffnen",
+      "restock": "Laut Shop wieder lieferbar: ca. {{date}}"
     },
     "stock": {
       "button": "Als Spulen im Bestand anlegen ({{count}})",

@@ -3,18 +3,22 @@ import assert from "node:assert/strict";
 import {
   bambuShopHandle,
   bambuShopProductUrl,
+  bambuShopVariantUrl,
   parseShopVariantName,
   shopColorKey,
   wishlistAvailability,
+  wishlistShopInfo,
   type BambuShopState,
   type ShopVariant
 } from "@filapilot/shared";
 import { extractShopVariants, priceTextToCents } from "../../src/services/bambuShopService.js";
 
 // Verkleinerte Produktseite: die Angebote stehen, wie in der echten Seite, mit maskierten Anfuehrungszeichen (\") im Seitentext.
-function offer(name: string, price: string, availability: string): string {
-  return `{\\"@type\\": \\"Product\\", \\"sku\\": \\"42996742750427\\", \\"name\\": \\"${name}\\", \\"offers\\": {\\"@type\\": \\"Offer\\", \\"url\\": \\"https://eu.store.bambulab.com/products/pla-matte?id=1\\", \\"priceCurrency\\": \\"EUR\\", \\"price\\": ${price}, \\"itemCondition\\": \\"https://schema.org/NewCondition\\", \\"availability\\": \\"https://schema.org/${availability}\\"}}`;
+function offer(name: string, price: string, availability: string, id = "1"): string {
+  return `{\\"@type\\": \\"Product\\", \\"sku\\": \\"42996742750427\\", \\"name\\": \\"${name}\\", \\"offers\\": {\\"@type\\": \\"Offer\\", \\"url\\": \\"https://eu.store.bambulab.com/products/pla-matte?id=${id}\\", \\"priceCurrency\\": \\"EUR\\", \\"price\\": ${price}, \\"itemCondition\\": \\"https://schema.org/NewCondition\\", \\"availability\\": \\"https://schema.org/${availability}\\"}}`;
 }
+
+const esc = (text: string): string => text.replaceAll('"', '\\"');
 
 const PAGE = `<html><body>noise ${[
   offer("PLA Matte - Anthrazit (11101) / Nachfüllung / 1 kg", "16.99", "InStock"),
@@ -28,10 +32,10 @@ describe("Bambu-Shop: Produktseiten lesen", () => {
   it("liest Name, Preis und Verfuegbarkeit jeder Variante und ignoriert doppelte Eintraege", () => {
     const variants = extractShopVariants(PAGE);
     assert.deepEqual(variants, [
-      { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true },
-      { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: true },
-      { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false },
-      { color: "Klar", delivery: "SPOOL", priceCents: 2519, available: true }
+      { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true, id: "1", restockAt: null },
+      { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: true, id: "1", restockAt: null },
+      { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false, id: "1", restockAt: null },
+      { color: "Klar", delivery: "SPOOL", priceCents: 2519, available: true, id: "1", restockAt: null }
     ]);
   });
 
@@ -52,6 +56,46 @@ describe("Bambu-Shop: Produktseiten lesen", () => {
     assert.deepEqual(
       extractShopVariants(text).map((variant) => variant.available),
       [false, false]
+    );
+  });
+
+  it("liest die Nummer der Variante aus der Adresse und nennt keine, wenn die Adresse keine hat", () => {
+    const text = [offer("PLA Matte - Rot (11200) / Nachfüllung", "16.99", "InStock", "53926028607836"), offer("PLA Matte - Blau (11300) / Nachfüllung", "16.99", "InStock", "abc")].join(" ");
+    assert.deepEqual(
+      extractShopVariants(text).map((variant) => variant.id),
+      ["53926028607836", null]
+    );
+  });
+
+  it("liest den Termin ausverkaufter Varianten, auch wenn die Seitendaten mitten im Wert getrennt sind", () => {
+    const sold = (id: string, eta: string): string => esc(`{"id":"${id}","price":16.99,"mediaFile":"$16f","isSoldOut":true,"eta":${eta},"outOfStockMsg":""}`);
+    const split = esc('{"id":"53926028700003","price":16.99,"isSoldOut":true,"eta":"17973503990') + '"])</script><script>self.__next_f.push([1,"' + esc('00","outOfStockMsg":""}');
+    const text = [
+      offer("PLA Matte - Knochenweiß (11103) / Nachfüllung / 1 kg", "16.99", "OutOfStock", "53926028700001"),
+      offer("PLA Matte - Pflaume (11204) / Nachfüllung / 1 kg", "16.99", "OutOfStock", "53926028700002"),
+      offer("PLA Matte - Sakura-Rosa (11201) / Nachfüllung / 1 kg", "16.99", "OutOfStock", "53926028700003"),
+      offer("PLA Matte - Anthrazit (11101) / Nachfüllung / 1 kg", "16.99", "InStock", "53926028700004"),
+      sold("53926028700001", '"1796918399000"'),
+      sold("53926028700002", "null"),
+      split,
+      esc('{"id":"53926028700004","price":16.99,"isSoldOut":false,"eta":null}')
+    ].join(" ");
+    assert.deepEqual(
+      extractShopVariants(text).map((variant) => variant.restockAt),
+      [new Date(1796918399000).toISOString(), null, new Date(1797350399000).toISOString(), null]
+    );
+  });
+
+  it("ignoriert Termine, die keine Zeitangabe in Millisekunden sind, und Termine lieferbarer Varianten", () => {
+    const text = [
+      offer("PLA Matte - Rot (11200) / Nachfüllung", "16.99", "OutOfStock", "53926028700001"),
+      offer("PLA Matte - Blau (11300) / Nachfüllung", "16.99", "InStock", "53926028700002"),
+      esc('{"id":"53926028700001","isSoldOut":true,"eta":"1796918399"}'),
+      esc('{"id":"53926028700002","isSoldOut":true,"eta":"1796918399000"}')
+    ].join(" ");
+    assert.deepEqual(
+      extractShopVariants(text).map((variant) => variant.restockAt),
+      [null, null]
     );
   });
 
@@ -90,13 +134,23 @@ describe("Bambu-Shop: Namen der Varianten und Zuordnung", () => {
     assert.equal(bambuShopHandle(null, "PLA Matte"), null);
     assert.equal(bambuShopProductUrl("pla-matte"), "https://eu.store.bambulab.com/de/products/pla-matte");
   });
+
+  it("baut die Adresse einer Variante nur aus einer reinen Zahl und sonst die der Produktseite", () => {
+    assert.equal(bambuShopVariantUrl("pla-matte", "53926028607836"), "https://eu.store.bambulab.com/de/products/pla-matte?id=53926028607836");
+    assert.equal(bambuShopVariantUrl("pla-matte", null), "https://eu.store.bambulab.com/de/products/pla-matte");
+    assert.equal(bambuShopVariantUrl("pla-matte", "1&x=2"), "https://eu.store.bambulab.com/de/products/pla-matte");
+    assert.equal(bambuShopVariantUrl("pla-matte", ""), "https://eu.store.bambulab.com/de/products/pla-matte");
+  });
 });
 
 describe("Bambu-Shop: Lieferbarkeit eines Wunsches", () => {
   const variants: ShopVariant[] = [
-    { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true },
-    { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: false },
-    { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false }
+    { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true, id: "101", restockAt: null },
+    { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: false, id: "102", restockAt: "2026-12-10T15:59:59.000Z" },
+    { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false, id: "103", restockAt: null },
+    { color: "Sakura-Rosa", delivery: "REFILL", priceCents: 1699, available: false, id: "104", restockAt: "2026-12-16T15:59:59.000Z" },
+    { color: "Sakura-Rosa", delivery: "SPOOL", priceCents: 1999, available: false, id: "105", restockAt: "2026-12-12T15:59:59.000Z" },
+    { color: "Pflaume", delivery: "REFILL", priceCents: 1699, available: false, id: null, restockAt: null }
   ];
   const state: BambuShopState = { checkedAt: "2026-12-06T10:00:00.000Z", products: { "pla-matte": { checkedAt: "2026-12-06T10:00:00.000Z", variants } } };
   const wish = (over: Partial<Parameters<typeof wishlistAvailability>[0]>): Parameters<typeof wishlistAvailability>[0] => ({
@@ -121,5 +175,32 @@ describe("Bambu-Shop: Lieferbarkeit eines Wunsches", () => {
     assert.equal(wishlistAvailability(wish({ materialName: "PLA Basic" }), state), "UNKNOWN");
     assert.equal(wishlistAvailability(wish({ manufacturerName: "Anderer" }), state), "UNKNOWN");
     assert.equal(wishlistAvailability(wish({}), null), "UNKNOWN");
+  });
+
+  describe("Link und Termin zur Wiederverfuegbarkeit", () => {
+    const base = "https://eu.store.bambulab.com/de/products/pla-matte";
+    const now = Date.parse("2026-12-07T10:00:00.000Z");
+    const info = (over: Partial<Parameters<typeof wishlistAvailability>[0]>, at = now): ReturnType<typeof wishlistShopInfo> => wishlistShopInfo(wish(over), state, at);
+
+    it("verlinkt die passende Variante und nennt den Termin nur bei ausverkauft", () => {
+      assert.deepEqual(info({}), { availability: "IN_STOCK", url: `${base}?id=101`, restockAt: null });
+      assert.deepEqual(info({ delivery: "SPOOL" }), { availability: "SOLD_OUT", url: `${base}?id=102`, restockAt: "2026-12-10T15:59:59.000Z" });
+    });
+
+    it("nimmt bei mehreren passenden Varianten den fruehesten Termin und verlinkt die erste", () => {
+      assert.deepEqual(info({ colorName: "Sakura-Rosa", delivery: "ANY" }), { availability: "SOLD_OUT", url: `${base}?id=104`, restockAt: "2026-12-12T15:59:59.000Z" });
+      assert.equal(info({ colorName: "Anthrazit", delivery: "ANY" }).restockAt, null);
+    });
+
+    it("nennt keinen Termin, der schon vorbei ist oder den der Shop nicht nennt, und faellt ohne Nummer auf die Produktseite zurueck", () => {
+      assert.equal(info({ delivery: "SPOOL" }, Date.parse("2026-12-11T00:00:00.000Z")).restockAt, null);
+      assert.deepEqual(info({ colorName: "Pflaume" }), { availability: "SOLD_OUT", url: base, restockAt: null });
+      assert.deepEqual(info({ colorName: "Neonrosa" }), { availability: "NOT_LISTED", url: base, restockAt: null });
+    });
+
+    it("kennt ohne Bambu-Produktseite keinen Link", () => {
+      assert.deepEqual(info({ manufacturerName: "Anderer" }), { availability: "UNKNOWN", url: null, restockAt: null });
+      assert.deepEqual(info({ materialName: "Gibt es nicht" }), { availability: "UNKNOWN", url: null, restockAt: null });
+    });
   });
 });

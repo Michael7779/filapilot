@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.60.0] - 2026-12-07
+
+### Added
+- Wishlist: The "Available in the shop" / "Sold out in the shop" badge is now a link. It opens the colour directly in the Bambu shop in a new tab. If the shop does not list the colour separately, it opens the page of the material.
+- Wishlist: If a wish is sold out in the shop and the shop names a date, "Back in stock per shop: approx. <date>" appears next to the badge. If the shop names no date, FilaPilot shows none. It is the shop's own estimate ("ships approx."), not a promise.
+
 ## [0.59.0] - 2026-12-06
 
 ### Added

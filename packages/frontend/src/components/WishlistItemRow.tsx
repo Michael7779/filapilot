@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { isColorOfferedByCatalog, type WishlistAvailability, type WishlistItem, type WishlistStatus } from "@filapilot/shared";
+import { isColorOfferedByCatalog, type WishlistItem, type WishlistShopInfo, type WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
@@ -14,8 +14,8 @@ interface WishlistItemRowProps {
   leading?: ReactNode;
   // Zeigt in der Wunschliste, dass der Eintrag zur Bestellliste gehoert
   showInOrderBadge?: boolean;
-  // Lieferbarkeit im Bambu-Shop (ohne Angabe oder UNKNOWN: keine Marke)
-  availability?: WishlistAvailability;
+  // Angaben aus dem Bambu-Shop: Lieferbarkeit, Link, Termin der Wiederverfuegbarkeit (ohne Angabe oder UNKNOWN: keine Marke)
+  shopInfo?: WishlistShopInfo;
   // Zusatz unter den Angaben, z.B. das Preisfeld der Bestellliste
   extra?: ReactNode;
   onStatus: (item: WishlistItem, status: WishlistStatus) => void;
@@ -28,7 +28,7 @@ function toStatus(value: string): WishlistStatus {
 }
 
 // Eine Zeile der Wunsch- bzw. Bestellliste; beide Ansichten zeigen denselben Eintrag und denselben Status.
-export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, availability, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
+export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, shopInfo, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3">
@@ -43,7 +43,12 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, avai
             {t(`wishlist.status.${item.status}`)}
           </span>
           <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />
-          {availability && <WishlistAvailabilityBadge availability={availability} />}
+          {shopInfo && <WishlistAvailabilityBadge availability={shopInfo.availability} href={shopInfo.url} />}
+          {shopInfo?.restockAt && (
+            <span className="text-xs text-[var(--color-text-muted)]">
+              {t("wishlist.availability.restock", { date: new Date(shopInfo.restockAt).toLocaleDateString(i18n.language) })}
+            </span>
+          )}
           {item.stockedAt && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
               {t("wishlist.stock.stocked")}

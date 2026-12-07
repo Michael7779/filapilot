@@ -13,7 +13,7 @@ import {
   type WishlistStockResult
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
-import { availabilityOfItem, deliverableWishes } from "../lib/wishlistAvailability.js";
+import { deliverableWishes, shopInfoOfItem } from "../lib/wishlistAvailability.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import { WishlistAvailabilityBar } from "../components/WishlistAvailabilityBar.js";
@@ -264,7 +264,7 @@ export function WishlistPage(): React.JSX.Element {
               item={item}
               canEdit={canEditContent(item)}
               showInOrderBadge
-              availability={availabilityOfItem(item, shop)}
+              shopInfo={shopInfoOfItem(item, shop)}
               onStatus={(entry, status) => void patchItem(entry, { status })}
               onEdit={startEdit}
               onRemove={(entry) => void remove(entry)}

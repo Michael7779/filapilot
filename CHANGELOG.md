@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.60.0] - 2026-12-07
+
+### Hinzugefuegt
+- Wunschliste: Die Marke „Im Shop lieferbar“ bzw. „Im Shop ausverkauft“ ist jetzt ein Link. Er öffnet die Farbe direkt im Bambu-Shop in einem neuen Tab. Gibt es die Farbe im Shop nicht einzeln, öffnet er die Seite des Materials.
+- Wunschliste: Ist ein Wunsch im Shop ausverkauft und nennt der Shop einen Termin, steht neben der Marke „Laut Shop wieder lieferbar: ca. 10.12.2026“. Nennt der Shop keinen Termin, zeigt FilaPilot auch keinen an. Es ist die Angabe des Shops („Versand ca.“), keine Zusage.
+
 ## [0.59.0] - 2026-12-06
 
 ### Hinzugefuegt

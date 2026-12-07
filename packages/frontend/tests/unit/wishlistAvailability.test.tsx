@@ -6,7 +6,7 @@ import "../../src/i18n/index.js";
 import { WishlistAvailabilityBadge } from "../../src/components/WishlistAvailabilityBadge.js";
 import { WishlistAvailabilityBar } from "../../src/components/WishlistAvailabilityBar.js";
 import { WishlistItemRow } from "../../src/components/WishlistItemRow.js";
-import { availabilityOfItem, deliverableWishes } from "../../src/lib/wishlistAvailability.js";
+import { availabilityOfItem, deliverableWishes, shopInfoOfItem } from "../../src/lib/wishlistAvailability.js";
 
 function wish(over: Partial<WishlistItem>): WishlistItem {
   return {
@@ -40,9 +40,9 @@ const state: BambuShopState = {
     "pla-matte": {
       checkedAt: "2026-12-06T10:00:00.000Z",
       variants: [
-        { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true },
-        { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: false },
-        { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false }
+        { color: "Anthrazit", delivery: "REFILL", priceCents: 1699, available: true, id: "101", restockAt: null },
+        { color: "Anthrazit", delivery: "SPOOL", priceCents: 1999, available: false, id: "102", restockAt: "2099-12-10T12:00:00.000Z" },
+        { color: "Knochenweiß", delivery: "REFILL", priceCents: 1699, available: false, id: "103", restockAt: null }
       ]
     }
   }
@@ -80,6 +80,39 @@ describe("Wunschliste: Lieferbarkeit im Shop (Oberflaeche)", () => {
     const idle = renderToStaticMarkup(<WishlistAvailabilityBar state={null} busy={false} readyCount={0} undecidedCount={0} onCheck={() => undefined} onTakeOver={() => undefined} />);
     assert.match(idle, /Noch nicht geprüft/);
     assert.match(idle, /disabled=""[^>]*>Alle lieferbaren/);
+  });
+});
+
+describe("Wunschliste: Link in den Shop und Termin der Wiederverfuegbarkeit", () => {
+  const rowWith = (item: WishlistItem): string =>
+    renderToStaticMarkup(<WishlistItemRow item={item} canEdit={false} shopInfo={shopInfoOfItem(item, state)} onStatus={() => undefined} onEdit={() => undefined} onRemove={() => undefined} />);
+
+  it("macht die Marke zum Link auf die Variante im Shop (neuer Tab, ohne Verbindung zu FilaPilot)", () => {
+    const html = rowWith(wish({}));
+    assert.ok(html.includes('<a href="https://eu.store.bambulab.com/de/products/pla-matte?id=101"'));
+    assert.match(html, /target="_blank"[^>]*rel="noopener noreferrer"/);
+    assert.ok(html.includes("Im Shop lieferbar"));
+    assert.ok(html.includes("Im Bambu-Shop öffnen"));
+  });
+
+  it("zeigt bei ausverkauft den Termin, den der Shop nennt", () => {
+    const html = rowWith(wish({ delivery: "SPOOL" }));
+    assert.ok(html.includes("Im Shop ausverkauft"));
+    assert.ok(html.includes("Laut Shop wieder lieferbar: ca. 10.12.2099"));
+  });
+
+  it("zeigt keinen Termin, wenn der Shop keinen nennt oder die Variante lieferbar ist", () => {
+    assert.doesNotMatch(rowWith(wish({ colorName: "Knochenweiß" })), /Laut Shop wieder lieferbar/);
+    assert.doesNotMatch(rowWith(wish({})), /Laut Shop wieder lieferbar/);
+  });
+
+  it("zeigt ohne Shop-Angaben weder Marke noch Link", () => {
+    const html = renderToStaticMarkup(<WishlistItemRow item={wish({})} canEdit={false} onStatus={() => undefined} onEdit={() => undefined} onRemove={() => undefined} />);
+    assert.ok(!html.includes("bambulab.com"));
+  });
+
+  it("verlinkt ohne bekannte Shop-Seite nichts", () => {
+    assert.equal(shopInfoOfItem(wish({ manufacturerName: "Anderer Hersteller" }), state).url, null);
   });
 });
 
