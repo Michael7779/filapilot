@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.60.2] - 2026-12-07
+
+### Fixed
+- Wishlist: Since version 0.60.0, "Check now" no longer recognised materials that are currently on sale in the shop (for example TPU for AMS). Wishes for them had no availability badge at all. They are read again and show availability, link and date.
+
 ## [0.60.1] - 2026-12-07
 
 ### Fixed

@@ -78,7 +78,9 @@ export function extractShopVariants(page: string): ShopVariant[] {
   const restockTimes = readRestockTimes(text);
   const variants: ShopVariant[] = [];
   const seen = new Set<string>();
-  for (const match of text.matchAll(/"name":\s*"([^"\\]{1,200})",\s*"offers":\s*\{([^{}]{0,1500})\}/g)) {
+  // Das Angebot wird bis zur ersten Klammer gelesen: bei reduzierten Artikeln folgt auf die Verfuegbarkeit ein eigener Block mit dem
+  // durchgestrichenen Preis ("priceSpecification"), der nicht zum Preis der Variante gehoert.
+  for (const match of text.matchAll(/"name":\s*"([^"\\]{1,200})",\s*"offers":\s*\{([^{}]{0,1500})/g)) {
     const [, name = "", body = ""] = match;
     const offer = readOffer(body);
     const priceCents = offer ? priceTextToCents(offer.priceText.slice(0, MAX_PRICE_TEXT_CHARS)) : null;

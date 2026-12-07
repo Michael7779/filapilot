@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.60.2] - 2026-12-07
+
+### Behoben
+- Wunschliste: Seit Version 0.60.0 erkannte „Jetzt prüfen“ Materialien nicht mehr, die im Shop gerade reduziert sind (zum Beispiel TPU for AMS). Bei diesen Wünschen fehlte die Marke zur Lieferbarkeit ganz. Sie werden wieder gelesen und zeigen Lieferbarkeit, Link und Termin.
+
 ## [0.60.1] - 2026-12-07
 
 ### Behoben

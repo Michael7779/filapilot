@@ -155,6 +155,10 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   das dazu nicht passt, bleibt als "{Material} (gibt es hier nicht)" sichtbar, ist aber nicht waehlbar (`disabled`). Beim Wechsel des Herstellers wird ein nicht passendes
   Material zurueckgesetzt (`materialAfterManufacturerChange`), ein passendes bleibt. Test: `packages/frontend/tests/unit/wishlistForm.test.tsx`
 
+- **R38**: Ab 0.60.2 (war Befund seit 0.60.0: Seiten mit reduzierten Artikeln lieferten 0 Varianten, z.B. TPU for AMS): Das Angebot einer Variante wird bis zur ersten
+  Klammer gelesen; folgt hinter der Verfuegbarkeit ein eigener Block mit dem durchgestrichenen Preis (`priceSpecification`), gilt der erste Preis (der aktuelle), nicht der
+  durchgestrichene. Test: `tests/unit/bambuShop.test.ts` (reduzierte Artikel); zusaetzlich gegen die echten Seiten von PLA Matte, PLA Basic, PLA Pure und TPU for AMS geprueft.
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

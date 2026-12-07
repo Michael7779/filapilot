@@ -99,6 +99,21 @@ describe("Bambu-Shop: Produktseiten lesen", () => {
     );
   });
 
+  it("liest auch reduzierte Artikel, bei denen hinter der Verfuegbarkeit der durchgestrichene Preis folgt, und nimmt den aktuellen Preis", () => {
+    const discounted = (name: string, price: string, strike: string, availability: string, id: string): string =>
+      esc(
+        `{"@type": "Product", "name": "${name}", "offers": {"@type": "Offer", "url": "https://eu.store.bambulab.com/products/tpu-for-ams?id=${id}", "priceCurrency": "EUR", "price": ${price}, "itemCondition": "https://schema.org/NewCondition", "availability": "https://schema.org/${availability}", "priceSpecification": {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/StrikethroughPrice", "price": ${strike}, "priceCurrency": "EUR"}}}`
+      );
+    const text = [
+      discounted("TPU for AMS - Schwarz (53101) / Filament mit Spule / 1 kg", "23.99", "39.99", "OutOfStock", "53421837386076"),
+      discounted("TPU for AMS - Schwarz (53101) / Nachfüllpackung / 1 kg", "21.59", "35.99", "InStock", "680212034153209858")
+    ].join(" ");
+    assert.deepEqual(extractShopVariants(text), [
+      { color: "Schwarz", delivery: "SPOOL", priceCents: 2399, available: false, id: "53421837386076", restockAt: null },
+      { color: "Schwarz", delivery: "REFILL", priceCents: 2159, available: true, id: "680212034153209858", restockAt: null }
+    ]);
+  });
+
   it("rechnet Preise exakt in Cent", () => {
     assert.equal(priceTextToCents("16.99"), 1699);
     assert.equal(priceTextToCents("9"), 900);
