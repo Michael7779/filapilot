@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.60.1] - 2026-12-07
+
+### Fixed
+- Wishlist: In the add and edit window, the material for Bambu Lab also offered a generic "PLA" that does not exist there. The choice now shows the same materials as when adding a spool, so for Bambu Lab only its own such as "PLA Basic". A material that is already saved but does not fit stays visible, is marked "not offered here" and can no longer be chosen again. If you change the manufacturer, a material that does not fit is reset.
+
 ## [0.60.0] - 2026-12-07
 
 ### Added

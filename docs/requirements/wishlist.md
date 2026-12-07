@@ -150,6 +150,11 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   keine Zusage. Grenze: Der Shop nennt nicht fuer jede ausverkaufte Variante einen Termin (bei der Pruefung von PLA Matte: 3 von 5).
   Test: `tests/unit/bambuShop.test.ts`, `packages/frontend/tests/unit/wishlistAvailability.test.tsx`
 
+- **R37**: Ab 0.60.1 (war Befund: der Wunsch-Dialog zeigte bei Bambu Lab zusaetzlich das allgemeine "PLA"): Die Materialauswahl im Wunsch-Dialog nutzt dieselbe Liste wie
+  das Spulen-Formular (`availableMaterialsFor`, shared): hat der gewaehlte Hersteller eigene Materialien, nur diese, sonst die allgemeinen. Ein gespeichertes Material,
+  das dazu nicht passt, bleibt als "{Material} (gibt es hier nicht)" sichtbar, ist aber nicht waehlbar (`disabled`). Beim Wechsel des Herstellers wird ein nicht passendes
+  Material zurueckgesetzt (`materialAfterManufacturerChange`), ein passendes bleibt. Test: `packages/frontend/tests/unit/wishlistForm.test.tsx`
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

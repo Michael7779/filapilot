@@ -27,6 +27,7 @@
     "editTitle": "Edit wish",
     "addTitle": "Add wish",
     "colorNotInRange": "{{color}} (not offered here)",
+    "materialNotInRange": "{{material}} (not offered here)",
     "anyManufacturer": "Any manufacturer",
     "anyMaterial": "Any material",
     "color": "Color",

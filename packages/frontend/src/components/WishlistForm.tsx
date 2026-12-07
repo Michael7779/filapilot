@@ -5,6 +5,7 @@ import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { fetchSpoolFormDefaults } from "../lib/spoolPhoto.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { WishlistColorSelect, colorOptionsFor, type WishlistColor } from "./WishlistColorSelect.js";
+import { WishlistMaterialSelect, materialAfterManufacturerChange } from "./WishlistMaterialSelect.js";
 
 export const WISHLIST_INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-primary)]";
 
@@ -86,16 +87,14 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const availableMaterials = manufacturerId
-    ? materials.filter((material) => material.manufacturerId === manufacturerId || material.manufacturerId === null)
-    : materials;
-
   const manufacturerName = manufacturers.find((manufacturer) => manufacturer.id === manufacturerId)?.name ?? null;
   const materialName = materials.find((material) => material.id === materialId)?.name ?? null;
 
   // Auswahl aus den Dropdowns setzt/ergaenzt den Titel - der bleibt trotzdem frei editierbar (z.B. fuer Menge-Details).
   // Die Farbliste haengt von Hersteller+Material ab: passt die gewaehlte Farbe nicht mehr dazu, wird sie zurueckgesetzt.
-  function applyCatalogPick(nextManufacturerId: string, nextMaterialId: string, nextColor: WishlistColor | null): void {
+  function applyCatalogPick(nextManufacturerId: string, pickedMaterialId: string, nextColor: WishlistColor | null): void {
+    // Wechselt der Hersteller, bleibt das Material nur, wenn dieser Hersteller es anbietet (wie im Spulen-Formular)
+    const nextMaterialId = nextManufacturerId === manufacturerId ? pickedMaterialId : materialAfterManufacturerChange(materials, nextManufacturerId, pickedMaterialId);
     const nextManufacturerName = manufacturers.find((manufacturer) => manufacturer.id === nextManufacturerId)?.name ?? null;
     const nextMaterialName = materials.find((material) => material.id === nextMaterialId)?.name ?? null;
     const colorStillValid = nextColor && colorOptionsFor(nextManufacturerName, nextMaterialName, null, i18n.language).some((option) => option.name === nextColor.name);
@@ -174,17 +173,13 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
-            {t("spools.material")}
-            <select value={materialId} onChange={(event) => applyCatalogPick(manufacturerId, event.target.value, color)} className={WISHLIST_INPUT_CLASS}>
-              <option value="">{t("wishlist.anyMaterial")}</option>
-              {sortAlphabetically(availableMaterials, (material) => material.name, i18n.language).map((material) => (
-                <option key={material.id} value={material.id}>
-                  {material.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <WishlistMaterialSelect
+            materials={materials}
+            manufacturerId={manufacturerId}
+            value={materialId}
+            onChange={(next) => applyCatalogPick(manufacturerId, next, color)}
+            className={WISHLIST_INPUT_CLASS}
+          />
           <WishlistColorSelect
             value={color}
             onChange={(next) => applyCatalogPick(manufacturerId, materialId, next)}

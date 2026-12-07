@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.60.1] - 2026-12-07
+
+### Behoben
+- Wunschliste: Im Fenster zum Hinzufügen und Bearbeiten bot das Material bei Bambu Lab auch ein allgemeines „PLA“ an, das es dort nicht gibt. Die Auswahl zeigt jetzt dieselben Materialien wie beim Hinzufügen einer Spule, bei Bambu Lab also nur dessen eigene wie „PLA Basic“. Ein schon gespeichertes, nicht passendes Material bleibt sichtbar, ist mit „gibt es hier nicht“ gekennzeichnet und lässt sich nicht mehr neu wählen. Wechselst du den Hersteller, wird ein nicht passendes Material zurückgesetzt.
+
 ## [0.60.0] - 2026-12-07
 
 ### Hinzugefuegt
