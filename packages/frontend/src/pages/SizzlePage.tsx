@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { sizzleProductLabel, type SizzleCatalog, type SizzleOrderCost, type SizzleWish, type WishlistStatus } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
+import { EMPTY_SIZZLE_FILTER, matchesSizzleFilter, type SizzleWishFilter } from "../lib/sizzleWishFilter.js";
+import { sizzleOrderActions } from "../lib/sizzleOrderFinish.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import { useSizzleRefresh } from "../hooks/useSizzleRefresh.js";
+import { SizzleFilterBar } from "../components/SizzleFilterBar.js";
 import { SizzleCatalogModal } from "../components/SizzleCatalogModal.js";
 import { SizzleRefreshCard } from "../components/SizzleRefreshCard.js";
 import { SizzleRefreshChip } from "../components/SizzleRefreshChip.js";
@@ -13,29 +16,8 @@ import { SizzleOrderView, type SizzleBulkPatch } from "../components/SizzleOrder
 import { SizzleSettlementView } from "../components/SizzleSettlementView.js";
 import { SizzleWishEditModal } from "../components/SizzleWishEditModal.js";
 import { SizzleWishRow } from "../components/SizzleWishRow.js";
-import { WISHLIST_INPUT_CLASS } from "../components/WishlistForm.js";
 
 type SizzleTab = "list" | "order" | "settlement";
-
-interface WishFilter {
-  search: string;
-  status: WishlistStatus | "";
-  addedBy: string;
-}
-
-const EMPTY_FILTER: WishFilter = { search: "", status: "", addedBy: "" };
-
-function matchesFilter(wish: SizzleWish, filter: WishFilter): boolean {
-  if ((filter.status !== "" && wish.status !== filter.status) || (filter.addedBy !== "" && wish.addedByName !== filter.addedBy)) {
-    return false;
-  }
-  const text = [sizzleProductLabel(wish.product), wish.product.productType, wish.note, wish.addedByName].filter(Boolean).join(" ").toLowerCase();
-  return filter.search
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => text.includes(word));
-}
 
 // SizzleBrothers-Sammelbestellung: Wunschliste (alle sehen, wer was moechte), Bestellliste (gewaehlte Produkte mit aenderbarem
 // Preis, z.B. wegen eines Rabatts) und Abrechnung je Person. Die Produkte samt Bild und Preis kommen aus dem Shop.
@@ -47,10 +29,11 @@ export function SizzlePage(): React.JSX.Element {
   const [catalog, setCatalog] = useState<SizzleCatalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<SizzleTab>("list");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editing, setEditing] = useState<SizzleWish | null>(null);
-  const [filter, setFilter] = useState<WishFilter>(EMPTY_FILTER);
+  const [filter, setFilter] = useState<SizzleWishFilter>(EMPTY_SIZZLE_FILTER);
 
   const loadWishes = useCallback(async (): Promise<void> => {
     try {
@@ -158,6 +141,25 @@ export function SizzlePage(): React.JSX.Element {
     });
   }
 
+  // Bestellung abschliessen: Wuensche der Bestellliste auf Erledigt, dann alle erledigten entfernen (der Server setzt dabei
+  // Versand und Rabatt zurueck, sobald die Bestellliste leer ist)
+  async function finishOrder(): Promise<void> {
+    const { toFinishIds, orderCount } = sizzleOrderActions(wishes ?? []);
+    if (!window.confirm(t("sizzle.order.confirmFinish", { count: orderCount }))) {
+      return;
+    }
+    setNotice(null);
+    await guarded(async () => {
+      if (toFinishIds.length > 0) {
+        await apiRequest("/sizzle/wishes/bulk", { method: "PATCH", body: JSON.stringify({ ids: toFinishIds, status: "DONE" }) });
+      }
+      await apiRequest("/sizzle/wishes/done", { method: "DELETE" });
+      await loadWishes();
+      setNotice(t("sizzle.order.finished"));
+      setTab("list");
+    });
+  }
+
   const canEdit = (wish: SizzleWish): boolean => user?.role === "ADMIN" || user?.id === wish.addedByUserId;
   const mineByVariant = useMemo(() => {
     const mine = new Map<string, number>();
@@ -169,7 +171,7 @@ export function SizzlePage(): React.JSX.Element {
     return mine;
   }, [wishes, user?.id]);
 
-  const visible = (wishes ?? []).filter((wish) => matchesFilter(wish, filter));
+  const visible = (wishes ?? []).filter((wish) => matchesSizzleFilter(wish, filter));
   const sorted = [...visible].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
   const people = sortAlphabetically([...new Set((wishes ?? []).map((wish) => wish.addedByName))], (name) => name, i18n.language);
   const doneCount = (wishes ?? []).filter((wish) => wish.status === "DONE").length;
@@ -220,6 +222,7 @@ export function SizzlePage(): React.JSX.Element {
           {error}
         </p>
       )}
+      {notice && <p className="text-sm text-[var(--color-success)]">{notice}</p>}
       {!wishes && !error && <p className="text-sm text-[var(--color-text-secondary)]">{t("common.loading")}</p>}
 
       {tab === "list" && wishes && (
@@ -227,32 +230,7 @@ export function SizzlePage(): React.JSX.Element {
           {wishes.length === 0 ? (
             <p className="text-sm text-[var(--color-text-secondary)]">{t("sizzle.empty")}</p>
           ) : (
-            <div className="flex flex-wrap items-end gap-2">
-              <input
-                type="search"
-                value={filter.search}
-                onChange={(event) => setFilter({ ...filter, search: event.target.value })}
-                placeholder={t("sizzle.filter.search")}
-                aria-label={t("sizzle.filter.search")}
-                className={`${WISHLIST_INPUT_CLASS} min-w-40 flex-1`}
-              />
-              <select value={filter.status} onChange={(event) => setFilter({ ...filter, status: STATUS_ORDER.find((status) => status === event.target.value) ?? "" })} aria-label={t("wishlist.statusLabel")} className={WISHLIST_INPUT_CLASS}>
-                <option value="">{t("sizzle.filter.anyStatus")}</option>
-                {sortAlphabetically(STATUS_ORDER, (status) => t(`wishlist.status.${status}`), i18n.language).map((status) => (
-                  <option key={status} value={status}>
-                    {t(`wishlist.status.${status}`)}
-                  </option>
-                ))}
-              </select>
-              <select value={filter.addedBy} onChange={(event) => setFilter({ ...filter, addedBy: event.target.value })} aria-label={t("sizzle.filter.person")} className={WISHLIST_INPUT_CLASS}>
-                <option value="">{t("sizzle.filter.anyPerson")}</option>
-                {people.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SizzleFilterBar filter={filter} people={people} onChange={setFilter} />
           )}
           <div className="flex flex-wrap gap-4">
             {openOutside.length > 0 && (
@@ -283,7 +261,7 @@ export function SizzlePage(): React.JSX.Element {
         </>
       )}
 
-      {tab === "order" && wishes && <SizzleOrderView wishes={wishes} cost={cost} onBulk={(ids, patch) => void bulk(ids, patch)} onCost={(next) => void saveCost(next)} />}
+      {tab === "order" && wishes && <SizzleOrderView wishes={wishes} cost={cost} onBulk={(ids, patch) => void bulk(ids, patch)} onCost={(next) => void saveCost(next)} onFinish={() => void finishOrder()} />}
       {tab === "settlement" && wishes && <SizzleSettlementView wishes={wishes} cost={cost} />}
 
       {pickerOpen && (

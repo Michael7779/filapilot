@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { computeSizzleSettlement, groupSizzleOrderLines, sizzleProductLabel, type SizzleOrderCost, type SizzleOrderLine, type SizzleWish, type WishlistStatus } from "@filapilot/shared";
 import { formatEuro } from "../lib/formatEuro.js";
+import { sizzleOrderActions } from "../lib/sizzleOrderFinish.js";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { EuroField } from "./EuroField.js";
 import { PercentField } from "./PercentField.js";
@@ -19,7 +20,11 @@ interface SizzleOrderViewProps {
   cost: SizzleOrderCost;
   onBulk: (ids: string[], patch: SizzleBulkPatch) => void;
   onCost: (cost: SizzleOrderCost) => void;
+  // Bestellung abschliessen: alles auf Erledigt setzen und Wunsch- und Bestellliste leeren (die Seite fragt vorher nach)
+  onFinish: () => void;
 }
+
+const HEADER_BUTTON_CLASS = "rounded-lg border px-3 py-1.5 text-sm font-medium";
 
 function toStatus(value: string): WishlistStatus | null {
   return STATUS_ORDER.find((status) => status === value) ?? null;
@@ -97,7 +102,7 @@ function OrderLine({ line, onBulk }: { line: SizzleOrderLine<SizzleWish>; onBulk
 
 // Die Bestellliste: die gewaehlten Wuensche aller Personen, je Produktvariante zusammengefasst. Der Preis hier (zunaechst der
 // Shop-Preis, z.B. wegen eines Rabatts aenderbar) ist fuer die Abrechnung massgeblich.
-export function SizzleOrderView({ wishes, cost, onBulk, onCost }: SizzleOrderViewProps): React.JSX.Element {
+export function SizzleOrderView({ wishes, cost, onBulk, onCost, onFinish }: SizzleOrderViewProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const lines = groupSizzleOrderLines(wishes, i18n.language);
   if (lines.length === 0) {
@@ -105,13 +110,26 @@ export function SizzleOrderView({ wishes, cost, onBulk, onCost }: SizzleOrderVie
   }
   const settlement = computeSizzleSettlement(wishes, i18n.language, cost);
   const euro = (cents: number): string => formatEuro(cents, i18n.language);
+  const { toOrderIds } = sizzleOrderActions(wishes);
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <p className="text-sm font-medium">
-          {t("sizzle.order.summary", { pieces: settlement.itemCount, goods: euro(settlement.goodsCents), shipping: euro(settlement.shippingCents), discount: euro(settlement.discountCents + settlement.percentDiscountCents), total: euro(settlement.totalCents) })}
-        </p>
-        <p className="text-xs text-[var(--color-text-muted)]">{t("sizzle.order.hint")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">
+            {t("sizzle.order.summary", { pieces: settlement.itemCount, goods: euro(settlement.goodsCents), shipping: euro(settlement.shippingCents), discount: euro(settlement.discountCents + settlement.percentDiscountCents), total: euro(settlement.totalCents) })}
+          </p>
+          <p className="text-xs text-[var(--color-text-muted)]">{t("sizzle.order.hint")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {toOrderIds.length > 0 && (
+            <button type="button" onClick={() => onBulk(toOrderIds, { status: "ORDERED" })} className={HEADER_BUTTON_CLASS} style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
+              {t("sizzle.order.markAllOrdered", { count: toOrderIds.length })}
+            </button>
+          )}
+          <button type="button" onClick={onFinish} className={`${HEADER_BUTTON_CLASS} text-white`} style={{ backgroundColor: "var(--accent)", borderColor: "var(--accent)" }}>
+            {t("sizzle.order.finish")}
+          </button>
+        </div>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3">
         <EuroField label={t("sizzle.order.shipping")} cents={cost.shippingCents} onCommit={(cents) => onCost({ ...cost, shippingCents: cents ?? 0 })} />

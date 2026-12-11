@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.61.0] - 2026-12-11
+
+### Hinzugefuegt
+- SizzleBrothers-Wunschliste: In der Bestellliste gibt es jetzt „Alle als bestellt“, das alle noch offenen Einträge der Bestellliste auf „Bestellt“ setzt.
+- SizzleBrothers-Wunschliste: Nach einer Bestellung räumt „Bestellung abschließen und leeren“ in der Bestellliste alles auf. Nach einer Rückfrage werden die Einträge der Bestellliste als erledigt markiert und zusammen mit allen anderen erledigten Wünschen aus Wunsch- und Bestellliste entfernt. Versand und Rabatt werden zurückgesetzt, offene Wünsche außerhalb der Bestellliste bleiben stehen. Schau dir vorher die Abrechnung an oder lade sie als CSV herunter, denn danach ist sie leer.
+
 ## [0.60.2] - 2026-12-07
 
 ### Behoben

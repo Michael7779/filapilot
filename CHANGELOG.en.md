@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.61.0] - 2026-12-11
+
+### Added
+- SizzleBrothers wishlist: The order list now has "Mark all as ordered", which sets all still open entries of the order list to "Ordered".
+- SizzleBrothers wishlist: After an order, "Complete order and clear" in the order list tidies everything up. After a confirmation, the entries of the order list are marked as done and removed from the wishlist and order list together with all other done wishes. Shipping and discount are reset, open wishes outside the order list stay. Check the settlement or download it as CSV first, because it will be empty afterwards.
+
 ## [0.60.2] - 2026-12-07
 
 ### Fixed

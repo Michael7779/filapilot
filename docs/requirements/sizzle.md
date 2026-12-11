@@ -117,6 +117,12 @@ Oberflaeche: `pages/SizzlePage.tsx` ("SizzleBrothers" in der Navigation), Freiga
   `tests/security/sizzle.test.ts` (Rechte, Betraege, Zuruecksetzen), `tests/unit/sizzleOrder.test.ts` (Verteilung, Rundung, Prozent-Rabatt, Export), `tests/unit/percent.test.ts` (Eingabe);
   Oberflaeche manuell im Browser geprueft.
 
+- **S13**: Ab 0.61.0: Bestellung abschliessen (nur Oberflaeche, keine neue Route; nutzt S7 und `DELETE /api/sizzle/wishes/done` aus S10, deren
+  Rechte und Negativ-Tests unveraendert gelten). In der Bestellliste setzt "Alle als bestellt (n)" die offenen Wuensche der Bestellliste auf
+  Bestellt; "Bestellung abschliessen und leeren" fragt nach, setzt alle noch nicht erledigten Wuensche der Bestellliste auf Erledigt und
+  entfernt danach alle erledigten Wuensche (Wunsch- und Bestellliste, Versand und Rabatt werden vom Server zurueckgesetzt); offene Wuensche
+  ausserhalb der Bestellliste bleiben. Logik: `lib/sizzleOrderFinish.ts` (`sizzleOrderActions`). Test: `tests/unit/sizzleOrderFinish.test.tsx`.
+
 ## 4. Bewusste Grenzen
 - Versand und Rabatte gelten fuer die ganze Bestellung (siehe S10), nicht je Produkt; ein Rabatt nur auf einzelne Produkte laesst sich
   ueber den Preis je Position abbilden.
