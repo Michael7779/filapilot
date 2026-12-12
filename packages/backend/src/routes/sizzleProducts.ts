@@ -10,8 +10,9 @@ export const sizzleProductsRouter = Router();
 
 // Ist der Katalog noch nie abgeglichen, wird beim Lesen hoechstens einmal pro Minute abgerufen.
 const EMPTY_CATALOG_MIN_INTERVAL_MS = 60_000;
-// Beim Oeffnen der Seite wird hoechstens alle 5 Minuten abgeglichen; der Knopf aktualisiert immer.
-export const AUTO_REFRESH_MIN_INTERVAL_MS = 5 * 60_000;
+// Beim Oeffnen der Seite wird hoechstens einmal pro Stunde abgeglichen (der Shop bremst haeufige Abfragen); der Knopf immer,
+// ausser der Shop hat gerade mit 429 gebremst.
+export const AUTO_REFRESH_MIN_INTERVAL_MS = 60 * 60_000;
 
 // Threat-Model: Anonym oder ohne Freigabe darf niemand den Katalog lesen oder den Abgleich steuern (401/403, siehe requireSizzleAccess).
 // Ein Freigegebener koennte versuchen, den Shop ueber "Aktualisieren" zu belasten oder eine eigene Adresse abrufen zu lassen: der Abruf
@@ -46,7 +47,7 @@ sizzleProductsRouter.get(
 );
 
 // Startet den Abgleich im Hintergrund und antwortet sofort mit dem Stand. { auto: true }: beim Oeffnen der Seite, nur wenn der letzte
-// Abgleich laenger als 5 Minuten her ist; sonst (Knopf) immer.
+// Abgleich laenger als eine Stunde her ist; sonst (Knopf) immer.
 // SCOPE: user
 sizzleProductsRouter.post(
   "/refresh",

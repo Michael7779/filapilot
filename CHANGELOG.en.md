@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.61.1] - 2026-12-12
+
+### Fixed
+- SizzleBrothers wishlist: Instead of "error 429", the message now says that the shop is currently limiting automatic requests. The previous prices stay usable.
+- SizzleBrothers wishlist: When the shop limits requests, FilaPilot no longer asks again right away, so the block is not prolonged. Opening the page now refreshes prices at most once per hour instead of every 5 minutes. The "Refresh prices" button stays.
+
 ## [0.61.0] - 2026-12-11
 
 ### Added

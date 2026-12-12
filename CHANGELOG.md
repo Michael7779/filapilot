@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.61.1] - 2026-12-12
+
+### Behoben
+- SizzleBrothers-Wunschliste: Statt „Fehler 429“ steht jetzt verständlich da, dass der Shop gerade automatische Abfragen bremst. Die bisherigen Preise bleiben nutzbar.
+- SizzleBrothers-Wunschliste: Bremst der Shop, fragt FilaPilot nicht sofort wieder nach, um die Sperre nicht zu verlängern. Beim Öffnen der Seite werden die Preise außerdem nur noch höchstens einmal pro Stunde neu geholt statt alle 5 Minuten. Der Knopf „Preise aktualisieren“ bleibt.
+
 ## [0.61.0] - 2026-12-11
 
 ### Hinzugefuegt

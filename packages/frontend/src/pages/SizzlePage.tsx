@@ -63,7 +63,7 @@ export function SizzlePage(): React.JSX.Element {
   );
   const startRefresh = refresh.start;
 
-  // Beim Oeffnen der Seite: Liste sofort zeigen und im Hintergrund aktualisieren (hoechstens alle 5 Minuten)
+  // Beim Oeffnen der Seite: Liste sofort zeigen und im Hintergrund aktualisieren (hoechstens einmal pro Stunde)
   useEffect(() => {
     void loadWishes();
     void loadCatalog();

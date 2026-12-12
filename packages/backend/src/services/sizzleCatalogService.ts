@@ -4,6 +4,10 @@ import type { SizzleCatalog, SizzleProduct, SizzleRefreshPhase, SizzleRefreshSta
 import { prisma } from "../prisma.js";
 import { logger } from "../logger.js";
 import { AppError } from "../lib/apiResult.js";
+import { parseShopifyProducts, type ParsedVariant } from "./sizzleShopParser.js";
+import { isShopPaused, noteShopThrottled, resetShopPause, retryAfterMs, ShopThrottledError } from "./sizzleShopPause.js";
+
+export { parseShopifyProducts, priceToCents, type ParsedVariant } from "./sizzleShopParser.js";
 
 // Threat-Model (siehe docs/requirements/sizzle.md): Der Abruf nutzt eine feste Adresse ohne Anteil aus Nutzereingaben (kein
 // SSRF). Die Antwort ist fremde Daten: jedes Produkt wird per Zod geprueft und ein kaputtes uebersprungen; Bild-URLs muessen
@@ -17,90 +21,6 @@ const MAX_PAGES = 10;
 const FETCH_TIMEOUT_MS = 20_000;
 // Kleines Bild fuer die Listen (die Shopify-CDN skaliert per ?width=)
 const THUMBNAIL_WIDTH = 160;
-
-const shopImageSchema = z.object({ src: z.string() });
-const shopVariantSchema = z.object({
-  id: z.number().int().positive(),
-  title: z.string(),
-  price: z.string(),
-  available: z.boolean().optional().default(true),
-  featured_image: shopImageSchema.nullable().optional()
-});
-const shopProductSchema = z.object({
-  id: z.number().int().positive(),
-  title: z.string().trim().min(1).max(200),
-  handle: z.string().regex(/^[a-z0-9-]+$/i).max(200),
-  product_type: z.string().optional().default(""),
-  variants: z.array(shopVariantSchema).min(1),
-  images: z.array(shopImageSchema).optional().default([])
-});
-
-export interface ParsedVariant {
-  shopifyVariantId: string;
-  shopifyProductId: string;
-  handle: string;
-  title: string;
-  variantTitle: string | null;
-  productType: string | null;
-  imageUrl: string | null;
-  priceCents: number;
-  available: boolean;
-}
-
-// "14.70" -> 1470; nur Euro mit hoechstens zwei Nachkommastellen, nie ueber Gleitkomma gerechnet.
-export function priceToCents(text: string): number | null {
-  const [whole = "", fraction, ...rest] = text.trim().split(".");
-  if (rest.length > 0 || !/^\d{1,6}$/.test(whole) || (fraction !== undefined && !/^\d{1,2}$/.test(fraction))) {
-    return null;
-  }
-  return Number(whole) * 100 + Number((fraction ?? "").padEnd(2, "0"));
-}
-
-function httpsImage(src: string | undefined): string | null {
-  if (!src) {
-    return null;
-  }
-  try {
-    return new URL(src).protocol === "https:" ? src : null;
-  } catch {
-    return null;
-  }
-}
-
-// Liest die Antwort des Shops (products.json) in eine Zeile je Variante. Ungueltige Produkte/Varianten werden gezaehlt und
-// uebersprungen; ist die Antwort als Ganzes unbrauchbar (kein products-Feld), wird geworfen.
-export function parseShopifyProducts(json: unknown): { variants: ParsedVariant[]; skipped: number } {
-  const container = z.object({ products: z.array(z.unknown()) }).parse(json);
-  const variants: ParsedVariant[] = [];
-  let skipped = 0;
-  for (const raw of container.products) {
-    const parsed = shopProductSchema.safeParse(raw);
-    if (!parsed.success) {
-      skipped += 1;
-      continue;
-    }
-    const product = parsed.data;
-    for (const variant of product.variants) {
-      const priceCents = priceToCents(variant.price);
-      if (priceCents === null) {
-        skipped += 1;
-        continue;
-      }
-      variants.push({
-        shopifyVariantId: String(variant.id),
-        shopifyProductId: String(product.id),
-        handle: product.handle,
-        title: product.title,
-        variantTitle: variant.title.trim() === "" || variant.title === "Default Title" ? null : variant.title.trim(),
-        productType: product.product_type.trim() === "" ? null : product.product_type.trim(),
-        imageUrl: httpsImage(variant.featured_image?.src) ?? httpsImage(product.images[0]?.src),
-        priceCents,
-        available: variant.available
-      });
-    }
-  }
-  return { variants, skipped };
-}
 
 // signal: ein Abbruch durch den Benutzer (zusaetzlich zum eigenen Zeitlimit)
 export type PageFetcher = (page: number, signal?: AbortSignal) => Promise<unknown>;
@@ -119,6 +39,10 @@ async function fetchShopPage(page: number, signal?: AbortSignal): Promise<unknow
     }
     logger.warn("SizzleBrothers-Shop nicht erreichbar", { err });
     throw new AppError("UPSTREAM_ERROR", "Der SizzleBrothers-Shop ist gerade nicht erreichbar.");
+  }
+  if (response.status === 429) {
+    logger.warn("SizzleBrothers-Shop bremst automatische Abfragen (429)", { retryAfter: response.headers.get("retry-after") });
+    throw new ShopThrottledError(retryAfterMs(response.headers.get("retry-after")));
   }
   if (!response.ok) {
     logger.warn("SizzleBrothers-Shop antwortet mit einem Fehler", { status: response.status });
@@ -223,6 +147,9 @@ async function runTracked(signal: AbortSignal): Promise<SyncResult> {
       progress = { state: "cancelled", phase: null, startedAt, finishedAt: new Date(), total: null, message: null };
       throw new AppError("CONFLICT", "Die Aktualisierung wurde abgebrochen.");
     }
+    if (err instanceof ShopThrottledError) {
+      noteShopThrottled(err.retryAfterMs);
+    }
     if (!(err instanceof AppError)) {
       logger.error("Abgleich des SizzleBrothers-Katalogs fehlgeschlagen", { err });
     }
@@ -287,6 +214,9 @@ export async function lastCatalogSyncAt(): Promise<Date | null> {
 
 // Gleicht nur ab, wenn es faellig ist; liefert, ob abgeglichen wurde. Fehler des Shops werden weitergeworfen.
 export async function refreshCatalogIfDue(minIntervalMs: number): Promise<boolean> {
+  if (isShopPaused(true)) {
+    return false;
+  }
   if (!isCatalogDue(await lastCatalogSyncAt(), lastAttemptAt, new Date(), minIntervalMs)) {
     return false;
   }
@@ -298,7 +228,8 @@ export async function refreshCatalogIfDue(minIntervalMs: number): Promise<boolea
 // letzte Abgleich oder Versuch lange genug her ist (Aufruf der Seite); mit 0 immer (Knopf). Laeuft schon einer, wird er nicht doppelt gestartet.
 export async function startCatalogRefresh(minIntervalMs: number): Promise<{ started: boolean; status: SizzleRefreshStatus }> {
   const notStarted = (): { started: boolean; status: SizzleRefreshStatus } => ({ started: false, status: getRefreshStatus() });
-  if (running) {
+  // Hat der Shop gebremst, wird nicht erneut gefragt; der Stand mit dem Grund bleibt stehen
+  if (running || isShopPaused(minIntervalMs > 0)) {
     return notStarted();
   }
   if (minIntervalMs > 0 && !isCatalogDue(await lastCatalogSyncAt(), lastAttemptAt, new Date(), minIntervalMs)) {
@@ -316,6 +247,7 @@ export async function startCatalogRefresh(minIntervalMs: number): Promise<{ star
 export function resetCatalogAttemptForTests(): void {
   lastAttemptAt = null;
   progress = IDLE_STATUS;
+  resetShopPause();
 }
 
 function smallImage(url: string | null): string | null {

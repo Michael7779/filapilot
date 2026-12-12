@@ -70,8 +70,8 @@ Oberflaeche: `pages/SizzlePage.tsx` ("SizzleBrothers" in der Navigation), Freiga
   Katalog noch nie abgeglichen, wird einmal abgerufen (hoechstens einmal pro Minute; Shop-Fehler -> 502). Test: `tests/security/sizzle.test.ts`
 - **S11**: Ab 0.36.0: Aktualisierung beim Oeffnen der Seite und per Knopf, mit Fortschritt und Abbruch. `POST /api/sizzle/products/refresh`
   (`{ auto?: boolean }`, strict, sonst 400) startet den Abgleich im Hintergrund und antwortet sofort mit dem Stand; `auto: true` (Seite
-  geoeffnet) nur, wenn der letzte Abgleich oder Versuch laenger als 5 Minuten her ist, ohne `auto` (Knopf) **immer**, auch innerhalb der
-  5 Minuten; ein laufender Abgleich wird nie doppelt gestartet. `GET .../refresh` liefert den Stand (`idle/running/done/cancelled/error`, Schritt
+  geoeffnet) nur, wenn der letzte Abgleich oder Versuch laenger als eine Stunde her ist (bis 0.61.0: 5 Minuten), ohne `auto` (Knopf) **immer**, auch innerhalb der
+  Stunde (Ausnahme siehe S14); ein laufender Abgleich wird nie doppelt gestartet. `GET .../refresh` liefert den Stand (`idle/running/done/cancelled/error`, Schritt
   `fetch/parse/save`, Start/Ende, Anzahl, verstaendlicher Fehlertext ohne Interna). `POST .../refresh/cancel` bricht einen laufenden Abgleich ab
   (Abruf beim Shop wird beendet, es wird nichts gespeichert, der Katalog bleibt unveraendert); im Schritt "save" ist kein Abbruch mehr moeglich.
   Jeder Freigegebene darf starten und abbrechen (anonym 401, ohne Freigabe 403); ein manueller Start steht im Aenderungsprotokoll, der
@@ -122,6 +122,13 @@ Oberflaeche: `pages/SizzlePage.tsx` ("SizzleBrothers" in der Navigation), Freiga
   Bestellt; "Bestellung abschliessen und leeren" fragt nach, setzt alle noch nicht erledigten Wuensche der Bestellliste auf Erledigt und
   entfernt danach alle erledigten Wuensche (Wunsch- und Bestellliste, Versand und Rabatt werden vom Server zurueckgesetzt); offene Wuensche
   ausserhalb der Bestellliste bleiben. Logik: `lib/sizzleOrderFinish.ts` (`sizzleOrderActions`). Test: `tests/unit/sizzleOrderFinish.test.tsx`.
+
+- **S14**: Ab 0.61.1: Bremst der Shop (HTTP 429, Shopify begrenzt Programme ohne Web-Bot-Auth-Signatur), wird nicht weiter gefragt: der Knopf
+  erst nach der genannten Wartezeit (`Retry-After`, mindestens 1 Minute, hoechstens 1 Tag), automatische Abrufe fruehestens nach einer
+  Stunde. Der Stand zeigt einen verstaendlichen Text, der Katalog bleibt. Threat-Model: Ein Freigegebener koennte den Knopf wiederholt
+  druecken und so die Sperre des Shops verlaengern; die Pause wird deshalb serverseitig erzwungen, `Retry-After` ist fremde Daten und wird
+  begrenzt; Negativ-Test: erneutes Aktualisieren loest keinen Abruf aus. Die Sperre des Shops wird nicht umgangen (keine falsche
+  Browser-Kennung). Tests: `tests/unit/sizzleShopThrottle.test.ts`, `tests/security/sizzle.test.ts` (Stunden-Pause).
 
 ## 4. Bewusste Grenzen
 - Versand und Rabatte gelten fuer die ganze Bestellung (siehe S10), nicht je Produkt; ein Rabatt nur auf einzelne Produkte laesst sich

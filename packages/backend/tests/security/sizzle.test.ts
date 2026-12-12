@@ -122,13 +122,17 @@ describe("SizzleBrothers-Wunschliste - Negativ-Tests", () => {
       throw new Error("Abgleich wurde nicht fertig");
     };
 
-    it("Aktualisieren: der Knopf aktualisiert immer, beim Oeffnen (auto) nur nach 5 Minuten; der Stand ist abfragbar", async () => {
+    it("Aktualisieren: der Knopf aktualisiert immer, beim Oeffnen (auto) nur nach einer Stunde; der Stand ist abfragbar", async () => {
       let calls = 0;
       setCatalogFetcherForTests(() => {
         calls += 1;
         return Promise.resolve(SHOP_ANSWER(calls === 1 ? "6.99" : "5.49"));
       });
       resetCatalogAttemptForTests();
+      await prisma.sizzleProduct.updateMany({ data: { syncedAt: new Date(Date.now() - 30 * 60_000) } });
+      const fresh = await call("post", "/api/sizzle/products/refresh", alice, { auto: true });
+      assert.equal(fresh.body.data.state, "idle", "ein halbe Stunde alter Stand wird beim Oeffnen nicht neu abgefragt");
+      assert.equal(calls, 0);
       await prisma.sizzleProduct.updateMany({ data: { syncedAt: new Date(Date.now() - 3_600_000) } });
       await prisma.auditLog.deleteMany();
 
@@ -142,11 +146,11 @@ describe("SizzleBrothers-Wunschliste - Negativ-Tests", () => {
 
       const again = await call("post", "/api/sizzle/products/refresh", bob, { auto: true });
       assert.equal(again.status, 200);
-      assert.equal(again.body.data.state, "done", "innerhalb von 5 Minuten kein automatischer Abgleich");
+      assert.equal(again.body.data.state, "done", "innerhalb einer Stunde kein automatischer Abgleich");
       assert.equal(calls, 1);
 
       const button = await call("post", "/api/sizzle/products/refresh", bob, {});
-      assert.equal(button.body.data.state, "running", "der Knopf aktualisiert auch innerhalb der 5 Minuten");
+      assert.equal(button.body.data.state, "running", "der Knopf aktualisiert auch innerhalb der Stunde");
       assert.equal((await waitUntilIdle(bob)).state, "done");
       assert.equal(calls, 2);
       const afterButton = await call("get", "/api/sizzle/products", alice);
