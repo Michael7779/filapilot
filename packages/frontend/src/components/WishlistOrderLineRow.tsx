@@ -7,6 +7,7 @@ import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 import { WishlistPriceField } from "./WishlistPriceField.js";
 import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
+import { WishlistAccessoryTag } from "./WishlistAccessoryTag.js";
 import type { BulkPatch } from "./WishlistOrderView.js";
 
 interface WishlistOrderLineRowProps {
@@ -35,6 +36,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
   const { t, i18n } = useTranslation();
   const checkbox = useRef<HTMLInputElement>(null);
   const ids = line.items.map((item) => item.id);
+  const isAccessory = line.kind === "ACCESSORY";
 
   useEffect(() => {
     if (checkbox.current) {
@@ -58,7 +60,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
             <span className="mr-1 tabular-nums">{line.totalQuantity}x</span>
             {line.title}
           </span>
-          <WishlistDeliveryBadge delivery={line.delivery} warnIfAny={line.selection !== "none"} />
+          {isAccessory ? <WishlistAccessoryTag shopUrl={line.shopUrl} /> : <WishlistDeliveryBadge delivery={line.delivery} warnIfAny={line.selection !== "none"} />}
           {line.items.every((item) => item.stockedAt) && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
               {t("wishlist.stock.stocked")}
@@ -98,6 +100,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
         </ul>
         {line.selection !== "none" && (
           <WishlistPriceField
+            label={t(isAccessory ? "wishlist.price.labelPiece" : "wishlist.price.label")}
             quantity={line.selectedQuantity}
             unitPriceCents={line.unitPriceCents}
             mixed={line.priceMixed}
@@ -106,28 +109,30 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
           />
         )}
       </div>
-      <select
-        value={line.delivery}
-        aria-label={t("wishlist.delivery.label")}
-        onChange={(event) => {
-          const delivery = toDelivery(event.target.value);
-          if (delivery) {
-            onBulk(ids, { delivery });
-          }
-        }}
-        className={WISHLIST_INPUT_CLASS}
-      >
-        {line.delivery === "ANY" && (
-          <option value="ANY" disabled>
-            {t("wishlist.delivery.ANY")}
-          </option>
-        )}
-        {sortAlphabetically(CHOSEN_DELIVERIES, (delivery) => t(`wishlist.delivery.${delivery}`), i18n.language).map((delivery) => (
-          <option key={delivery} value={delivery}>
-            {t(`wishlist.delivery.${delivery}`)}
-          </option>
-        ))}
-      </select>
+      {!isAccessory && (
+        <select
+          value={line.delivery}
+          aria-label={t("wishlist.delivery.label")}
+          onChange={(event) => {
+            const delivery = toDelivery(event.target.value);
+            if (delivery) {
+              onBulk(ids, { delivery });
+            }
+          }}
+          className={WISHLIST_INPUT_CLASS}
+        >
+          {line.delivery === "ANY" && (
+            <option value="ANY" disabled>
+              {t("wishlist.delivery.ANY")}
+            </option>
+          )}
+          {sortAlphabetically(CHOSEN_DELIVERIES, (delivery) => t(`wishlist.delivery.${delivery}`), i18n.language).map((delivery) => (
+            <option key={delivery} value={delivery}>
+              {t(`wishlist.delivery.${delivery}`)}
+            </option>
+          ))}
+        </select>
+      )}
       <select
         value={line.status}
         aria-label={t("wishlist.statusLabel")}

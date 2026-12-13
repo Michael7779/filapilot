@@ -6,6 +6,7 @@ import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 import { WishlistAvailabilityBadge } from "./WishlistAvailabilityBadge.js";
 import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
+import { WishlistAccessoryTag } from "./WishlistAccessoryTag.js";
 
 interface WishlistItemRowProps {
   item: WishlistItem;
@@ -42,7 +43,7 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, shop
           <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: STATUS_STYLE[item.status].bg, color: STATUS_STYLE[item.status].fg }}>
             {t(`wishlist.status.${item.status}`)}
           </span>
-          <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />
+          {item.kind === "ACCESSORY" ? <WishlistAccessoryTag shopUrl={item.shopUrl} /> : <WishlistDeliveryBadge delivery={item.delivery} warnIfAny={item.inOrder} />}
           {shopInfo && <WishlistAvailabilityBadge availability={shopInfo.availability} href={shopInfo.url} />}
           {shopInfo?.restockAt && (
             <span className="text-xs text-[var(--color-text-muted)]">

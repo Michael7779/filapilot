@@ -7,6 +7,16 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.62.0] - 2026-12-13
+
+### Added
+- Wishlist: Besides filament you can now wish for "Accessories & spare parts", for example an activated carbon filter or a nozzle. Pick the type at the top of the "Add wish" window.
+- Wishlist: For accessories you can paste the link to the product page. A title is suggested from it, and the lists show "Open in shop". Availability is not checked for accessories.
+- Wishlist: Accessories go into the order list without the "Spool or refill?" question, get a price per piece there and count in the settlement. They are left out when creating spools.
+
+### Changed
+- Wishlist: The order list now counts "pieces" instead of "spools".
+
 ## [0.61.1] - 2026-12-12
 
 ### Fixed

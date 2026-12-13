@@ -10,6 +10,8 @@ import { WishlistOrderLineRow } from "../../src/components/WishlistOrderLineRow.
 function wish(over: Partial<WishlistItem>): WishlistItem {
   return {
     id: "w1",
+    kind: "FILAMENT",
+    shopUrl: null,
     title: "Bambu Lab PLA Matte Zitronengelb",
     note: null,
     quantity: 1,

@@ -21,6 +21,8 @@
     }
   },
   "wishlist": {
+    "kind": { "label": "Type", "FILAMENT": "Filament", "ACCESSORY": "Accessories & spare parts" },
+    "accessory": { "badge": "Accessory", "shopUrl": "Shop link (optional)", "shopUrlHint": "Paste the address of the product page. A title is suggested from it.", "invalidUrl": "The link must start with https:// and must not contain spaces.", "openLink": "Open in shop" },
     "title": "Wishlist",
     "hint": "Instance-wide list for a group order – everyone sees who added what.",
     "itemTitle": "What do you need?",
@@ -133,6 +135,7 @@
     "tabs": { "list": "Wishlist", "order": "Order list ({{count}})", "settlement": "Settlement" },
     "price": {
       "label": "Price per spool",
+      "labelPiece": "Price per piece",
       "lineTotal": "{{quantity}}x = {{total}}",
       "suggestion": "Use suggestion {{price}}",
       "invalid": "Invalid amount",
@@ -175,12 +178,12 @@
       "noMatch": "No entries match the search and filters."
     },
     "order": {
-      "summary": "Selected: {{positions}} items, {{spools}} spools",
+      "summary": "Selected: {{positions}} items, {{spools}} pieces",
       "hint": "Everyone's wishes, sorted by manufacturer. Tick what is really being ordered. The status also applies in the wishlist.",
       "onlySelected": "Show selected only",
       "noneSelected": "Nothing selected for the order yet.",
       "noManufacturer": "No manufacturer",
-      "groupSummary": "{{selected}} of {{total}} items selected · {{spools}} spools",
+      "groupSummary": "{{selected}} of {{total}} items selected · {{spools}} pieces",
       "statusMixed": "Mixed",
       "selectAll": "Select all",
       "selectNone": "Clear selection",

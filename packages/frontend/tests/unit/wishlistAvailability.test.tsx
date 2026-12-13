@@ -11,6 +11,8 @@ import { availabilityOfItem, deliverableWishes, shopInfoOfItem } from "../../src
 function wish(over: Partial<WishlistItem>): WishlistItem {
   return {
     id: "w1",
+    kind: "FILAMENT",
+    shopUrl: null,
     title: "Bambu Lab PLA Matte Anthrazit",
     note: null,
     quantity: 1,

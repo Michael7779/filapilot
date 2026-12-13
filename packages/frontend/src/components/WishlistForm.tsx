@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { presetManufacturerId, type CreateWishlistItemInput, type Manufacturer, type Material, type WishlistDelivery, type WishlistItem } from "@filapilot/shared";
+import {
+  isSafeShopUrl,
+  presetManufacturerId,
+  titleFromShopUrl,
+  type CreateWishlistItemInput,
+  type Manufacturer,
+  type Material,
+  type WishlistDelivery,
+  type WishlistItem,
+  type WishlistKind
+} from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { fetchSpoolFormDefaults } from "../lib/spoolPhoto.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { WishlistColorSelect, colorOptionsFor, type WishlistColor } from "./WishlistColorSelect.js";
+import { WishlistKindSwitch } from "./WishlistKindSwitch.js";
 import { WishlistMaterialSelect, materialAfterManufacturerChange } from "./WishlistMaterialSelect.js";
 
 export const WISHLIST_INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-primary)]";
@@ -25,7 +36,11 @@ interface WishlistFormProps {
 // ESC und "Abbrechen" schliessen ihn ohne zu speichern.
 export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const [kind, setKind] = useState<WishlistKind>("FILAMENT");
+  const [shopUrl, setShopUrl] = useState("");
   const [title, setTitle] = useState("");
+  // Zuletzt automatisch gesetzter Titel: nur er (oder ein leeres Feld) darf durch einen neuen Vorschlag ersetzt werden
+  const autoTitle = useRef("");
   const [note, setNote] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
@@ -68,6 +83,8 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     if (!editing) {
       return;
     }
+    setKind(editing.kind);
+    setShopUrl(editing.shopUrl ?? "");
     setTitle(editing.title);
     setNote(editing.note ?? "");
     setQuantity(String(editing.quantity));
@@ -104,11 +121,44 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     setColor(keptColor);
     const combined = [nextManufacturerName, nextMaterialName, keptColor?.name].filter(Boolean).join(" ");
     if (combined) {
+      autoTitle.current = combined;
       setTitle(combined);
     }
   }
 
+  function suggestTitle(suggestion: string): void {
+    if (suggestion && (title === "" || title === autoTitle.current)) {
+      autoTitle.current = suggestion;
+      setTitle(suggestion);
+    }
+  }
+
+  function changeShopUrl(value: string): void {
+    setShopUrl(value);
+    suggestTitle(titleFromShopUrl(value));
+  }
+
+  // Ein automatisch aus Hersteller/Material/Farbe gebildeter Titel passt nicht zu Zubehoer
+  function changeKind(next: WishlistKind): void {
+    setKind(next);
+    if (next === "ACCESSORY" && title !== "" && title === autoTitle.current) {
+      autoTitle.current = titleFromShopUrl(shopUrl);
+      setTitle(autoTitle.current);
+    }
+  }
+
+  // Felder, die es fuer die jeweilige Art nicht gibt, werden leer geschickt
+  function kindFields(): Pick<CreateWishlistItemInput, "kind" | "shopUrl" | "materialId" | "colorName" | "colorHex" | "delivery"> {
+    if (kind === "ACCESSORY") {
+      return { kind, shopUrl: shopUrl.trim() || null, materialId: null, colorName: null, colorHex: null, delivery: "ANY" };
+    }
+    return { kind, shopUrl: null, materialId: materialId || null, colorName: color?.name ?? null, colorHex: color?.hex ?? null, delivery };
+  }
+
   function resetForm(): void {
+    setKind("FILAMENT");
+    setShopUrl("");
+    autoTitle.current = "";
     setTitle("");
     setNote("");
     setQuantity("1");
@@ -125,6 +175,10 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
       setError(t("wishlist.titleRequired"));
       return;
     }
+    if (kind === "ACCESSORY" && shopUrl.trim() && !isSafeShopUrl(shopUrl.trim())) {
+      setError(t("wishlist.accessory.invalidUrl"));
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -133,10 +187,7 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
         note: note.trim() ? note.trim() : null,
         quantity: Number(quantity) || 1,
         manufacturerId: manufacturerId || null,
-        materialId: materialId || null,
-        colorName: color?.name ?? null,
-        colorHex: color?.hex ?? null,
-        delivery
+        ...kindFields()
       };
       if (editing) {
         await apiRequest(`/wishlist/${editing.id}`, { method: "PATCH", body: JSON.stringify(input) });
@@ -161,10 +212,15 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-label={editing ? t("wishlist.editTitle") : t("wishlist.addTitle")}>
       <form onSubmit={(event) => void handleSubmit(event)} className="flex max-h-[92vh] w-full max-w-[640px] flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-white p-6">
         <h2 className="text-lg font-bold">{editing ? t("wishlist.editTitle") : t("wishlist.addTitle")}</h2>
+        <WishlistKindSwitch value={kind} onChange={changeKind} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
             {t("spools.manufacturer")}
-            <select value={manufacturerId} onChange={(event) => applyCatalogPick(event.target.value, materialId, color)} className={WISHLIST_INPUT_CLASS}>
+            <select
+              value={manufacturerId}
+              onChange={(event) => (kind === "ACCESSORY" ? setManufacturerId(event.target.value) : applyCatalogPick(event.target.value, materialId, color))}
+              className={WISHLIST_INPUT_CLASS}
+            >
               <option value="">{t("wishlist.anyManufacturer")}</option>
               {sortAlphabetically(manufacturers, (manufacturer) => manufacturer.name, i18n.language).map((manufacturer) => (
                 <option key={manufacturer.id} value={manufacturer.id}>
@@ -173,30 +229,41 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
               ))}
             </select>
           </label>
-          <WishlistMaterialSelect
-            materials={materials}
-            manufacturerId={manufacturerId}
-            value={materialId}
-            onChange={(next) => applyCatalogPick(manufacturerId, next, color)}
-            className={WISHLIST_INPUT_CLASS}
-          />
-          <WishlistColorSelect
-            value={color}
-            onChange={(next) => applyCatalogPick(manufacturerId, materialId, next)}
-            manufacturerName={manufacturerName}
-            materialName={materialName}
-            className={WISHLIST_INPUT_CLASS}
-          />
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
-            {t("wishlist.delivery.label")}
-            <select value={delivery} onChange={(event) => setDelivery(toDelivery(event.target.value))} className={WISHLIST_INPUT_CLASS}>
-              {sortAlphabetically(DELIVERY_OPTIONS, (option) => t(`wishlist.delivery.${option}`), i18n.language).map((option) => (
-                <option key={option} value={option}>
-                  {t(`wishlist.delivery.${option}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {kind === "FILAMENT" && (
+            <>
+            <WishlistMaterialSelect
+              materials={materials}
+              manufacturerId={manufacturerId}
+              value={materialId}
+              onChange={(next) => applyCatalogPick(manufacturerId, next, color)}
+              className={WISHLIST_INPUT_CLASS}
+            />
+            <WishlistColorSelect
+              value={color}
+              onChange={(next) => applyCatalogPick(manufacturerId, materialId, next)}
+              manufacturerName={manufacturerName}
+              materialName={materialName}
+              className={WISHLIST_INPUT_CLASS}
+            />
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
+              {t("wishlist.delivery.label")}
+              <select value={delivery} onChange={(event) => setDelivery(toDelivery(event.target.value))} className={WISHLIST_INPUT_CLASS}>
+                {sortAlphabetically(DELIVERY_OPTIONS, (option) => t(`wishlist.delivery.${option}`), i18n.language).map((option) => (
+                  <option key={option} value={option}>
+                    {t(`wishlist.delivery.${option}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            </>
+          )}
+          {kind === "ACCESSORY" && (
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)] sm:col-span-2">
+              {t("wishlist.accessory.shopUrl")}
+              <input type="url" value={shopUrl} onChange={(event) => changeShopUrl(event.target.value)} className={WISHLIST_INPUT_CLASS} />
+              <span className="text-xs font-normal text-[var(--color-text-muted)]">{t("wishlist.accessory.shopUrlHint")}</span>
+            </label>
+          )}
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)] sm:col-span-2">
             {t("wishlist.itemTitle")}
             <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} className={WISHLIST_INPUT_CLASS} />

@@ -6,7 +6,9 @@ import {
   createWishlistItemInputSchema,
   setWishlistOrderCostInputSchema,
   updateWishlistItemInputSchema,
+  wishlistKindViolation,
   type BulkUpdateWishlistInput,
+  type UpdateWishlistItemInput,
   type WishlistItem,
   type WishlistOrderCost
 } from "@filapilot/shared";
@@ -25,6 +27,8 @@ const WISHLIST_INCLUDE = { manufacturer: { select: { name: true } }, material: {
 
 interface WishlistRow {
   id: string;
+  kind: WishlistItem["kind"];
+  shopUrl: string | null;
   title: string;
   note: string | null;
   quantity: number;
@@ -49,6 +53,8 @@ interface WishlistRow {
 function toPublic(row: WishlistRow): WishlistItem {
   return {
     id: row.id,
+    kind: row.kind,
+    shopUrl: row.shopUrl,
     title: row.title,
     note: row.note,
     quantity: row.quantity,
@@ -77,6 +83,8 @@ function describeItem(row: { title: string; quantity: number }): string {
 
 function contentSnapshot(row: WishlistRow): Record<string, unknown> {
   return {
+    kind: row.kind,
+    shopUrl: row.shopUrl,
     title: row.title,
     note: row.note,
     quantity: row.quantity,
@@ -119,22 +127,49 @@ async function assertCatalogRefsExist(manufacturerId?: string | null, materialId
 // Preisen. Abgelehnt wird der WECHSEL - ein Wunsch auf "egal" kommt nicht in die Bestellliste, und ein Wunsch in der
 // Bestellliste wird nicht zurueck auf "egal" gestellt. Altbestand (schon in der Bestellliste, vor der Lieferform angelegt)
 // bleibt dadurch normal bearbeitbar, solange sich daran nichts aendert.
-function assertDeliveryDecided(before: { inOrder: boolean; delivery: string }, input: { inOrder?: boolean | undefined; delivery?: string | undefined }): void {
+function assertDeliveryDecided(before: WishlistRow, input: UpdateWishlistItemInput): void {
+  if ((input.kind ?? before.kind) === "ACCESSORY") {
+    return;
+  }
+  const becomesFilament = before.kind === "ACCESSORY";
   const nextInOrder = input.inOrder ?? before.inOrder;
   const nextDelivery = input.delivery ?? before.delivery;
   const joinsOrder = input.inOrder === true && !before.inOrder;
   const resetsToAny = input.delivery === "ANY" && before.delivery !== "ANY";
-  if (nextInOrder && nextDelivery === "ANY" && (joinsOrder || resetsToAny)) {
+  if (nextInOrder && nextDelivery === "ANY" && (joinsOrder || resetsToAny || becomesFilament)) {
     throw new AppError("VALIDATION_ERROR", "Bitte zuerst festlegen, ob es Filament mit Spule oder eine Nachfuellung sein soll.");
   }
 }
 
+function assertKindFits(wish: Parameters<typeof wishlistKindViolation>[0]): void {
+  const violation = wishlistKindViolation(wish);
+  if (violation) {
+    throw new AppError("VALIDATION_ERROR", violation);
+  }
+}
+
+// Der Stand nach einer Aenderung: nicht mitgeschickte Felder bleiben, wie sie sind (null heisst "entfernen").
+function assertUpdateFitsKind(before: WishlistRow, input: UpdateWishlistItemInput): void {
+  const next = <T>(value: T | undefined, current: T): T => (value === undefined ? current : value);
+  assertKindFits({
+    kind: next(input.kind, before.kind),
+    shopUrl: next(input.shopUrl, before.shopUrl),
+    materialId: next(input.materialId, before.materialId),
+    colorName: next(input.colorName, before.colorName),
+    colorHex: next(input.colorHex, before.colorHex),
+    delivery: next<string>(input.delivery, before.delivery)
+  });
+}
+
 // Sammel-Route: Wuensche auf "egal" duerfen nur mit einer mitgeschickten Lieferform in die Bestellliste (alles oder nichts).
 async function assertBulkDeliveryDecided(input: BulkUpdateWishlistInput): Promise<void> {
+  if (input.delivery !== undefined && (await prisma.wishlistItem.count({ where: { id: { in: input.ids }, kind: "ACCESSORY" } })) > 0) {
+    throw new AppError("VALIDATION_ERROR", "Zubehoer hat keine Lieferform (Spule oder Nachfuellung).");
+  }
   if (input.inOrder !== true || input.delivery !== undefined) {
     return;
   }
-  const undecided = await prisma.wishlistItem.count({ where: { id: { in: input.ids }, delivery: "ANY", inOrder: false } });
+  const undecided = await prisma.wishlistItem.count({ where: { id: { in: input.ids }, kind: "FILAMENT", delivery: "ANY", inOrder: false } });
   if (undecided > 0) {
     throw new AppError("VALIDATION_ERROR", "Bitte zuerst festlegen, ob es Filament mit Spule oder eine Nachfuellung sein soll.");
   }
@@ -164,6 +199,8 @@ function describeBulkChanges(input: BulkUpdateWishlistInput): string[] {
 // (offen/bestellt/erledigt) darf bewusst jeder aktive Nutzer setzen, damit alle an der Sammelbestellung mitwirken
 // koennen; ein mitgeschickter Hersteller/Material-Verweis wird gegen die Stammdaten geprueft (400 bei unbekannt).
 // Negativ-Tests: kein Cookie -> 401, fremder Inhalt aendern/loeschen -> 403, fremden Status setzen -> 200 (erlaubt).
+// Zubehoer (Art und Shop-Link sind Inhalt): Link nur https ohne Zugangsdaten (sonst 400), keine Kombination mit Material,
+// Farbe oder Lieferform (400). Negativ-Tests: tests/security/wishlistAccessory.test.ts.
 // SCOPE: user
 wishlistRouter.get(
   "/",
@@ -210,6 +247,7 @@ wishlistRouter.post(
   ...requireActiveUser,
   asyncHandler(async (req, res) => {
     const input = createWishlistItemInputSchema.parse(req.body);
+    assertKindFits(input);
     await assertCatalogRefsExist(input.manufacturerId, input.materialId);
     const user = getAuthenticatedUser(req);
     const created = await prisma.wishlistItem.create({
@@ -323,6 +361,7 @@ wishlistRouter.patch(
     if (touchesContent && user.role !== "ADMIN" && user.id !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefuegt hat oder ein Admin darf ihn aendern.");
     }
+    assertUpdateFitsKind(before, input);
     assertDeliveryDecided(before, input);
 
     const updated = await prisma.wishlistItem.update({

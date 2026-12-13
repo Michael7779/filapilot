@@ -53,7 +53,7 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
   const { t, i18n } = useTranslation();
   const [onlySelected, setOnlySelected] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
-  const stockable = items.filter((item) => item.inOrder && !item.stockedAt).length;
+  const stockable = items.filter((item) => item.kind === "FILAMENT" && item.inOrder && !item.stockedAt).length;
   // Aufnehmen in die Bestellliste, wartet auf die Antwort "Spule oder Nachfuellung?" (nur wenn Wuensche noch auf "egal" stehen)
   const [pending, setPending] = useState<{ ids: string[]; patch: BulkPatch; undecided: string[] } | null>(null);
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeShopUrl } from "../wishlistAccessory.js";
 
 const colorNameSchema = z.string().trim().min(1).max(60);
 // Ganze Cent-Betraege, wie bei den Spulenpreisen (max. 10.000 EUR)
@@ -16,8 +17,15 @@ export type WishlistDelivery = z.infer<typeof wishlistDeliverySchema>;
 export const wishlistChosenDeliverySchema = z.enum(["SPOOL", "REFILL"]);
 export type WishlistChosenDelivery = z.infer<typeof wishlistChosenDeliverySchema>;
 
+// Art des Wunsches: Filament oder Zubehoer & Ersatzteile (ohne Material, Farbe und Lieferform, dafuer mit Shop-Link).
+export const wishlistKindSchema = z.enum(["FILAMENT", "ACCESSORY"]);
+export type WishlistKind = z.infer<typeof wishlistKindSchema>;
+const shopUrlSchema = z.string().trim().refine(isSafeShopUrl, "Der Link muss eine https-Adresse ohne Zugangsdaten sein.");
+
 export const wishlistItemSchema = z.object({
   id: z.string().uuid(),
+  kind: wishlistKindSchema,
+  shopUrl: z.string().nullable(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).nullable(),
   quantity: z.number().int().min(1).max(999),
@@ -53,6 +61,8 @@ export const createWishlistItemInputSchema = z.object({
   note: z.string().trim().max(500).nullable().default(null),
   quantity: z.number().int().min(1).max(999).default(1),
   delivery: wishlistDeliverySchema.default("ANY"),
+  kind: wishlistKindSchema.default("FILAMENT"),
+  shopUrl: shopUrlSchema.nullable().optional().default(null),
   manufacturerId: z.string().uuid().nullable().optional().default(null),
   materialId: z.string().uuid().nullable().optional().default(null),
   colorName: colorNameSchema.nullable().optional().default(null),
@@ -69,6 +79,8 @@ export const updateWishlistItemInputSchema = z
     quantity: z.number().int().min(1).max(999),
     status: wishlistStatusSchema,
     delivery: wishlistDeliverySchema,
+    kind: wishlistKindSchema,
+    shopUrl: shopUrlSchema.nullable(),
     inOrder: z.boolean(),
     unitPriceCents: priceCentsSchema.nullable(),
     manufacturerId: z.string().uuid().nullable(),
@@ -98,7 +110,7 @@ export const bulkUpdateWishlistInputSchema = z
   );
 export type BulkUpdateWishlistInput = z.infer<typeof bulkUpdateWishlistInputSchema>;
 
-export const CONTENT_FIELDS = ["title", "note", "quantity", "manufacturerId", "materialId", "colorName", "colorHex"] as const;
+export const CONTENT_FIELDS = ["kind", "shopUrl", "title", "note", "quantity", "manufacturerId", "materialId", "colorName", "colorHex"] as const;
 
 // Nebenkosten je Hersteller fuer die Abrechnung (Versand und Rabatt in Cent); strict() lehnt fremde Schluessel ab.
 export const wishlistOrderCostSchema = z.object({

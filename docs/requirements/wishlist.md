@@ -159,6 +159,33 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
   Klammer gelesen; folgt hinter der Verfuegbarkeit ein eigener Block mit dem durchgestrichenen Preis (`priceSpecification`), gilt der erste Preis (der aktuelle), nicht der
   durchgestrichene. Test: `tests/unit/bambuShop.test.ts` (reduzierte Artikel); zusaetzlich gegen die echten Seiten von PLA Matte, PLA Basic, PLA Pure und TPU for AMS geprueft.
 
+## 1.1.2 Zubehoer und Ersatzteile (ab 0.62.0)
+
+Threat-Model: Anonyme kommen nicht an die Routen; ein eingeloggter Nutzer koennte einen gefaehrlichen Link speichern, den
+andere anklicken, oder an fremden Wuenschen Art oder Link aendern. Serverseitig erzwungen: Link nur https ohne Zugangsdaten,
+Art und Link sind Inhalt (nur Ersteller oder Admin), Zubehoer hat weder Material noch Farbe noch Lieferform, aus Zubehoer
+entsteht keine Spule. Der Link wird nur gespeichert und angezeigt, nie vom Server abgerufen.
+
+- **R39**: ✅ Ein Wunsch hat eine Art `kind` (`FILAMENT`, Standard, oder `ACCESSORY`); Zubehoer kann zusaetzlich einen `shopUrl`
+  tragen (https, ohne Zugangsdaten, hoechstens 500 Zeichen, sonst 400). Zubehoer mit Material, Farbe oder Lieferform und
+  Filament mit Shop-Link werden abgewiesen (400), beim Anlegen wie beim Aendern (geprueft wird der Stand nach der Aenderung).
+  Art und Link aendert nur Ersteller oder Admin (403), anonym 401. Test: `tests/security/wishlistAccessory.test.ts`
+- **R40**: ✅ Zubehoer kommt ohne Lieferform in die Bestellliste (einzeln und Sammel-Route); eine Lieferform laesst sich ihm nicht
+  geben (400, Sammel-Route alles oder nichts). Wird Zubehoer in der Bestellliste zu Filament, muss die Lieferform mitkommen.
+  In der Bestellliste gibt es fuer Zubehoer keine Lieferform-Auswahl, "Preis je Stueck" und eigene Positionen getrennt von
+  Filament. Es zaehlt in der Abrechnung mit. Test: `tests/security/wishlistAccessory.test.ts`,
+  `tests/unit/wishlistAccessory.test.ts`, `packages/frontend/tests/unit/wishlistAccessory.test.tsx`
+- **R41**: ✅ Aus Zubehoer entstehen keine Spulen: nicht in der Vorschau "Spulen im Bestand anlegen" und auch nicht bei direktem
+  Aufruf. Test: `tests/security/wishlistAccessory.test.ts`
+- **R42**: ✅ Der Dialog fragt zuerst die Art ab. Bei Zubehoer gibt es Hersteller, Shop-Link, Titel, Menge und Notiz; aus dem Link
+  entsteht ohne Abruf ein Titelvorschlag (`titleFromShopUrl`), der einen selbst geschriebenen Titel nicht ueberschreibt. Die
+  Listen zeigen die Marke "Zubehoer" und den Link (neuer Tab, `rel="noopener noreferrer"`, nur https).
+  Test: `tests/unit/wishlistAccessory.test.ts`, `packages/frontend/tests/unit/wishlistAccessory.test.tsx`; Dialog, Titelvorschlag
+  und Bestellliste zusaetzlich im Browser geprueft.
+
+Grenzen: keine Lieferbarkeits-Anzeige fuer Zubehoer; Zubehoer aus hochgeladenen Bestellbestaetigungen wird weiterhin nicht
+uebernommen (es steht dort unter "Nicht uebernommen").
+
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,
   siehe R17. Die Wunschliste selbst bleibt eine Liste einzelner Wuensche.

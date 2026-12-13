@@ -104,8 +104,17 @@ model User {
 // Instanzweite Wunschliste (nicht pro Lager) fuer eine Sammelbestellung: jeder eingeloggte Nutzer sieht und ergaenzt
 // sie, damit klar ist, wer was braucht. userId ist bewusst optional (SetNull) und der Name eine Momentaufnahme -
 // der Eintrag bleibt lesbar, auch wenn der Benutzer geloescht wird.
+enum WishlistKind {
+  FILAMENT
+  ACCESSORY
+}
+
 model WishlistItem {
   id              String         @id @default(uuid())
+  // Filament oder Zubehoer & Ersatzteile; Zubehoer hat kein Material, keine Farbe und keine Lieferform.
+  kind            WishlistKind   @default(FILAMENT)
+  // Adresse der Produktseite (nur Zubehoer, nur https) - wird angezeigt, nie vom Server abgerufen.
+  shopUrl         String?
   title           String
   note            String?
   quantity        Int            @default(1)

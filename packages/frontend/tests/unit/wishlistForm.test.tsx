@@ -9,6 +9,8 @@ import { WishlistMaterialSelect, materialAfterManufacturerChange } from "../../s
 
 const item: WishlistItem = {
   id: "w1",
+  kind: "FILAMENT",
+  shopUrl: null,
   title: "Bambu Lab PLA Matte Zitronengelb",
   note: null,
   quantity: 1,

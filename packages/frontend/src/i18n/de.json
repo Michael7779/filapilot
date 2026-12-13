@@ -21,6 +21,8 @@
     }
   },
   "wishlist": {
+    "kind": { "label": "Art", "FILAMENT": "Filament", "ACCESSORY": "Zubehör & Ersatzteile" },
+    "accessory": { "badge": "Zubehör", "shopUrl": "Shop-Link (optional)", "shopUrlHint": "Füge die Adresse der Produktseite ein. Daraus entsteht ein Titelvorschlag.", "invalidUrl": "Der Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.", "openLink": "Im Shop öffnen" },
     "title": "Wunschliste",
     "hint": "Instanzweite Liste für eine Sammelbestellung – jeder sieht, wer was hinzugefügt hat.",
     "itemTitle": "Was brauchst du?",
@@ -133,6 +135,7 @@
     "tabs": { "list": "Wunschliste", "order": "Bestellliste ({{count}})", "settlement": "Abrechnung" },
     "price": {
       "label": "Preis je Spule",
+      "labelPiece": "Preis je Stück",
       "lineTotal": "{{quantity}}x = {{total}}",
       "suggestion": "Vorschlag {{price}} übernehmen",
       "invalid": "Ungültiger Betrag",
@@ -175,12 +178,12 @@
       "noMatch": "Keine Einträge passen zu Suche und Filter."
     },
     "order": {
-      "summary": "Ausgewählt: {{positions}} Positionen, {{spools}} Spulen",
+      "summary": "Ausgewählt: {{positions}} Positionen, {{spools}} Stück",
       "hint": "Alle Wünsche aller Nutzer, nach Hersteller sortiert. Mit dem Haken legst du fest, was wirklich bestellt wird. Der Status gilt auch in der Wunschliste.",
       "onlySelected": "Nur Ausgewählte zeigen",
       "noneSelected": "Noch nichts für die Bestellung ausgewählt.",
       "noManufacturer": "Ohne Hersteller",
-      "groupSummary": "{{selected}} von {{total}} Positionen ausgewählt · {{spools}} Spulen",
+      "groupSummary": "{{selected}} von {{total}} Positionen ausgewählt · {{spools}} Stück",
       "statusMixed": "Gemischt",
       "selectAll": "Alle wählen",
       "selectNone": "Auswahl aufheben",

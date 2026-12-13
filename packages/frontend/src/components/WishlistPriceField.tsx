@@ -3,6 +3,8 @@ import { formatEuro } from "../lib/formatEuro.js";
 import { EuroField } from "./EuroField.js";
 
 interface WishlistPriceFieldProps {
+  // "Preis je Spule" bzw. bei Zubehoer "Preis je Stueck"
+  label: string;
   // Menge, auf die sich die Summe bezieht (ausgewaehlte Menge der Zeile)
   quantity: number;
   unitPriceCents: number | null;
@@ -14,11 +16,11 @@ interface WishlistPriceFieldProps {
 }
 
 // Preis je Spule in der Bestellliste, mit Summe der Zeile (Menge mal Preis) und Vorschlag aus den Stammdaten.
-export function WishlistPriceField({ quantity, unitPriceCents, mixed, suggestionCents, onChange }: WishlistPriceFieldProps): React.JSX.Element {
+export function WishlistPriceField({ label, quantity, unitPriceCents, mixed, suggestionCents, onChange }: WishlistPriceFieldProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   return (
     <div className="mt-2 flex flex-wrap items-end gap-3">
-      <EuroField label={t("wishlist.price.label")} cents={unitPriceCents} onCommit={onChange} />
+      <EuroField label={label} cents={unitPriceCents} onCommit={onChange} />
       {unitPriceCents !== null && (
         <span className="pb-1.5 text-sm font-medium tabular-nums">
           {t("wishlist.price.lineTotal", { quantity, total: formatEuro(quantity * unitPriceCents, i18n.language) })}

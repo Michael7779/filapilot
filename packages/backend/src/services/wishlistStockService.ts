@@ -79,7 +79,7 @@ async function editableInventories(user: Actor): Promise<{ id: string; name: str
 export async function buildStockPreview(user: Actor): Promise<WishlistStockPreview> {
   const [items, inventories] = await Promise.all([
     prisma.wishlistItem.findMany({
-      where: { inOrder: true, stockedAt: null },
+      where: { inOrder: true, stockedAt: null, kind: "FILAMENT" },
       orderBy: { createdAt: "asc" },
       take: 500,
       include: ITEM_INCLUDE

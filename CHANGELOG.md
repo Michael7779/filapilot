@@ -8,6 +8,16 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.62.0] - 2026-12-13
+
+### Hinzugefuegt
+- Wunschliste: Neben Filament kannst du jetzt „Zubehör & Ersatzteile“ wünschen, zum Beispiel einen Aktivkohlefilter oder eine Düse. Wähle die Art oben im Fenster „Wunsch hinzufügen“.
+- Wunschliste: Bei Zubehör kannst du den Link zur Produktseite einfügen. Daraus entsteht ein Titelvorschlag, und die Listen zeigen „Im Shop öffnen“. Die Lieferbarkeit wird bei Zubehör nicht geprüft.
+- Wunschliste: Zubehör kommt ohne die Frage „Spule oder Nachfüllung?“ in die Bestellliste, bekommt dort einen Preis je Stück und zählt in der Abrechnung mit. Beim Anlegen von Spulen wird es ausgelassen.
+
+### Geändert
+- Wunschliste: In der Bestellliste heißen die Mengen jetzt „Stück“ statt „Spulen“.
+
 ## [0.61.1] - 2026-12-12
 
 ### Behoben

@@ -45,6 +45,8 @@ function groupItem(over: Partial<GroupItem>): GroupItem {
     materialName: null,
     colorName: null,
     colorHex: null,
+    kind: "FILAMENT",
+    shopUrl: null,
     delivery: "ANY",
     ...over
   };
@@ -261,10 +263,10 @@ describe("presetManufacturerId: vorbelegter Hersteller im Wunschlisten-Formular"
 
 describe("undecidedDeliveryIds: welche Wuensche brauchen erst eine Lieferform", () => {
   const items = [
-    { id: "a", delivery: "ANY" as const, inOrder: false },
-    { id: "b", delivery: "SPOOL" as const, inOrder: false },
-    { id: "c", delivery: "ANY" as const, inOrder: true },
-    { id: "d", delivery: "REFILL" as const, inOrder: false }
+    { id: "a", kind: "FILAMENT" as const, delivery: "ANY" as const, inOrder: false },
+    { id: "b", kind: "FILAMENT" as const, delivery: "SPOOL" as const, inOrder: false },
+    { id: "c", kind: "FILAMENT" as const, delivery: "ANY" as const, inOrder: true },
+    { id: "d", kind: "FILAMENT" as const, delivery: "REFILL" as const, inOrder: false }
   ];
 
   it("nennt nur Wuensche auf egal, die noch nicht in der Bestellliste sind und in der Anfrage vorkommen", () => {

@@ -37,6 +37,7 @@ export * from "./schemas/spoolDrying.js";
 export * from "./schemas/spoolWeigh.js";
 export * from "./schemas/spoolmanImport.js";
 export * from "./wishlistMatch.js";
+export * from "./wishlistAccessory.js";
 export * from "./bambuShop.js";
 export * from "./wishlistOrder.js";
 export * from "./wishlistSettlement.js";
