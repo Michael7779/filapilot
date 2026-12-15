@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
-import { isNavActive, visibleNavItems } from "../lib/navItems.js";
+import { bottomNavItems, isNavActive } from "../lib/navItems.js";
 import { useAccess } from "../hooks/useAccess.js";
 import { NavIcon } from "./NavIcons.js";
 
@@ -16,7 +16,7 @@ export function BottomNav(): React.JSX.Element {
       aria-label={t("app.name")}
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--color-border)] bg-[var(--color-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {visibleNavItems(access).map((item) => {
+      {bottomNavItems(access).map((item) => {
         const active = isNavActive(location.pathname, item.href);
         return (
           <Link

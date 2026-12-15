@@ -99,3 +99,23 @@
   zuerst aber die neue Liste (`importColorName`). Preise der neuen Linien sind leer (unbekannt). Tests:
   `tests/unit/bambuCatalog.test.ts`, `tests/unit/manufacturerColorCatalog.test.ts`, `tests/unit/colorCatalog.test.ts`,
   `tests/integration/catalogPrices.test.ts`.
+
+## 1.3 Eigenschaften der Materialarten und Vergleich (ab 0.65.0)
+
+Threat-Model: Lesen darf jeder mit Freigabe der Filamentverwaltung, Aendern und Zuruecksetzen nur ein Admin (serverseitig `requireRole("ADMIN")`, nicht nur ausgeblendete
+Knoepfe); Eingaben werden mit Zod geprueft (Bereiche, Bezeichnung ohne Markup/Steuerzeichen, hoechstens 200 eigene Arten), die ID und der Schluessel kommen nie vom Client.
+Die neue Tabelle `material_profiles` gehoert zum Modell Material: die Materialart ergibt sich aus dem Namen (`materialTypeOf`).
+
+- **R48**: ✅ Ab 0.65.0: Zu jeder Materialart (PLA, PETG, ABS, ASA, HIPS, PA, PA-CF, PC, PETG-CF, PLA-CF, PVA, TPU) gibt es Eigenschaften zum Vergleichen: Bewertungen 1 bis 5
+  (Druckbarkeit, Festigkeit, Zaehigkeit, Hitzebestaendigkeit, Flexibilitaet, Wetterfestigkeit), Duesen- und Betttemperatur, Gehaeuse noetig, Trocknen (0 bis 2), gehaertete Duese,
+  Geruch (0 bis 2), Verzug (0 bis 2) und "Gut fuer". Standardwerte stehen im Code (`DEFAULT_MATERIAL_PROFILES`, Richtwerte, keine Datenblattwerte); in der Datenbank stehen nur
+  geaenderte oder zusaetzliche Eintraege (`mergeMaterialProfiles`). Test: `tests/unit/materialProfile.test.ts`
+- **R49**: ✅ Ab 0.65.0: `GET /api/material-profiles` (SCOPE user), `PUT /api/material-profiles/:type` und `DELETE /api/material-profiles/:type` (SCOPE global, nur Admin; Zuruecksetzen auf den
+  Standard bzw. Entfernen einer eigenen Art). Gross-/Kleinschreibung der Art zaehlt nicht, ungueltige Werte oder Bezeichnungen 400, ohne eigene Werte beim Zuruecksetzen 404, jede
+  Aenderung im Aenderungsprotokoll. Test: `tests/security/materialProfiles.test.ts` (401, 403, 400, 404)
+- **R50**: ✅ Ab 0.65.0: Seite "Vergleich" (`/vergleich`, Seitenleiste, auf dem Smartphone ueber den Link "Sorten vergleichen" im Dashboard): bis zu drei Materialarten ueber Dropdowns
+  (alphabetisch, jede Art nur in einer Spalte, die erste Spalte immer belegt), der beste Wert einer Bewertungszeile hinterlegt, Nachteile gelb, Spulen auf Lager im gewaehlten Lager.
+  Die Auswahl wird im Browser gemerkt, `?typ=PETG` stellt eine Art in die erste Spalte; ohne Vorgabe die drei Arten mit den meisten Spulen. Tests:
+  `packages/frontend/tests/unit/compareSelection.test.ts`, `compareTable.test.tsx`, `navAccess.test.ts`
+- **R51**: ✅ Ab 0.65.0: Einstellungen -> Filamente (nur Admins): Eigenschaften ansehen, im Dialog mit gefuehrter Auswahl aendern, auf den Standard zuruecksetzen und fuer weitere vorhandene
+  Materialarten anlegen. Test: `tests/security/materialProfiles.test.ts`

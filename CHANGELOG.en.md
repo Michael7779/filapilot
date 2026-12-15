@@ -7,6 +7,13 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.65.0] - 2026-12-15
+
+### Added
+- New "Compare" page: pick up to three material types (for example PLA, PETG, ASA) in drop-downs and see at a glance ease of printing, strength, toughness, heat resistance, flexibility, weather resistance, temperatures, whether an enclosure or drying is needed and what the material is good for. The best value in each row is highlighted, drawbacks are yellow. The "Spools in stock" row shows what you already have.
+- On the phone you reach the comparison through "Compare types" on the dashboard, on a computer also through the sidebar.
+- Settings → Filaments: admins can adjust the properties of the material types, reset them to the default and add them for further material types. The starting values are rules of thumb, not data-sheet values.
+
 ## [0.64.2] - 2026-12-15
 
 ### Changed

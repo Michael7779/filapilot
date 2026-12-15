@@ -9,6 +9,7 @@ import { EditUserModal } from "../components/EditUserModal.js";
 import { BackupManager } from "../components/BackupManager.js";
 import { AuditLogView } from "../components/AuditLogView.js";
 import { InventorySettings } from "../components/InventorySettings.js";
+import { MaterialProfileSettings } from "../components/MaterialProfileSettings.js";
 import { RestockNotifySetting } from "../components/RestockNotifySetting.js";
 import { useLogout } from "../hooks/useLogout.js";
 import { useAccess } from "../hooks/useAccess.js";
@@ -880,6 +881,7 @@ export function SettingsPage(): React.JSX.Element {
         <div className="flex flex-col gap-4">
           {settings && <DefaultManufacturerSetting settings={settings} onSaved={setSettings} />}
           <CatalogSection />
+          <MaterialProfileSettings />
           <CustomFieldSettings />
         </div>
       )}

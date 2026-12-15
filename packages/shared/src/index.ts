@@ -49,3 +49,4 @@ export * from "./schemas/sizzle.js";
 export * from "./sizzleOrder.js";
 export * from "./percent.js";
 export * from "./sizzleCatalog.js";
+export * from "./materialProfile.js";

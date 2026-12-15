@@ -12,6 +12,7 @@ import { settingsRouter } from "./routes/settings.js";
 import { backupsRouter } from "./routes/backups.js";
 import { auditRouter } from "./routes/audit.js";
 import { materialsRouter } from "./routes/materials.js";
+import { materialProfilesRouter } from "./routes/materialProfiles.js";
 import { manufacturersRouter } from "./routes/manufacturers.js";
 import { inventoriesRouter } from "./routes/inventories.js";
 import { bambuImportRouter } from "./routes/bambuImport.js";
@@ -65,6 +66,7 @@ export function createApp() {
   // Filamentverwaltung: nur mit Freigabe (Super-Admins immer), siehe middleware/access.ts
   const filament = requireFilamentAccess;
   app.use("/api/materials", ...filament, materialsRouter);
+  app.use("/api/material-profiles", ...filament, materialProfilesRouter);
   app.use("/api/manufacturers", ...filament, manufacturersRouter);
   app.use("/api/inventories/:id/bambu-import", ...filament, bambuConnectionRouter);
   app.use("/api/inventories/:id/bambu-import", ...filament, bambuImportRouter);

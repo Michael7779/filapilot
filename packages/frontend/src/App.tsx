@@ -27,6 +27,7 @@ import { SettingsPage } from "./pages/SettingsPage.js";
 import { PrintersPage } from "./pages/PrintersPage.js";
 import { StatsPage } from "./pages/StatsPage.js";
 import { WishlistPage } from "./pages/WishlistPage.js";
+import { ComparePage } from "./pages/ComparePage.js";
 import { SizzlePage } from "./pages/SizzlePage.js";
 import { useAccess } from "./hooks/useAccess.js";
 import { homePath } from "./lib/navItems.js";
@@ -40,6 +41,7 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/spools": "nav.spools",
   "/printers": "nav.printers",
   "/stats": "nav.stats",
+  "/vergleich": "nav.compare",
   "/wunschliste": "nav.wunschliste",
   "/sizzle": "nav.sizzle",
   "/settings": "nav.settings"
@@ -91,6 +93,7 @@ function AppContent(): React.JSX.Element {
       {access.filament && <Route path="/spools" element={<SpoolsPage />} />}
       {access.filament && <Route path="/printers" element={<PrintersPage />} />}
       {access.filament && <Route path="/stats" element={<StatsPage />} />}
+      {access.filament && <Route path="/vergleich" element={<ComparePage />} />}
       {access.filament && <Route path="/wunschliste" element={<WishlistPage />} />}
       {access.sizzle && <Route path="/sizzle" element={<SizzlePage />} />}
       <Route path="/settings/:tab?" element={<SettingsPage />} />

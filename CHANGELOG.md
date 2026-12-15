@@ -8,6 +8,16 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.65.0] - 2026-12-15
+
+### Hinzugefuegt
+- Neue Seite „Vergleich“: Wähle bis zu drei Materialarten (zum Beispiel PLA, PETG, ASA) in Auswahllisten und sieh auf einen Blick Druckbarkeit, Festigkeit, Zähigkeit, Hitzebeständigkeit, Flexibilität, Wetterfestigkeit, Temperaturen, ob ein Gehäuse oder Trocknen nötig ist und wofür das Material taugt. Der beste Wert jeder Zeile ist hervorgehoben, Nachteile sind gelb. Die Zeile „Spulen auf Lager“ zeigt, was du schon da hast.
+- Auf dem Smartphone erreichst du den Vergleich über „Sorten vergleichen“ im Dashboard, am Computer auch über die Seitenleiste.
+- Einstellungen → Filamente: Admins können die Eigenschaften der Materialarten anpassen, auf den Standard zurücksetzen und für weitere Materialarten anlegen. Die Startwerte sind Richtwerte, keine Datenblattwerte.
+
+### Hinweis zum Update
+- Eine neue Tabelle `material_profiles` kommt mit dem normalen Update-Skript dazu, ohne Datenverlust. Die Standardwerte stehen im Programm, in der Tabelle stehen nur geänderte Eigenschaften.
+
 ## [0.64.2] - 2026-12-15
 
 ### Geändert

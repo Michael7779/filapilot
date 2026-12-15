@@ -613,3 +613,32 @@ model Settings {
 
   @@map("settings")
 }
+
+// Eigenschaften einer Materialart (PLA, PETG, ...) zum Vergleichen. Gehoert zum Modell Material: die Art eines Materials ergibt sich
+// wie in der Statistik aus seinem Namen (materialTypeOf). Die Standardwerte stehen im Code (shared/materialProfile.ts); hier stehen nur
+// die Werte, die ein Admin geaendert oder fuer eine weitere Art angelegt hat. Loeschen einer Zeile stellt den Standard wieder her.
+// typeKey = kleingeschriebene Art, damit "pla" und "PLA" dieselbe Zeile sind.
+model MaterialProfile {
+  id             String   @id @default(uuid())
+  typeKey        String   @unique
+  type           String
+  printability   Int
+  strength       Int
+  toughness      Int
+  heatResistance Int
+  flexibility    Int
+  uvResistance   Int
+  nozzleMinC     Int
+  nozzleMaxC     Int
+  bedMinC        Int
+  bedMaxC        Int
+  enclosure      Boolean
+  drying         Int
+  abrasive       Boolean
+  odor           Int
+  warping        Int
+  useCases       String
+  updatedAt      DateTime @updatedAt
+
+  @@map("material_profiles")
+}

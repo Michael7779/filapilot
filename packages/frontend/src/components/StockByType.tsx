@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import type { SpoolWithRelations } from "@filapilot/shared";
 import { useExpandedSet } from "../hooks/useExpandedSet.js";
 import { groupStockByType } from "../lib/stockByType.js";
@@ -15,7 +16,12 @@ export function StockByType({ spools }: { spools: readonly SpoolWithRelations[] 
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-white p-4">
-      <h3 className="mb-3 text-sm font-semibold">{t("dashboard.stockByType")}</h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">{t("dashboard.stockByType")}</h3>
+        <Link to="/vergleich" className="text-xs font-medium" style={{ color: "var(--accent)" }}>
+          {t("compare.open")}
+        </Link>
+      </div>
       {groups.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t("dashboard.noStock")}</p>
       ) : (

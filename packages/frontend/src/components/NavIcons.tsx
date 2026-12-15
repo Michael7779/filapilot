@@ -29,6 +29,14 @@ const PATHS: Record<NavKey, React.ReactNode> = {
       <path d="M19 20v-6" />
     </>
   ),
+  compare: (
+    <>
+      <path d="M4 5h16" />
+      <path d="M8 5v14" />
+      <path d="M16 5v14" />
+      <path d="M4 12h16" />
+    </>
+  ),
   wunschliste: (
     <>
       <path d="M12 6l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" />
