@@ -9,12 +9,25 @@ import {
   type BambuShopState
 } from "./bambuShop.js";
 
-// Jede Seite wird mindestens einmal am Tag gelesen, nach einem genannten Termin alle paar Stunden (bis zu zwei Wochen lang).
-export const DAILY_CHECK_MS = 24 * 3_600_000;
-export const DUE_CHECK_MS = 6 * 3_600_000;
+// Der Zeitplan laeuft stuendlich; die Zeiten sind knapp darunter bzw. darueber angesetzt, damit eine Seite beim naechsten Durchlauf
+// faellig ist und nicht eine Stunde zu spaet (ein Zeitgeber kann ein paar Millisekunden zu frueh oder zu spaet ausloesen).
+// Jede Seite wird mindestens einmal am Tag gelesen. Nennt der Shop einen Termin und ist er erreicht, aber die Variante noch ausverkauft,
+// wird die Seite in den ersten Tagen jede Stunde gelesen (Filament ist nach dem Nachschub oft schnell wieder weg), danach seltener, weil
+// sich der Termin dann offenbar verschoben hat - bis zu zwei Wochen nach dem Termin.
+export const DAILY_CHECK_MS = 23 * 3_600_000;
+export const DUE_CHECK_MS = 55 * 60_000;
+export const DUE_FRESH_WINDOW_MS = 3 * 24 * 3_600_000;
+export const DUE_SLOW_CHECK_MS = 6 * 3_600_000;
 export const DUE_WINDOW_MS = 14 * 24 * 3_600_000;
-// Nach einem Fehler (Shop bremst, nicht erreichbar) wird diese Seite eine Weile nicht erneut versucht.
-export const FAILURE_BACKOFF_MS = 3 * 3_600_000;
+// Nach einem normalen Fehler (Netz, Zeitueberschreitung, Serverfehler) geht es beim naechsten Durchlauf weiter; bremst der Shop
+// ausdruecklich (429, 402, 403, 503), wird laenger gewartet, um die Sperre nicht zu verlaengern.
+export const FAILURE_BACKOFF_MS = 50 * 60_000;
+export const THROTTLE_BACKOFF_MS = 3 * 3_600_000;
+
+export interface ShopFailure {
+  at: number;
+  throttled: boolean;
+}
 
 export interface WatchableWish extends AvailabilitySubject {
   id: string;
@@ -30,12 +43,18 @@ export function shopHandleOfWish(item: AvailabilitySubject): string | null {
   return bambuShopHandle(item.manufacturerName, item.materialName);
 }
 
-// Ein im Shop genannter Termin, der erreicht ist (aber nicht laenger als zwei Wochen zurueckliegt), fuer eine noch ausverkaufte Variante
-function hasDueRestock(item: AvailabilitySubject, state: BambuShopState | null, now: number): boolean {
-  return relevantShopVariants(item, state).some((variant) => {
+// Wie oft eine Seite wegen eines erreichten Termins gelesen werden soll (null: kein erreichter Termin einer noch ausverkauften Variante,
+// der nicht laenger als zwei Wochen zurueckliegt)
+function dueCheckInterval(item: AvailabilitySubject, state: BambuShopState | null, now: number): number | null {
+  let interval: number | null = null;
+  for (const variant of relevantShopVariants(item, state)) {
     const at = variant.restockAt === null ? Number.NaN : Date.parse(variant.restockAt);
-    return !variant.available && at <= now && at >= now - DUE_WINDOW_MS;
-  });
+    if (!variant.available && at <= now && at >= now - DUE_WINDOW_MS) {
+      const wanted = now - at <= DUE_FRESH_WINDOW_MS ? DUE_CHECK_MS : DUE_SLOW_CHECK_MS;
+      interval = interval === null ? wanted : Math.min(interval, wanted);
+    }
+  }
+  return interval;
 }
 
 function groupByHandle(wishes: readonly AvailabilitySubject[]): Map<string, AvailabilitySubject[]> {
@@ -56,17 +75,23 @@ function ageOfPage(handle: string, state: BambuShopState | null, now: number): n
   return Number.isNaN(checked) ? Number.POSITIVE_INFINITY : now - checked;
 }
 
-function failedRecently(handle: string, failures: Readonly<Record<string, number>>, now: number): boolean {
-  const failedAt = Object.hasOwn(failures, handle) ? failures[handle] : undefined;
-  return failedAt !== undefined && now - failedAt < FAILURE_BACKOFF_MS;
+function failedRecently(handle: string, failures: Readonly<Record<string, ShopFailure>>, now: number): boolean {
+  const failure = Object.hasOwn(failures, handle) ? failures[handle] : undefined;
+  return failure !== undefined && now - failure.at < (failure.throttled ? THROTTLE_BACKOFF_MS : FAILURE_BACKOFF_MS);
+}
+
+// Das kleinste Intervall, in dem die Wuensche einer Seite wegen eines erreichten Termins nachgelesen werden sollen (null: keines)
+function shortestDueInterval(group: readonly AvailabilitySubject[], state: BambuShopState | null, now: number): number | null {
+  const intervals = group.map((wish) => dueCheckInterval(wish, state, now)).filter((value): value is number => value !== null);
+  return intervals.length > 0 ? Math.min(...intervals) : null;
 }
 
 // Die Seiten, die jetzt abgefragt werden sollen: nie gelesene, seit einem Tag nicht gelesene, und solche mit erreichtem Termin, die seit
-// einigen Stunden nicht gelesen wurden. Seiten mit einem Fehler in den letzten Stunden werden uebersprungen.
+// einer Stunde (in den ersten drei Tagen) bzw. sechs Stunden nicht gelesen wurden. Seiten mit einem Fehler werden kurz uebersprungen.
 export function handlesToCheck(
   wishes: readonly AvailabilitySubject[],
   state: BambuShopState | null,
-  failures: Readonly<Record<string, number>>,
+  failures: Readonly<Record<string, ShopFailure>>,
   now: number
 ): string[] {
   const due: string[] = [];
@@ -75,7 +100,8 @@ export function handlesToCheck(
       continue;
     }
     const age = ageOfPage(handle, state, now);
-    if (age >= DAILY_CHECK_MS || (age >= DUE_CHECK_MS && group.some((wish) => hasDueRestock(wish, state, now)))) {
+    const dueInterval = shortestDueInterval(group, state, now);
+    if (age >= DAILY_CHECK_MS || (dueInterval !== null && age >= dueInterval)) {
       due.push(handle);
     }
   }

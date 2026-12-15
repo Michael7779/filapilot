@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.64.1] - 2026-12-15
+
+### Changed
+- Wishlist: After the date the shop gives for a sold-out wish, FilaPilot now checks every hour instead of every 6 hours – for the first three days. If it is still not available, it checks less often. So the email arrives sooner when filament would be gone again quickly after a restock.
+- Wishlist: If reading a shop page fails once, FilaPilot tries again after about an hour instead of after 3 hours. It only waits longer when the shop explicitly slows requests down.
+
 ## [0.64.0] - 2026-12-15
 
 ### Added

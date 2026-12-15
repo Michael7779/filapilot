@@ -5,6 +5,7 @@ import {
   bambuShopProductUrl,
   parseShopVariantName,
   type BambuShopState,
+  type ShopFailure,
   type ShopVariant
 } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
@@ -105,6 +106,14 @@ export function extractShopVariants(page: string): ShopVariant[] {
 // Holt den Text einer Produktseite. Weiterleitungen werden nicht verfolgt (eine Pruefseite des Shops ist keine Antwort).
 export type ShopPageFetcher = (handle: string) => Promise<string>;
 
+// Antwortet der Shop mit einem Fehlerstatus; 429/402/403/503 gelten als "der Shop bremst" (Zeitplan wartet dann laenger)
+export class ShopHttpError extends Error {
+  constructor(public readonly status: number) {
+    super(`Antwort ${status}`);
+  }
+}
+const THROTTLE_STATUSES: readonly number[] = [402, 403, 429, 503];
+
 async function fetchProductPage(handle: string): Promise<string> {
   const response = await fetch(bambuShopProductUrl(handle), {
     redirect: "manual",
@@ -112,7 +121,7 @@ async function fetchProductPage(handle: string): Promise<string> {
     headers: { Accept: "text/html", "Accept-Language": "de-DE,de;q=0.9", "User-Agent": "FilaPilot (self-hosted)" }
   });
   if (!response.ok) {
-    throw new Error(`Antwort ${response.status}`);
+    throw new ShopHttpError(response.status);
   }
   const text = await response.text();
   if (text.length > MAX_PAGE_CHARS) {
@@ -132,7 +141,7 @@ export function setShopPageFetcherForTests(fetcher: ShopPageFetcher | null, paus
 
 const products: BambuShopState["products"] = {};
 // Wann das Lesen einer Seite zuletzt scheiterte (der Zeitplan wartet danach einige Stunden, statt den Shop zu bedraengen)
-const failedAt = new Map<string, number>();
+const failedAt = new Map<string, ShopFailure>();
 let lastRefreshStartedAt = 0;
 let running = false;
 
@@ -146,7 +155,7 @@ export function resetShopStateForTests(): void {
   running = false;
 }
 
-export function getShopFailures(): Record<string, number> {
+export function getShopFailures(): Record<string, ShopFailure> {
   return Object.fromEntries(failedAt);
 }
 
@@ -208,7 +217,7 @@ async function readPages(handles: readonly string[], now: number): Promise<numbe
       failedAt.delete(handle);
     } catch (err) {
       failed += 1;
-      failedAt.set(handle, now);
+      failedAt.set(handle, { at: now, throttled: err instanceof ShopHttpError && THROTTLE_STATUSES.includes(err.status) });
       logger.warn("Bambu-Shop: Produktseite nicht lesbar", { handle, err });
     }
   }

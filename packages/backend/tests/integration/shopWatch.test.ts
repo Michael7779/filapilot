@@ -1,7 +1,7 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/prisma.js";
-import { resetShopStateForTests, setShopPageFetcherForTests } from "../../src/services/bambuShopService.js";
+import { ShopHttpError, resetShopStateForTests, setShopPageFetcherForTests } from "../../src/services/bambuShopService.js";
 import { evaluateRestocks, runShopWatchTick, setRestockMailerForTests, type RestockMail } from "../../src/services/shopWatchService.js";
 import { resetInventoryData } from "../helpers/fixtures.js";
 
@@ -25,7 +25,7 @@ describe("Shop-Beobachtung: automatische Pruefung und E-Mail - Negativ- und Abla
   let mailResult = true;
   let mattePage = "";
   let fetched: string[] = [];
-  let failing = false;
+  let failing: false | "net" | "throttle" = false;
 
   async function user(name: string, notify = true): Promise<{ id: string }> {
     return prisma.user.create({ data: { username: name, email: `${name}@example.test`, passwordHash: "x", notifyWishlistRestock: notify }, select: { id: true } });
@@ -73,8 +73,11 @@ describe("Shop-Beobachtung: automatische Pruefung und E-Mail - Negativ- und Abla
     });
     setShopPageFetcherForTests(async (handle) => {
       fetched.push(handle);
+      if (failing === "throttle") {
+        throw new ShopHttpError(429);
+      }
       if (failing) {
-        throw new Error("Antwort 429");
+        throw new Error("Zeitueberschreitung");
       }
       return handle === "silicone-tube" ? TUBE_PAGE : mattePage;
     }, 0);
@@ -105,8 +108,8 @@ describe("Shop-Beobachtung: automatische Pruefung und E-Mail - Negativ- und Abla
     assert.equal(fetched.length, 1, "vor dem Termin keine neue Abfrage");
     assert.equal(mails.length, 0);
 
-    await runShopWatchTick(T0 + 7 * HOUR);
-    assert.equal(fetched.length, 2, "nach dem Termin wird neu gelesen");
+    await runShopWatchTick(T0 + 2 * HOUR + 60_000);
+    assert.equal(fetched.length, 2, "kurz nach dem Termin wird neu gelesen");
     assert.equal(mails.length, 1);
     assert.equal(mails[0]?.toEmail, "watchalice@example.test");
     assert.match(mails[0]?.title ?? "", /PLA Matte/);
@@ -187,15 +190,28 @@ describe("Shop-Beobachtung: automatische Pruefung und E-Mail - Negativ- und Abla
     assert.equal(mails.length, 1);
   });
 
-  it("wartet nach einem Fehler des Shops, statt ihn stuendlich zu bedraengen", async () => {
+  it("versucht es nach einem normalen Fehler beim naechsten stuendlichen Durchlauf erneut, aber nicht schon nach Minuten", async () => {
     await wish(alice);
-    failing = true;
+    failing = "net";
     await runShopWatchTick(T0);
     assert.equal(fetched.length, 1);
-    await runShopWatchTick(T0 + HOUR);
-    assert.equal(fetched.length, 1, "innerhalb von drei Stunden kein neuer Versuch");
+    await runShopWatchTick(T0 + 10 * 60_000);
+    assert.equal(fetched.length, 1, "kurz danach kein neuer Versuch");
     failing = false;
-    await runShopWatchTick(T0 + 4 * HOUR);
+    await runShopWatchTick(T0 + HOUR);
+    assert.equal(fetched.length, 2, "beim naechsten stuendlichen Durchlauf wieder");
+  });
+
+  it("wartet laenger, wenn der Shop ausdruecklich bremst (429)", async () => {
+    await wish(alice);
+    failing = "throttle";
+    await runShopWatchTick(T0);
+    assert.equal(fetched.length, 1);
+    failing = false;
+    await runShopWatchTick(T0 + HOUR);
+    await runShopWatchTick(T0 + 2 * HOUR);
+    assert.equal(fetched.length, 1, "innerhalb von drei Stunden kein neuer Versuch");
+    await runShopWatchTick(T0 + 3 * HOUR + 60_000);
     assert.equal(fetched.length, 2);
   });
 

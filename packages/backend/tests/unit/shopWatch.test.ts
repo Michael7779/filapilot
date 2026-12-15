@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import {
   DAILY_CHECK_MS,
   DUE_CHECK_MS,
+  DUE_FRESH_WINDOW_MS,
+  DUE_SLOW_CHECK_MS,
   FAILURE_BACKOFF_MS,
+  THROTTLE_BACKOFF_MS,
   handlesToCheck,
   planRestock,
   shopHandleOfWish,
@@ -56,12 +59,26 @@ describe("Shop-Beobachtung: welche Seiten jetzt abgefragt werden", () => {
     assert.deepEqual(handlesToCheck([tpu()], stateOf(DAILY_CHECK_MS - HOUR, sold(null)), {}, NOW), []);
   });
 
-  it("fragt nach dem genannten Termin alle paar Stunden ab, vorher nicht", () => {
+  it("fragt nach dem genannten Termin jede Stunde ab, vorher nicht", () => {
     const future = sold(iso(NOW + 2 * HOUR));
     const past = sold(iso(NOW - HOUR));
-    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, future), {}, NOW), []);
-    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, past), {}, NOW), ["tpu-for-ams"]);
-    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS - HOUR, past), {}, NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + 1, future), {}, NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + 1, past), {}, NOW), ["tpu-for-ams"]);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS - 60_000, past), {}, NOW), []);
+  });
+
+  it("liest einen stuendlichen Zeitplan nicht zu spaet: eine Stunde alte Seite ist faellig, auch wenn der Zeitgeber ein paar Sekunden frueh ausloest", () => {
+    const past = sold(iso(NOW - HOUR));
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(HOUR - 5_000, past), {}, NOW), ["tpu-for-ams"]);
+    assert.ok(DAILY_CHECK_MS < 24 * HOUR, "die Tagespruefung darf bei einem stuendlichen Zeitplan nicht erst nach 25 Stunden greifen");
+  });
+
+  it("liest nach drei Tagen ohne Nachschub nur noch alle sechs Stunden, bis zwei Wochen nach dem Termin", () => {
+    const slipped = sold(iso(NOW - DUE_FRESH_WINDOW_MS - HOUR));
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(2 * HOUR, slipped), {}, NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_SLOW_CHECK_MS + 1, slipped), {}, NOW), ["tpu-for-ams"]);
+    const fresh = sold(iso(NOW - DUE_FRESH_WINDOW_MS + HOUR));
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(2 * HOUR, fresh), {}, NOW), ["tpu-for-ams"]);
   });
 
   it("beachtet nur Varianten, die zum Wunsch passen, und nur Termine der letzten zwei Wochen", () => {
@@ -73,9 +90,17 @@ describe("Shop-Beobachtung: welche Seiten jetzt abgefragt werden", () => {
     assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, available), {}, NOW), []);
   });
 
-  it("wartet nach einem Fehler, statt den Shop jede Stunde zu bedraengen", () => {
-    assert.deepEqual(handlesToCheck([tpu()], null, { "tpu-for-ams": NOW - FAILURE_BACKOFF_MS + HOUR }, NOW), []);
-    assert.deepEqual(handlesToCheck([tpu()], null, { "tpu-for-ams": NOW - FAILURE_BACKOFF_MS - HOUR }, NOW), ["tpu-for-ams"]);
+  it("versucht es nach einem normalen Fehler beim naechsten stuendlichen Durchlauf wieder, nicht sofort", () => {
+    const failure = (ago: number) => ({ "tpu-for-ams": { at: NOW - ago, throttled: false } });
+    assert.deepEqual(handlesToCheck([tpu()], null, failure(10 * 60_000), NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], null, failure(HOUR - 5_000), NOW), ["tpu-for-ams"]);
+    assert.ok(FAILURE_BACKOFF_MS < HOUR);
+  });
+
+  it("wartet laenger, wenn der Shop ausdruecklich bremst", () => {
+    const throttled = (ago: number) => ({ "tpu-for-ams": { at: NOW - ago, throttled: true } });
+    assert.deepEqual(handlesToCheck([tpu()], null, throttled(2 * HOUR), NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], null, throttled(THROTTLE_BACKOFF_MS + 1), NOW), ["tpu-for-ams"]);
   });
 
   it("nennt jede Seite nur einmal und ignoriert Wuensche ohne Shop-Seite", () => {
