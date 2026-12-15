@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { bestRatingColumns, PROFILE_RATING_KEYS, type MaterialProfileEntry, type ProfileLevelKey } from "@filapilot/shared";
 import { countOf } from "../lib/compareSelection.js";
+import { ProfileTag as Tag, RatingBars } from "./ProfileBits.js";
 
 export interface CompareSlot {
   selected: MaterialProfileEntry | null;
@@ -16,23 +17,6 @@ interface CompareTableProps {
 const CELL = "px-2 py-2 text-left align-middle";
 const LABEL_CELL = `${CELL} w-[28%] text-[var(--color-text-secondary)]`;
 const BEST = "bg-[var(--color-accent-bg)]";
-
-function RatingBars({ value }: { value: number }): React.JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex gap-[3px] align-middle" role="img" aria-label={t("compare.ratingOf", { value })}>
-      {[1, 2, 3, 4, 5].map((step) => (
-        <i key={step} className="block h-1.5 w-3.5 rounded-sm" style={{ backgroundColor: step <= value ? "var(--accent)" : "var(--color-border-strong)" }} />
-      ))}
-    </span>
-  );
-}
-
-// Ein Merkmal als Marke: auffaellig (gelb), wenn es ein Nachteil ist, sonst dezent
-function Tag({ text, warn }: { text: string; warn: boolean }): React.JSX.Element {
-  const color = warn ? "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" : "bg-[var(--color-bg)] text-[var(--color-text-secondary)]";
-  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${color}`}>{text}</span>;
-}
 
 function GroupRow({ label }: { label: string }): React.JSX.Element {
   return (

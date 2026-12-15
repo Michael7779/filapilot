@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.66.0] - 2026-12-15
+
+### Added
+- Spools (list view): Under each spool there is now "Properties of PETG" (or the respective material type). Expanded, it shows the ratings, hints such as "Enclosure needed" or "Drying recommended", the temperatures and what the material is good for. "Compare with others" opens the comparison with this type in the first column.
+
 ## [0.65.0] - 2026-12-15
 
 ### Added

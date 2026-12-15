@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.66.0] - 2026-12-15
+
+### Hinzugefuegt
+- Spulen (Listenansicht): Unter jeder Spule gibt es jetzt „Eigenschaften von PETG“ (oder der jeweiligen Materialart). Aufgeklappt siehst du die Bewertungen, Hinweise wie „Gehäuse nötig“ oder „Trocknen empfohlen“, die Temperaturen und wofür das Material taugt. „Mit anderen vergleichen“ öffnet den Vergleich mit dieser Art in der ersten Spalte.
+
 ## [0.65.0] - 2026-12-15
 
 ### Hinzugefuegt

@@ -922,6 +922,17 @@
       "invalidPrice": "Please enter a valid price (or leave the field empty).",
       "failed": "The spools could not be created."
     },
+    "profile": {
+      "title": "Properties of {{type}}",
+      "compare": "Compare with others",
+      "temps": "Nozzle {{nozzle}} °C · Bed {{bed}} °C",
+      "enclosure": "Enclosure needed",
+      "noEnclosure": "Prints without an enclosure",
+      "abrasive": "Hardened nozzle needed",
+      "drying": { "1": "Drying recommended", "2": "Drying important" },
+      "odor": { "1": "Some smell", "2": "Strong smell" },
+      "warping": { "1": "Warps a little", "2": "Warps a lot" }
+    },
     "packaging": { "label": "Packaging", "withSpool": "Filament with spool", "withSpoolShort": "with spool", "refill": "Refill", "listLabel": "Packaging" },
     "priceHint": { "last": "Suggested: last entered price for this material", "material": "Suggested: material's reference price (Settings → Master data)" },
     "list": { "sortBy": "Sort by {{column}}", "sortMore": "Also sort by:", "siblings": "Other spools ({{n}})", "siblingJump": "Jump to this spool", "siblingJumpHint": "Jump to this spool ({{details}})", "color": "Color", "nozzle": "Nozzle", "bed": "Bed", "weight": "Remaining weight", "length": "Remaining length", "approx": "≈", "purchasedAt": "Purchased", "addedAt": "Added", "lastModifiedAt": "Last modified", "status": "Status", "active": "Active" },

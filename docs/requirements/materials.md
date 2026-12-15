@@ -119,3 +119,6 @@ Die neue Tabelle `material_profiles` gehoert zum Modell Material: die Materialar
   `packages/frontend/tests/unit/compareSelection.test.ts`, `compareTable.test.tsx`, `navAccess.test.ts`
 - **R51**: ✅ Ab 0.65.0: Einstellungen -> Filamente (nur Admins): Eigenschaften ansehen, im Dialog mit gefuehrter Auswahl aendern, auf den Standard zuruecksetzen und fuer weitere vorhandene
   Materialarten anlegen. Test: `tests/security/materialProfiles.test.ts`
+- **R52**: ✅ Ab 0.66.0: In der Listenansicht der Spulen zeigt jede Spule unter den Angaben einen zugeklappten Bereich "Eigenschaften von <Art>" (Bewertungen, Hinweise wie Gehaeuse/Trocknen/gehaertete Duese,
+  Temperaturen, "Gut fuer") und den Link "Mit anderen vergleichen" (`/vergleich?typ=<Art>`). Die Art ergibt sich aus dem Materialnamen (`materialTypeOf`); ohne Profil erscheint nichts. Geladen wird
+  einmal (`useMaterialProfileStore`), Aenderungen im Katalog gelten sofort. Eigene Texte werden nie als Markup ausgegeben. Test: `packages/frontend/tests/unit/materialProfileSummary.test.tsx`

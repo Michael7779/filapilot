@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { DEFAULT_MATERIAL_PROFILES, typesWithoutProfile, type Material, type MaterialProfileEntry } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+import { useMaterialProfileStore } from "../stores/useMaterialProfileStore.js";
 import { MaterialProfileModal } from "./MaterialProfileModal.js";
 
 // Einstellungen -> Filamente: die Eigenschaften der Materialarten (Vergleichstabelle) ansehen, anpassen, auf den Standard zuruecksetzen
@@ -15,6 +16,7 @@ export function MaterialProfileSettings(): React.JSX.Element {
   const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState<MaterialProfileEntry | null>(null);
   const [adding, setAdding] = useState(false);
+  const shareProfiles = useMaterialProfileStore((state) => state.set);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -38,7 +40,7 @@ export function MaterialProfileSettings(): React.JSX.Element {
     }
     setMessage(null);
     try {
-      setEntries(await apiRequest<MaterialProfileEntry[]>(`/material-profiles/${encodeURIComponent(entry.type)}`, { method: "DELETE" }));
+      saved(await apiRequest<MaterialProfileEntry[]>(`/material-profiles/${encodeURIComponent(entry.type)}`, { method: "DELETE" }));
     } catch (err) {
       setMessage(err instanceof ApiRequestError ? err.message : t("profiles.saveFailed"));
     }
@@ -46,6 +48,7 @@ export function MaterialProfileSettings(): React.JSX.Element {
 
   function saved(next: MaterialProfileEntry[]): void {
     setEntries(next);
+    shareProfiles(next);
     setEditing(null);
     setAdding(false);
   }

@@ -922,6 +922,17 @@
       "invalidPrice": "Bitte einen gültigen Preis eintragen (oder das Feld leer lassen).",
       "failed": "Die Spulen konnten nicht angelegt werden."
     },
+    "profile": {
+      "title": "Eigenschaften von {{type}}",
+      "compare": "Mit anderen vergleichen",
+      "temps": "Düse {{nozzle}} °C · Bett {{bed}} °C",
+      "enclosure": "Gehäuse nötig",
+      "noEnclosure": "Ohne Gehäuse druckbar",
+      "abrasive": "Gehärtete Düse nötig",
+      "drying": { "1": "Trocknen empfohlen", "2": "Trocknen wichtig" },
+      "odor": { "1": "Etwas Geruch", "2": "Starker Geruch" },
+      "warping": { "1": "Verzieht sich etwas", "2": "Verzieht sich stark" }
+    },
     "packaging": { "label": "Lieferform", "withSpool": "Filament mit Spule", "withSpoolShort": "mit Spule", "refill": "Nachfüllung", "listLabel": "Lieferform" },
     "priceHint": { "last": "Vorgeschlagen: zuletzt eingetragener Preis für dieses Material", "material": "Vorgeschlagen: Richtpreis des Materials (Einstellungen → Stammdaten)" },
     "list": { "sortBy": "Nach {{column}} sortieren", "sortMore": "Weiter sortieren nach:", "siblings": "Weitere Spulen ({{n}})", "siblingJump": "Zu dieser Spule springen", "siblingJumpHint": "Zu dieser Spule springen ({{details}})", "color": "Farbe", "nozzle": "Düse", "bed": "Bett", "weight": "Restgewicht", "length": "Restlänge", "approx": "≈", "purchasedAt": "Gekauft am", "addedAt": "Hinzugefügt am", "lastModifiedAt": "Geändert am", "status": "Status", "active": "Aktiv" },

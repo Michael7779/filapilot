@@ -1,5 +1,16 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { effectiveLastModifiedAt, estimateRemainingLengthM, type CustomFieldDefinition, type Material, type SpoolWithRelations } from "@filapilot/shared";
+import {
+  effectiveLastModifiedAt,
+  estimateRemainingLengthM,
+  findMaterialProfile,
+  materialTypeOf,
+  type CustomFieldDefinition,
+  type Material,
+  type SpoolWithRelations
+} from "@filapilot/shared";
+import { useMaterialProfileStore } from "../stores/useMaterialProfileStore.js";
+import { MaterialProfileSummary } from "./MaterialProfileSummary.js";
 
 interface SpoolListDetailProps {
   spool: SpoolWithRelations;
@@ -92,17 +103,28 @@ export function buildDetailItems(spool: SpoolWithRelations, material: Material |
 export function SpoolListDetail({ spool, material, customFieldDefinitions }: SpoolListDetailProps): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   const items = buildDetailItems(spool, material, customFieldDefinitions, { t: (key) => t(key), language: i18n.language });
-  if (items.length === 0) {
+  const entries = useMaterialProfileStore((state) => state.entries);
+  const loadProfiles = useMaterialProfileStore((state) => state.load);
+  useEffect(() => {
+    void loadProfiles();
+  }, [loadProfiles]);
+  const profile = entries ? findMaterialProfile(entries, materialTypeOf(spool.materialName)) : undefined;
+  if (items.length === 0 && !profile) {
     return null;
   }
   return (
-    <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
-      {items.map((item) => (
-        <div key={item.key} className={`flex gap-1 ${item.key === "note" ? "max-w-full" : ""}`}>
-          <dt className="text-[var(--color-text-muted)]">{item.label}</dt>
-          <dd className={`text-[var(--color-text-secondary)] ${item.key === "note" ? "whitespace-pre-wrap break-words" : "whitespace-nowrap"}`}>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      {items.length > 0 && (
+        <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+          {items.map((item) => (
+            <div key={item.key} className={`flex gap-1 ${item.key === "note" ? "max-w-full" : ""}`}>
+              <dt className="text-[var(--color-text-muted)]">{item.label}</dt>
+              <dd className={`text-[var(--color-text-secondary)] ${item.key === "note" ? "whitespace-pre-wrap break-words" : "whitespace-nowrap"}`}>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {profile && <MaterialProfileSummary profile={profile} />}
+    </>
   );
 }
