@@ -66,3 +66,45 @@ describe("Eigene Einstellungen der Spulenliste - Negativ-Tests", () => {
     assert.equal(me.body.data.lastSeenChangelogVersion, "1.2.3");
   });
 });
+
+describe("Eigene Einstellung: E-Mail bei Wiederverfuegbarkeit - Negativ-Tests", () => {
+  const app = createApp();
+  let userA: TestUser;
+  let userB: TestUser;
+
+  before(async () => {
+    await resetInventoryData();
+    userA = await createLoggedInUser(app, "restockusera");
+    userB = await createLoggedInUser(app, "restockuserb");
+  });
+
+  after(async () => {
+    await resetInventoryData();
+    await prisma.$disconnect();
+  });
+
+  const patch = (user: TestUser | null, body: object) => {
+    const req = request(app).patch("/api/users/me/preferences");
+    return (user ? req.set("Cookie", user.cookie) : req).send(body);
+  };
+
+  it("ist standardmaessig an und laesst sich nur anonym nicht aendern (401)", async () => {
+    const me = await request(app).get("/api/users/me").set("Cookie", userA.cookie);
+    assert.equal(me.body.data.notifyWishlistRestock, true);
+    assert.equal((await patch(null, { notifyWishlistRestock: false })).status, 401);
+  });
+
+  it("schaltet nur das eigene Konto um; eine fremde userId im Body wird ignoriert", async () => {
+    const res = await patch(userA, { notifyWishlistRestock: false, userId: userB.id });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.notifyWishlistRestock, false);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: userB.id } })).notifyWishlistRestock, true);
+  });
+
+  it("weist Werte, die kein Ja/Nein sind, ab (400) und aendert dann nichts", async () => {
+    for (const bad of [{ notifyWishlistRestock: "nein" }, { notifyWishlistRestock: 0 }, { notifyWishlistRestock: null }]) {
+      assert.equal((await patch(userA, bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: userA.id } })).notifyWishlistRestock, false);
+  });
+});

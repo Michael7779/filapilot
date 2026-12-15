@@ -48,6 +48,7 @@ export function toPublicUser(user: User): UserPublic {
     canUseSizzle: user.canUseSizzle,
     spoolView: spoolViewSchema.nullable().catch(null).parse(user.spoolView),
     spoolPageSize: spoolPageSizeSchema.nullable().catch(null).parse(user.spoolPageSize),
+    notifyWishlistRestock: user.notifyWishlistRestock,
     lastSeenChangelogVersion: user.lastSeenChangelogVersion,
     lastLoginAt: user.lastLoginAt,
     lastActiveAt: user.lastActiveAt,

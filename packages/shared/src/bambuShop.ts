@@ -238,6 +238,22 @@ export function accessoryShopInfo(shopUrl: string | null | undefined, state: Bam
   };
 }
 
+// Die Varianten, auf die sich ein Wunsch im Shop bezieht: Filament die zu Farbe und Lieferform passenden, Zubehoer die Variante aus dem Link
+// (bei nur einer Variante diese). Leer, wenn nichts eindeutig ist.
+export function relevantShopVariants(item: AvailabilitySubject, state: BambuShopState | null | undefined): ShopVariant[] {
+  if (item.kind !== "ACCESSORY") {
+    return matchingShopVariants(item, state);
+  }
+  const handle = item.shopUrl ? bambuShopHandleFromUrl(item.shopUrl) : null;
+  const product = handle && state && Object.hasOwn(state.products, handle) ? state.products[handle] : undefined;
+  if (!item.shopUrl || !product) {
+    return [];
+  }
+  const variantId = bambuShopVariantIdFromUrl(item.shopUrl);
+  const variants = variantId ? product.variants.filter((variant) => variant.id === variantId) : product.variants;
+  return variantId || variants.length === 1 ? variants : [];
+}
+
 export function wishlistShopInfo(item: AvailabilitySubject, state: BambuShopState | null | undefined, now: number = Date.now()): WishlistShopInfo {
   if (item.kind === "ACCESSORY") {
     return accessoryShopInfo(item.shopUrl, state, now);

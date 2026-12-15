@@ -31,6 +31,8 @@ export const userPublicSchema = z.object({
   canUseSizzle: z.boolean(),
   spoolView: spoolViewSchema.nullable(),
   spoolPageSize: spoolPageSizeSchema.nullable(),
+  // E-Mail, wenn ein ausverkaufter Wunsch von diesem Konto im Shop wieder lieferbar ist
+  notifyWishlistRestock: z.boolean(),
   // Neueste Version des Aenderungsverlaufs, die dieser Nutzer schon gesehen hat (pro Konto, nicht pro Browser).
   lastSeenChangelogVersion: z.string().nullable(),
   lastLoginAt: z.coerce.date().nullable(),
@@ -109,6 +111,7 @@ export const updateOwnPreferencesInputSchema = z
   .object({
     spoolView: spoolViewSchema.nullable(),
     spoolPageSize: spoolPageSizeSchema.nullable(),
+    notifyWishlistRestock: z.boolean(),
     lastSeenChangelogVersion: z.string().max(30).nullable()
   })
   .partial();

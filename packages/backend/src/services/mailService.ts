@@ -141,3 +141,48 @@ export function sendPasswordResetByAdminEmail(
     "Ein Administrator hat dein Passwort zurueckgesetzt. Du musst beim naechsten Anmelden ein neues vergeben."
   );
 }
+
+export interface RestockMailContent {
+  toEmail: string;
+  username: string;
+  title: string;
+  shopUrl: string | null;
+  priceCents: number | null;
+}
+
+function formatEuro(cents: number): string {
+  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+}
+
+// Gibt zurueck, ob die Mail wirklich verschickt wurde - sonst bleibt der Wunsch beobachtet und der naechste Durchlauf versucht es erneut.
+// Ohne SMTP-Server wird nichts verschickt (und nichts als erledigt gemerkt).
+export async function sendRestockEmail(mail: RestockMailContent): Promise<boolean> {
+  const transport = await getTransport();
+  const settings = await getSettings();
+  if (!transport || !settings.smtp) {
+    logger.warn("Kein SMTP konfiguriert - Mail zur Wiederverfuegbarkeit kann nicht gesendet werden.", { toEmail: mail.toEmail });
+    return false;
+  }
+  const lines = [
+    `Hallo ${mail.username},`,
+    "",
+    `„${mail.title}“ von deiner Wunschliste ist im Bambu-Shop wieder lieferbar.`,
+    ...(mail.priceCents !== null ? [`Preis laut Shop: ${formatEuro(mail.priceCents)}`] : []),
+    ...(mail.shopUrl ? [`Zum Shop: ${mail.shopUrl}`] : []),
+    `Zur Wunschliste: ${env.FRONTEND_ORIGIN}/wunschliste`,
+    "",
+    "Du bekommst diese Mail nur einmal je Wunsch. Du kannst sie in deinen Konto-Einstellungen abschalten."
+  ];
+  try {
+    await transport.sendMail({
+      from: settings.smtp.fromAddress,
+      to: mail.toEmail,
+      subject: `FilaPilot - wieder lieferbar: ${mail.title}`,
+      text: lines.join("\n")
+    });
+    return true;
+  } catch (err) {
+    logger.error("Mail zur Wiederverfuegbarkeit konnte nicht gesendet werden", { toEmail: mail.toEmail, err });
+    return false;
+  }
+}

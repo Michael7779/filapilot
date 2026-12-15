@@ -7,6 +7,13 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.64.0] - 2026-12-15
+
+### Added
+- Wishlist: FilaPilot now checks sold-out wishes in the Bambu shop on its own: at least once a day, and every few hours after the date the shop gives.
+- Wishlist: When a sold-out wish is back in stock, the person who added it gets an email with the link and price – once per wish. This works for filament and for accessories with a shop link.
+- My account: "Email me when a wish is back in stock" lets you turn these emails off.
+
 ## [0.63.0] - 2026-12-15
 
 ### Added

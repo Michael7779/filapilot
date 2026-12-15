@@ -131,6 +131,8 @@ export function setShopPageFetcherForTests(fetcher: ShopPageFetcher | null, paus
 }
 
 const products: BambuShopState["products"] = {};
+// Wann das Lesen einer Seite zuletzt scheiterte (der Zeitplan wartet danach einige Stunden, statt den Shop zu bedraengen)
+const failedAt = new Map<string, number>();
 let lastRefreshStartedAt = 0;
 let running = false;
 
@@ -139,8 +141,13 @@ export function resetShopStateForTests(): void {
   for (const handle of Object.keys(products)) {
     delete products[handle];
   }
+  failedAt.clear();
   lastRefreshStartedAt = 0;
   running = false;
+}
+
+export function getShopFailures(): Record<string, number> {
+  return Object.fromEntries(failedAt);
 }
 
 export function getShopState(): BambuShopState {
@@ -185,6 +192,42 @@ async function pause(): Promise<void> {
   }
 }
 
+// Liest die Seiten nacheinander (mit Pause); eine unlesbare Seite laesst ihren alten Stand stehen. Gibt die Zahl der Fehler zurueck.
+async function readPages(handles: readonly string[], now: number): Promise<number> {
+  let failed = 0;
+  for (const [index, handle] of handles.entries()) {
+    if (index > 0) {
+      await pause();
+    }
+    try {
+      const variants = extractShopVariants(await pageFetcher(handle));
+      if (variants.length === 0) {
+        throw new Error("keine Varianten gefunden");
+      }
+      products[handle] = { checkedAt: new Date(now).toISOString(), variants };
+      failedAt.delete(handle);
+    } catch (err) {
+      failed += 1;
+      failedAt.set(handle, now);
+      logger.warn("Bambu-Shop: Produktseite nicht lesbar", { handle, err });
+    }
+  }
+  return failed;
+}
+
+// Fuer den Zeitplan: liest genau diese Seiten (die Namen kommen aus der Datenbank, nie vom Client). Laeuft gerade eine Runde, passiert nichts.
+export async function refreshShopPages(handles: readonly string[], now = Date.now()): Promise<{ started: boolean; failed: number }> {
+  if (running) {
+    return { started: false, failed: 0 };
+  }
+  running = true;
+  try {
+    return { started: true, failed: await readPages(handles, now) };
+  } finally {
+    running = false;
+  }
+}
+
 export interface ShopRefreshResult {
   started: boolean;
   failed: number;
@@ -201,22 +244,7 @@ export async function refreshShopAvailability(now = Date.now()): Promise<ShopRef
   lastRefreshStartedAt = now;
   try {
     const handles = await neededHandles();
-    let failed = 0;
-    for (const [index, handle] of handles.entries()) {
-      if (index > 0) {
-        await pause();
-      }
-      try {
-        const variants = extractShopVariants(await pageFetcher(handle));
-        if (variants.length === 0) {
-          throw new Error("keine Varianten gefunden");
-        }
-        products[handle] = { checkedAt: new Date().toISOString(), variants };
-      } catch (err) {
-        failed += 1;
-        logger.warn("Bambu-Shop: Produktseite nicht lesbar", { handle, err });
-      }
-    }
+    const failed = await readPages(handles, now);
     if (handles.length > 0 && failed === handles.length) {
       throw new AppError("UPSTREAM_ERROR", "Der Bambu-Shop ist gerade nicht lesbar. Die Lieferbarkeit bleibt auf dem letzten Stand.");
     }

@@ -9,6 +9,7 @@ import { EditUserModal } from "../components/EditUserModal.js";
 import { BackupManager } from "../components/BackupManager.js";
 import { AuditLogView } from "../components/AuditLogView.js";
 import { InventorySettings } from "../components/InventorySettings.js";
+import { RestockNotifySetting } from "../components/RestockNotifySetting.js";
 import { useLogout } from "../hooks/useLogout.js";
 import { useAccess } from "../hooks/useAccess.js";
 import { UserAccessFields, type AccessValues } from "../components/UserAccessFields.js";
@@ -62,6 +63,20 @@ function OwnAccountSection(): React.JSX.Element {
   const resetAccent = useThemeStore((state) => state.resetToDefault);
   const [saving, setSaving] = useState(false);
   const logout = useLogout();
+
+  async function applyRestockNotify(enabled: boolean): Promise<void> {
+    setSaving(true);
+    try {
+      setUser(
+        await apiRequest<UserPublic>("/users/me/preferences", {
+          method: "PATCH",
+          body: JSON.stringify({ notifyWishlistRestock: enabled })
+        })
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function applyColor(hex: string | null): Promise<void> {
     setSaving(true);
@@ -126,6 +141,7 @@ function OwnAccountSection(): React.JSX.Element {
           </button>
         </div>
       </Field>
+      <RestockNotifySetting enabled={user.notifyWishlistRestock} saving={saving} onChange={(value) => void applyRestockNotify(value)} />
       <a href="/passwort-aendern" className="w-fit text-xs font-medium" style={{ color: "var(--accent)" }}>
         {t("settings.changePassword")}
       </a>

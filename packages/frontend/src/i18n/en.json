@@ -891,6 +891,8 @@
     "tabFilaments": "Filaments",
     "tabSystem": "System",
     "accentColor": "Accent color",
+    "restockNotify": "Email me when a wish is back in stock",
+    "restockNotifyHint": "Applies to your sold-out wishes in the Bambu shop. You get one email per wish.",
     "resetColor": "Reset",
     "changePassword": "Change password",
     "email": "Email address",

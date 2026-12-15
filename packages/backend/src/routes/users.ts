@@ -95,6 +95,7 @@ usersRouter.patch("/me/theme", requireAuth, requirePasswordAlreadyChanged, async
   }
 });
 
+// notifyWishlistRestock (E-Mail bei Wiederverfuegbarkeit) gilt wie die anderen Felder nur fuer das eigene Konto und muss ein Ja/Nein sein.
 // Threat-Model: Nutzer A koennte die Ansicht/Seitengroesse/den gesehenen Verlauf von Nutzer B aendern oder ungueltige
 // Werte speichern. Serverseitig erzwungen: Update immer auf req.user.id (nie eine Body-userId), Werte nur aus fester
 // Liste bzw. Laenge begrenzt (Zod). Negativ-Tests: anonym 401, fremde userId im Body wird ignoriert, ungueltige
@@ -112,6 +113,7 @@ usersRouter.patch(
       data: omitUndefined({
         spoolView: input.spoolView,
         spoolPageSize: input.spoolPageSize,
+        notifyWishlistRestock: input.notifyWishlistRestock,
         lastSeenChangelogVersion: input.lastSeenChangelogVersion
       })
     });

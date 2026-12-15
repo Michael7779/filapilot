@@ -82,6 +82,8 @@ model User {
   // Bevorzugte Ansicht und Seitengroesse der Spulenliste (leer = Standard)
   spoolView                String?
   spoolPageSize            Int?
+  // E-Mail, wenn ein ausverkaufter Wunsch dieses Kontos im Bambu-Shop wieder lieferbar ist (jederzeit abschaltbar)
+  notifyWishlistRestock    Boolean           @default(true)
   lastLoginAt              DateTime?
   lastActiveAt             DateTime?
   resetToken               String?           @unique
@@ -115,6 +117,8 @@ model WishlistItem {
   kind            WishlistKind   @default(FILAMENT)
   // Adresse der Produktseite (nur Zubehoer, nur https) - wird angezeigt, nie vom Server abgerufen.
   shopUrl         String?
+  // Beim automatischen Pruefen wurde "ausverkauft" gesehen: wird der Wunsch lieferbar, bekommt der Besitzer eine Mail (danach false).
+  restockWatch    Boolean        @default(false)
   title           String
   note            String?
   quantity        Int            @default(1)

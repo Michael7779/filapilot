@@ -195,6 +195,18 @@ entsteht keine Spule. Der Link wird nur gespeichert und angezeigt, nie vom Serve
   `packages/frontend/tests/unit/wishlistAccessory.test.tsx`; zusaetzlich gegen die gespeicherten echten Seiten von Aktivkohlefilter (6,99 EUR) und Silikonschlauch
   RC004 (6,21 EUR) geprueft.
 
+- **R45**: ✅ Ab 0.64.0: Automatische Pruefung ohne Route (Zeitplan beim Start nach 2 Minuten, dann stuendlich, `shopWatchScheduler.ts`). Jede Produktseite eines
+  offenen Wunsches wird mindestens einmal am Tag gelesen; nennt der Shop fuer eine passende ausverkaufte Variante einen Termin (nicht aelter als zwei Wochen), nach
+  dem Termin alle 6 Stunden. Nach einem Lesefehler wird diese Seite 3 Stunden nicht erneut versucht; hoechstens 60 Seiten je Durchlauf, eine Seite nach der anderen
+  mit Pause. Test: `tests/unit/shopWatch.test.ts`, `tests/integration/shopWatch.test.ts`
+- **R46**: ✅ Ab 0.64.0: Wird bei der Pruefung "ausverkauft" gesehen, merkt sich der Wunsch das (`restockWatch`). Wechselt er danach auf lieferbar, bekommt nur der
+  Besitzer des Wunsches (`addedByUserId`) genau eine Mail (Titel, Shop-Link der Variante, Preis); nie fuer Wuensche, die nie ausverkauft waren, nie fuer
+  erledigte/bestellte, nie wenn das Konto die Mail abgeschaltet hat oder nicht mehr existiert (die Beobachtung wird dann trotzdem beendet). Der Wunsch wird vor dem
+  Versand beansprucht (nur ein Lauf gewinnt); scheitert der Versand, bleibt die Beobachtung. Aendert sich Art, Link, Hersteller, Material, Farbe oder Lieferform eines
+  Wunsches, endet die Beobachtung. Eintrag im Aenderungsprotokoll unter "System". Test: `tests/integration/shopWatch.test.ts`
+- **R47**: ✅ Ab 0.64.0: Eigene Einstellung `notifyWishlistRestock` (Standard an) in "Mein Konto": `PATCH /api/users/me/preferences`, nur das eigene Konto (fremde
+  userId im Body wird ignoriert), nur Ja/Nein (sonst 400). Test: `tests/security/preferences.test.ts`, `packages/frontend/tests/unit/restockNotifySetting.test.tsx`
+
 Grenzen: Zubehoer aus hochgeladenen Bestellbestaetigungen wird weiterhin nicht uebernommen (es steht dort unter "Nicht uebernommen"); Links auf andere Shops
 werden gespeichert und angezeigt, aber nicht geprueft.
 

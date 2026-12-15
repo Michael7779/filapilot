@@ -891,6 +891,8 @@
     "tabFilaments": "Filamente",
     "tabSystem": "System",
     "accentColor": "Akzentfarbe",
+    "restockNotify": "E-Mail, wenn ein Wunsch wieder lieferbar ist",
+    "restockNotifyHint": "Gilt für deine ausverkauften Wünsche im Bambu-Shop. Du bekommst die Mail einmal je Wunsch.",
     "resetColor": "Zurücksetzen",
     "changePassword": "Passwort ändern",
     "email": "E-Mail-Adresse",

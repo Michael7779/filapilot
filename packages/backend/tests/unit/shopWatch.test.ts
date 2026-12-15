@@ -1,0 +1,100 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  DAILY_CHECK_MS,
+  DUE_CHECK_MS,
+  FAILURE_BACKOFF_MS,
+  handlesToCheck,
+  planRestock,
+  shopHandleOfWish,
+  type BambuShopState,
+  type ShopVariant,
+  type WatchableWish
+} from "@filapilot/shared";
+
+const NOW = Date.parse("2026-12-15T12:00:00Z");
+const HOUR = 3_600_000;
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+const variant = (over: Partial<ShopVariant>): ShopVariant => ({ color: "Schwarz", delivery: "SPOOL", priceCents: 1999, available: true, id: "1", restockAt: null, ...over });
+const stateOf = (checkedAgoMs: number, variants: ShopVariant[], handle = "tpu-for-ams"): BambuShopState => ({
+  checkedAt: iso(NOW - checkedAgoMs),
+  products: { [handle]: { checkedAt: iso(NOW - checkedAgoMs), variants } }
+});
+
+const tpu = (over: Partial<WatchableWish> = {}): WatchableWish => ({
+  id: "w1",
+  restockWatch: false,
+  manufacturerName: "Bambu Lab",
+  materialName: "TPU for AMS",
+  colorName: "Schwarz",
+  delivery: "SPOOL",
+  kind: "FILAMENT",
+  shopUrl: null,
+  ...over
+});
+
+describe("Shop-Beobachtung: welche Produktseite gehoert zu einem Wunsch", () => {
+  it("Filament ueber Hersteller und Material, Zubehoer ueber den Link, sonst keine", () => {
+    assert.equal(shopHandleOfWish(tpu()), "tpu-for-ams");
+    assert.equal(shopHandleOfWish(tpu({ kind: "ACCESSORY", materialName: null, colorName: null, delivery: "ANY", shopUrl: "https://eu.store.bambulab.com/de/products/silicone-tube?id=1" })), "silicone-tube");
+    assert.equal(shopHandleOfWish(tpu({ manufacturerName: "Anderer" })), null);
+    assert.equal(shopHandleOfWish(tpu({ kind: "ACCESSORY", shopUrl: "https://example.com/de/products/x" })), null);
+  });
+});
+
+describe("Shop-Beobachtung: welche Seiten jetzt abgefragt werden", () => {
+  const sold = (restockAt: string | null): ShopVariant[] => [variant({ available: false, restockAt })];
+
+  it("fragt eine noch nie gelesene Seite ab, eine frische nicht", () => {
+    assert.deepEqual(handlesToCheck([tpu()], null, {}, NOW), ["tpu-for-ams"]);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(HOUR, sold(null)), {}, NOW), []);
+  });
+
+  it("fragt jede Seite mindestens einmal am Tag ab", () => {
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DAILY_CHECK_MS + HOUR, sold(null)), {}, NOW), ["tpu-for-ams"]);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DAILY_CHECK_MS - HOUR, sold(null)), {}, NOW), []);
+  });
+
+  it("fragt nach dem genannten Termin alle paar Stunden ab, vorher nicht", () => {
+    const future = sold(iso(NOW + 2 * HOUR));
+    const past = sold(iso(NOW - HOUR));
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, future), {}, NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, past), {}, NOW), ["tpu-for-ams"]);
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS - HOUR, past), {}, NOW), []);
+  });
+
+  it("beachtet nur Varianten, die zum Wunsch passen, und nur Termine der letzten zwei Wochen", () => {
+    const otherColor = [variant({ color: "Rot", available: false, restockAt: iso(NOW - HOUR) })];
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, otherColor), {}, NOW), []);
+    const stale = sold(iso(NOW - 15 * 24 * HOUR));
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, stale), {}, NOW), []);
+    const available = [variant({ available: true, restockAt: iso(NOW - HOUR) })];
+    assert.deepEqual(handlesToCheck([tpu()], stateOf(DUE_CHECK_MS + HOUR, available), {}, NOW), []);
+  });
+
+  it("wartet nach einem Fehler, statt den Shop jede Stunde zu bedraengen", () => {
+    assert.deepEqual(handlesToCheck([tpu()], null, { "tpu-for-ams": NOW - FAILURE_BACKOFF_MS + HOUR }, NOW), []);
+    assert.deepEqual(handlesToCheck([tpu()], null, { "tpu-for-ams": NOW - FAILURE_BACKOFF_MS - HOUR }, NOW), ["tpu-for-ams"]);
+  });
+
+  it("nennt jede Seite nur einmal und ignoriert Wuensche ohne Shop-Seite", () => {
+    assert.deepEqual(handlesToCheck([tpu({ id: "a" }), tpu({ id: "b", colorName: "Rot" }), tpu({ id: "c", manufacturerName: "Anderer" })], null, {}, NOW), ["tpu-for-ams"]);
+  });
+});
+
+describe("Shop-Beobachtung: wer wird benachrichtigt", () => {
+  const state = (available: boolean): BambuShopState => stateOf(HOUR, [variant({ available })]);
+
+  it("merkt sich ausverkaufte Wuensche und benachrichtigt erst, wenn ein beobachteter lieferbar wird", () => {
+    assert.deepEqual(planRestock([tpu()], state(false)), { startWatching: ["w1"], notify: [] });
+    assert.deepEqual(planRestock([tpu({ restockWatch: true })], state(false)), { startWatching: [], notify: [] });
+    assert.deepEqual(planRestock([tpu({ restockWatch: true })], state(true)), { startWatching: [], notify: ["w1"] });
+  });
+
+  it("benachrichtigt nie fuer etwas, das nie ausverkauft war oder nicht im Shop gefunden wird", () => {
+    assert.deepEqual(planRestock([tpu()], state(true)), { startWatching: [], notify: [] });
+    assert.deepEqual(planRestock([tpu({ restockWatch: true, colorName: "Rot" })], state(true)), { startWatching: [], notify: [] });
+    assert.deepEqual(planRestock([tpu({ restockWatch: true })], null), { startWatching: [], notify: [] });
+  });
+});

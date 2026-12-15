@@ -8,6 +8,7 @@ import { ensureDefaultInventory } from "./services/inventoryService.js";
 import { ensureOpenedAtBackfilled } from "./services/openedAtBackfill.js";
 import { ensureSuperAdmin } from "./services/superAdminService.js";
 import { startSizzleCatalogScheduler } from "./services/sizzleCatalogScheduler.js";
+import { startShopWatchScheduler } from "./services/shopWatchScheduler.js";
 import { runWithStartupRetry } from "./lib/startupRetry.js";
 import { countPublicTables, ensureDatabaseSchema, pushSchemaWithCli } from "./services/schemaBootstrap.js";
 import { prisma } from "./prisma.js";
@@ -24,6 +25,8 @@ startDailyBackupScheduler();
 startBambuAutoSync();
 // Produkte des SizzleBrothers-Shops regelmaessig abgleichen (beim Start und danach alle paar Stunden)
 startSizzleCatalogScheduler();
+// Bambu-Shop beobachten: ausverkaufte Wuensche regelmaessig pruefen und den Besitzer per Mail informieren, wenn sie wieder lieferbar sind
+startShopWatchScheduler();
 
 // Erst bei einer frischen Installation das Schema anlegen (nur in einer komplett leeren Datenbank), dann das Hauptlager
 // sicherstellen und die Drucker verbinden. Bei einem Fehler (z.B. Datenbank noch nicht bereit) wird es wiederholt.

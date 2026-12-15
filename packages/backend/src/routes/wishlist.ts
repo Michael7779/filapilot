@@ -149,6 +149,12 @@ function assertKindFits(wish: Parameters<typeof wishlistKindViolation>[0]): void
 }
 
 // Der Stand nach einer Aenderung: nicht mitgeschickte Felder bleiben, wie sie sind (null heisst "entfernen").
+// Wird geaendert, worauf sich der Wunsch im Shop bezieht, gilt die bisherige Beobachtung (ausverkauft gesehen) nicht mehr.
+const SHOP_TARGET_FIELDS = ["kind", "shopUrl", "manufacturerId", "materialId", "colorName", "delivery"] as const;
+function changesShopTarget(input: Record<string, unknown>): boolean {
+  return SHOP_TARGET_FIELDS.some((field) => input[field] !== undefined);
+}
+
 function assertUpdateFitsKind(before: WishlistRow, input: UpdateWishlistItemInput): void {
   const next = <T>(value: T | undefined, current: T): T => (value === undefined ? current : value);
   assertKindFits({
@@ -366,7 +372,7 @@ wishlistRouter.patch(
 
     const updated = await prisma.wishlistItem.update({
       where: { id },
-      data: omitUndefined({ ...input, updatedByUserId: user.id, updatedByName: user.username }),
+      data: omitUndefined({ ...input, ...(changesShopTarget(input) ? { restockWatch: false } : {}), updatedByUserId: user.id, updatedByName: user.username }),
       include: WISHLIST_INCLUDE
     });
     await recordUpdate({

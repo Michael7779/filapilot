@@ -8,6 +8,16 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.64.0] - 2026-12-15
+
+### Hinzugefuegt
+- Wunschliste: FilaPilot prüft ausverkaufte Wünsche jetzt von selbst im Bambu-Shop: mindestens einmal am Tag, und nach dem Termin, den der Shop nennt, alle paar Stunden.
+- Wunschliste: Ist ein ausverkaufter Wunsch wieder lieferbar, bekommt derjenige, der ihn eingetragen hat, eine E-Mail mit Link und Preis – einmal je Wunsch. Das gilt für Filament und für Zubehör mit Shop-Link.
+- Mein Konto: Mit „E-Mail, wenn ein Wunsch wieder lieferbar ist“ kannst du diese Mails abschalten.
+
+### Hinweis zum Update
+- Damit die Mails ankommen, muss unter Einstellungen ein E-Mail-Server (SMTP) hinterlegt sein. Neue Spalten kommen mit dem normalen Update-Skript dazu, ohne Datenverlust.
+
 ## [0.63.0] - 2026-12-15
 
 ### Hinzugefuegt
