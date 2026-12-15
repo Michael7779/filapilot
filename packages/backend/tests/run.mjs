@@ -6,7 +6,8 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
-import { workerDatabaseUrl } from "./helpers/workerEnv.mjs";
+import { rm } from "node:fs/promises";
+import { TEST_FILES_ROOT, workerDatabaseUrl } from "./helpers/workerEnv.mjs";
 
 const prismaCli = createRequire(import.meta.url).resolve("prisma/build/index.js");
 const databaseUrl = process.env.DATABASE_URL;
@@ -16,6 +17,9 @@ if (!databaseUrl || !["localhost", "127.0.0.1"].includes(new URL(databaseUrl).ho
   console.error("Abbruch: DATABASE_URL (.env.test) muss auf eine Datenbank auf diesem Rechner zeigen.");
   process.exit(2);
 }
+
+// Dateien der letzten Laeufe (Uploads, Sicherungen, Log) wegraeumen: der Ordner liegt fest im Temp-Ordner des Systems.
+await rm(TEST_FILES_ROOT, { recursive: true, force: true });
 
 const workers = Number(process.env.TEST_WORKERS) || Math.max(1, Math.min(6, availableParallelism() - 2));
 

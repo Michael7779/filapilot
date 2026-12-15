@@ -6,6 +6,6 @@ export const logger = winston.createLogger({
   format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
   transports: [
     new winston.transports.Console(),
-    new winston.transports.File({ filename: "/data/logs/filapilot.log" })
+    new winston.transports.File({ filename: env.LOG_FILE_PATH })
   ]
 });

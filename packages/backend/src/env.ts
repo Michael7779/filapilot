@@ -10,7 +10,8 @@ const envSchema = z.object({
   // die echte Client-Adresse aus X-Forwarded-For nutzt.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(2),
   BACKUP_FOLDER_PATH: z.string().default("/data/backups"),
-  UPLOADS_FOLDER_PATH: z.string().default("/data/uploads")
+  UPLOADS_FOLDER_PATH: z.string().default("/data/uploads"),
+  LOG_FILE_PATH: z.string().default("/data/logs/filapilot.log")
 });
 
 export const env = envSchema.parse(process.env);
