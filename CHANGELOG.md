@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.64.2] - 2026-12-15
+
+### Geändert
+- Wunschliste: In den ersten 6 Stunden nach dem Termin, den der Shop für einen ausverkauften Wunsch nennt, prüft FilaPilot jetzt alle 15 Minuten. Danach geht es bis zum dritten Tag stündlich weiter.
+- Wunschliste: Klappt das Lesen einer Shop-Seite einmal nicht, versucht FilaPilot es nach etwa einer halben Stunde noch einmal.
+
 ## [0.64.1] - 2026-12-15
 
 ### Geändert

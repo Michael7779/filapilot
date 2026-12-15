@@ -190,16 +190,31 @@ describe("Shop-Beobachtung: automatische Pruefung und E-Mail - Negativ- und Abla
     assert.equal(mails.length, 1);
   });
 
-  it("versucht es nach einem normalen Fehler beim naechsten stuendlichen Durchlauf erneut, aber nicht schon nach Minuten", async () => {
+  it("versucht es nach einem normalen Fehler nach etwa einer halben Stunde erneut, aber nicht schon nach Minuten", async () => {
     await wish(alice);
     failing = "net";
     await runShopWatchTick(T0);
     assert.equal(fetched.length, 1);
-    await runShopWatchTick(T0 + 10 * 60_000);
+    await runShopWatchTick(T0 + 15 * 60_000);
     assert.equal(fetched.length, 1, "kurz danach kein neuer Versuch");
     failing = false;
-    await runShopWatchTick(T0 + HOUR);
-    assert.equal(fetched.length, 2, "beim naechsten stuendlichen Durchlauf wieder");
+    await runShopWatchTick(T0 + 30 * 60_000);
+    assert.equal(fetched.length, 2, "beim uebernaechsten Durchlauf wieder");
+  });
+
+  it("liest in den ersten Stunden nach dem Termin alle 15 Minuten und meldet das Nachschub-Ende sofort", async () => {
+    const id = await wish(alice);
+    await runShopWatchTick(T0);
+    assert.equal(await watching(id), true);
+    const afterDate = T0 + 2 * HOUR + 60_000;
+    await runShopWatchTick(afterDate);
+    assert.equal(fetched.length, 2, "nach dem Termin neu gelesen, weiter ausverkauft");
+    await runShopWatchTick(afterDate + 15 * 60_000);
+    assert.equal(fetched.length, 3, "15 Minuten spaeter wieder");
+    mattePage = matteOffer(true, 0);
+    await runShopWatchTick(afterDate + 30 * 60_000);
+    assert.equal(fetched.length, 4);
+    assert.equal(mails.length, 1);
   });
 
   it("wartet laenger, wenn der Shop ausdruecklich bremst (429)", async () => {

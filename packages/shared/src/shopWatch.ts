@@ -9,19 +9,21 @@ import {
   type BambuShopState
 } from "./bambuShop.js";
 
-// Der Zeitplan laeuft stuendlich; die Zeiten sind knapp darunter bzw. darueber angesetzt, damit eine Seite beim naechsten Durchlauf
-// faellig ist und nicht eine Stunde zu spaet (ein Zeitgeber kann ein paar Millisekunden zu frueh oder zu spaet ausloesen).
+// Der Zeitplan laeuft alle 15 Minuten; die Zeiten sind knapp darunter bzw. darueber angesetzt, damit eine Seite beim passenden Durchlauf
+// faellig ist und nicht einen Durchlauf zu spaet (ein Zeitgeber kann ein paar Millisekunden zu frueh oder zu spaet ausloesen).
 // Jede Seite wird mindestens einmal am Tag gelesen. Nennt der Shop einen Termin und ist er erreicht, aber die Variante noch ausverkauft,
-// wird die Seite in den ersten Tagen jede Stunde gelesen (Filament ist nach dem Nachschub oft schnell wieder weg), danach seltener, weil
-// sich der Termin dann offenbar verschoben hat - bis zu zwei Wochen nach dem Termin.
+// wird die Seite in den ersten Stunden alle 15 Minuten gelesen (Filament ist nach dem Nachschub oft schnell wieder weg), bis zum dritten
+// Tag stuendlich, danach seltener, weil sich der Termin dann offenbar verschoben hat - bis zu zwei Wochen nach dem Termin.
 export const DAILY_CHECK_MS = 23 * 3_600_000;
+export const DUE_URGENT_CHECK_MS = 13 * 60_000;
+export const DUE_URGENT_WINDOW_MS = 6 * 3_600_000;
 export const DUE_CHECK_MS = 55 * 60_000;
 export const DUE_FRESH_WINDOW_MS = 3 * 24 * 3_600_000;
 export const DUE_SLOW_CHECK_MS = 6 * 3_600_000;
 export const DUE_WINDOW_MS = 14 * 24 * 3_600_000;
 // Nach einem normalen Fehler (Netz, Zeitueberschreitung, Serverfehler) geht es beim naechsten Durchlauf weiter; bremst der Shop
 // ausdruecklich (429, 402, 403, 503), wird laenger gewartet, um die Sperre nicht zu verlaengern.
-export const FAILURE_BACKOFF_MS = 50 * 60_000;
+export const FAILURE_BACKOFF_MS = 25 * 60_000;
 export const THROTTLE_BACKOFF_MS = 3 * 3_600_000;
 
 export interface ShopFailure {
@@ -43,6 +45,13 @@ export function shopHandleOfWish(item: AvailabilitySubject): string | null {
   return bambuShopHandle(item.manufacturerName, item.materialName);
 }
 
+function intervalSinceDate(sinceDateMs: number): number {
+  if (sinceDateMs <= DUE_URGENT_WINDOW_MS) {
+    return DUE_URGENT_CHECK_MS;
+  }
+  return sinceDateMs <= DUE_FRESH_WINDOW_MS ? DUE_CHECK_MS : DUE_SLOW_CHECK_MS;
+}
+
 // Wie oft eine Seite wegen eines erreichten Termins gelesen werden soll (null: kein erreichter Termin einer noch ausverkauften Variante,
 // der nicht laenger als zwei Wochen zurueckliegt)
 function dueCheckInterval(item: AvailabilitySubject, state: BambuShopState | null, now: number): number | null {
@@ -50,7 +59,7 @@ function dueCheckInterval(item: AvailabilitySubject, state: BambuShopState | nul
   for (const variant of relevantShopVariants(item, state)) {
     const at = variant.restockAt === null ? Number.NaN : Date.parse(variant.restockAt);
     if (!variant.available && at <= now && at >= now - DUE_WINDOW_MS) {
-      const wanted = now - at <= DUE_FRESH_WINDOW_MS ? DUE_CHECK_MS : DUE_SLOW_CHECK_MS;
+      const wanted = intervalSinceDate(now - at);
       interval = interval === null ? wanted : Math.min(interval, wanted);
     }
   }

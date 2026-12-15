@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.64.2] - 2026-12-15
+
+### Changed
+- Wishlist: In the first 6 hours after the date the shop gives for a sold-out wish, FilaPilot now checks every 15 minutes. After that it checks hourly until the third day.
+- Wishlist: If reading a shop page fails once, FilaPilot tries again after about half an hour.
+
 ## [0.64.1] - 2026-12-15
 
 ### Changed

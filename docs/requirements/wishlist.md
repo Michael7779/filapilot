@@ -195,11 +195,11 @@ entsteht keine Spule. Der Link wird nur gespeichert und angezeigt, nie vom Serve
   `packages/frontend/tests/unit/wishlistAccessory.test.tsx`; zusaetzlich gegen die gespeicherten echten Seiten von Aktivkohlefilter (6,99 EUR) und Silikonschlauch
   RC004 (6,21 EUR) geprueft.
 
-- **R45**: ✅ Ab 0.64.0: Automatische Pruefung ohne Route (Zeitplan beim Start nach 2 Minuten, dann stuendlich, `shopWatchScheduler.ts`). Jede Produktseite eines
-  offenen Wunsches wird mindestens einmal am Tag gelesen (nach 23 Stunden, damit sie beim stuendlichen Durchlauf nicht erst nach 25 Stunden dran ist); nennt der Shop
-  fuer eine passende ausverkaufte Variante einen erreichten Termin (nicht aelter als zwei Wochen), wird die Seite in den ersten drei Tagen danach jede Stunde gelesen
-  (nach 55 Minuten), spaeter alle 6 Stunden. Nach einem normalen Lesefehler (Netz, Zeitueberschreitung, Serverfehler) wird sie beim naechsten Durchlauf wieder versucht
-  (nach 50 Minuten); bremst der Shop ausdruecklich (429, 402, 403, 503), wird 3 Stunden gewartet. Hoechstens 60 Seiten je Durchlauf, eine Seite nach der anderen
+- **R45**: ✅ Ab 0.64.0: Automatische Pruefung ohne Route (Zeitplan beim Start nach 2 Minuten, dann alle 15 Minuten, `shopWatchScheduler.ts`). Jede Produktseite eines
+  offenen Wunsches wird mindestens einmal am Tag gelesen (nach 23 Stunden, damit sie nicht erst nach 24 Stunden und einem Durchlauf dran ist); nennt der Shop
+  fuer eine passende ausverkaufte Variante einen erreichten Termin (nicht aelter als zwei Wochen), wird die Seite in den ersten 6 Stunden danach alle 15 Minuten gelesen
+  (nach 13 Minuten), bis zum dritten Tag jede Stunde (nach 55 Minuten), spaeter alle 6 Stunden. Nach einem normalen Lesefehler (Netz, Zeitueberschreitung, Serverfehler)
+  wird sie nach etwa einer halben Stunde wieder versucht (nach 25 Minuten); bremst der Shop ausdruecklich (429, 402, 403, 503), wird 3 Stunden gewartet. Hoechstens 60 Seiten je Durchlauf, eine Seite nach der anderen
   mit Pause. Test: `tests/unit/shopWatch.test.ts`, `tests/integration/shopWatch.test.ts`
 - **R46**: ✅ Ab 0.64.0: Wird bei der Pruefung "ausverkauft" gesehen, merkt sich der Wunsch das (`restockWatch`). Wechselt er danach auf lieferbar, bekommt nur der
   Besitzer des Wunsches (`addedByUserId`) genau eine Mail (Titel, Shop-Link der Variante, Preis); nie fuer Wuensche, die nie ausverkauft waren, nie fuer
