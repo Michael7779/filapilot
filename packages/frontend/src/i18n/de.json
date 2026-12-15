@@ -22,6 +22,39 @@
       "settings": "Optionen"
     }
   },
+  "advisor": {
+    "title": "Welches Filament passt?",
+    "hint": "Sag, wofür du drucken willst und was dein Drucker kann. Du bekommst die passendsten Materialarten mit Begründung. Die Bewertung beruht auf den Richtwerten aus dem Vergleich.",
+    "purposeLabel": "Wofür ist das Teil?",
+    "setupLabel": "Was hast du?",
+    "purpose": {
+      "allround": "Alltag, einfach und zuverlässig",
+      "decor": "Deko und Modelle (Optik)",
+      "flexible": "Flexible Teile (Dichtung, Hülle)",
+      "heat": "Hitze (Auto, Nähe Motor)",
+      "mechanical": "Belastbare Teile",
+      "outdoor": "Draußen (Sonne, Regen)"
+    },
+    "flag": {
+      "enclosure": "Drucker mit geschlossenem Gehäuse",
+      "hardenedNozzle": "Gehärtete Düse (für Carbonfaser)",
+      "dryer": "Filamenttrockner",
+      "smellOk": "Starker Geruch ist kein Problem (Abzug)"
+    },
+    "score": "{{score}} % Passung",
+    "reason": "{{label}} {{value}} von 5",
+    "inStock": "{{count}} Spule(n) auf Lager",
+    "notInStock": "Nicht auf Lager",
+    "compare": "Diese vergleichen",
+    "empty": "Mit dieser Ausstattung passt keine Materialart gut genug. Kreuze oben an, was du hast.",
+    "excluded": "{{count}} Materialart(en) passen mit deiner Ausstattung nicht",
+    "exclusion": {
+      "enclosure": "braucht ein geschlossenes Gehäuse",
+      "abrasive": "braucht eine gehärtete Düse",
+      "drying": "muss unbedingt getrocknet werden",
+      "odor": "riecht stark"
+    }
+  },
   "compare": {
     "hint": "Wähle bis zu drei Materialarten und vergleiche ihre Eigenschaften. Der beste Wert einer Zeile ist blau hinterlegt. Die Werte sind Richtwerte.",
     "title": "Filamente vergleichen",

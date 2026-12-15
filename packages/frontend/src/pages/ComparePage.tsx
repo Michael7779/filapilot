@@ -3,24 +3,27 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import type { MaterialProfileEntry, SpoolWithRelations } from "@filapilot/shared";
 import { CompareTable } from "../components/CompareTable.js";
+import { FilamentAdvisor } from "../components/FilamentAdvisor.js";
 import { useCurrentInventory } from "../hooks/useCurrentInventory.js";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
+import { parseAnswers, type AdvisorAnswers } from "../lib/filamentAdvisor.js";
 import { normalizeSelection, optionsForSlot, setSlot, stockCounts, COMPARE_SLOTS, type CompareSelection } from "../lib/compareSelection.js";
 
 const STORAGE_KEY = "filapilot.compare.v1";
+const ADVISOR_KEY = "filapilot.advisor.v1";
 
-function readSaved(): unknown {
+function readSaved(key = STORAGE_KEY): unknown {
   try {
-    return JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
+    return JSON.parse(window.localStorage.getItem(key) ?? "null");
   } catch {
     // Kaputter oder gesperrter Speicher: dann gilt die Vorgabe
     return null;
   }
 }
 
-function save(selection: CompareSelection): void {
+function save(value: CompareSelection | AdvisorAnswers, key = STORAGE_KEY): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Speichern ist nur eine Bequemlichkeit - ohne Speicher bleibt die Auswahl bis zum Verlassen der Seite
   }
@@ -34,6 +37,7 @@ export function ComparePage(): React.JSX.Element {
   const [spools, setSpools] = useState<SpoolWithRelations[] | null>(null);
   const [selection, setSelection] = useState<CompareSelection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<AdvisorAnswers>(() => parseAnswers(readSaved(ADVISOR_KEY)));
 
   useEffect(() => {
     apiRequest<MaterialProfileEntry[]>("/material-profiles")
@@ -76,6 +80,20 @@ export function ComparePage(): React.JSX.Element {
     save(next);
   }
 
+  function answer(next: AdvisorAnswers): void {
+    setAnswers(next);
+    save(next, ADVISOR_KEY);
+  }
+
+  function compareTypes(types: string[]): void {
+    if (!entries) {
+      return;
+    }
+    const next = normalizeSelection(types, entries, counts);
+    setSelection(next);
+    save(next);
+  }
+
   const slots = Array.from({ length: COMPARE_SLOTS }, (_unused, index) => ({
     selected: entries.find((entry) => entry.type === selection[index]) ?? null,
     options: optionsForSlot(index, selection, entries, i18n.language)
@@ -83,6 +101,7 @@ export function ComparePage(): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
+      <FilamentAdvisor entries={entries} counts={counts} answers={answers} onChange={answer} onCompare={compareTypes} />
       <p className="text-sm text-[var(--color-text-secondary)]">{t("compare.hint")}</p>
       <CompareTable slots={slots} counts={counts} onChange={change} />
     </div>

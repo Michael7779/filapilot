@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.67.0] - 2026-12-15
+
+### Added
+- Comparison: The new "Which filament fits?" helper asks what you want to print (for example outdoors, load-bearing or flexible) and what your printer can do (enclosure, hardened nozzle, dryer, extraction). It recommends up to three fitting material types with reasons and shows how many spools you have of them. Types that do not work with your setup are not recommended but listed with the reason. "Compare these" copies the recommendation into the comparison table.
+
 ## [0.66.0] - 2026-12-15
 
 ### Added

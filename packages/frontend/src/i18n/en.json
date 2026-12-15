@@ -22,6 +22,39 @@
       "settings": "Settings"
     }
   },
+  "advisor": {
+    "title": "Which filament fits?",
+    "hint": "Tell us what you want to print and what your printer can do. You get the best-fitting material types with reasons. The score is based on the rough values from the comparison.",
+    "purposeLabel": "What is the part for?",
+    "setupLabel": "What do you have?",
+    "purpose": {
+      "allround": "Everyday, easy and reliable",
+      "decor": "Decor and models (looks)",
+      "flexible": "Flexible parts (seals, cases)",
+      "heat": "Heat (car, near a motor)",
+      "mechanical": "Load-bearing parts",
+      "outdoor": "Outdoors (sun, rain)"
+    },
+    "flag": {
+      "enclosure": "Printer with a closed enclosure",
+      "hardenedNozzle": "Hardened nozzle (for carbon fibre)",
+      "dryer": "Filament dryer",
+      "smellOk": "Strong smell is no problem (extraction)"
+    },
+    "score": "{{score}} % match",
+    "reason": "{{label}} {{value}} of 5",
+    "inStock": "{{count}} spool(s) in stock",
+    "notInStock": "Not in stock",
+    "compare": "Compare these",
+    "empty": "No material type fits this setup well enough. Tick above what you have.",
+    "excluded": "{{count}} material type(s) do not fit your setup",
+    "exclusion": {
+      "enclosure": "needs a closed enclosure",
+      "abrasive": "needs a hardened nozzle",
+      "drying": "must be dried",
+      "odor": "smells strongly"
+    }
+  },
   "compare": {
     "hint": "Pick up to three material types and compare their properties. The best value in a row is highlighted in blue. The values are rules of thumb.",
     "title": "Compare filaments",

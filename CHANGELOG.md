@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.67.0] - 2026-12-15
+
+### Hinzugefuegt
+- Vergleich: Der neue Auswahlhelfer „Welches Filament passt?“ fragt, wofür du drucken willst (zum Beispiel draußen, belastbar oder flexibel) und was dein Drucker kann (Gehäuse, gehärtete Düse, Trockner, Abzug). Er empfiehlt bis zu drei passende Materialarten mit Begründung und zeigt, wie viele Spulen du davon hast. Arten, die mit deiner Ausstattung nicht gehen, werden nicht empfohlen, sondern mit Grund aufgelistet. „Diese vergleichen“ übernimmt die Empfehlung in die Vergleichstabelle.
+
 ## [0.66.0] - 2026-12-15
 
 ### Hinzugefuegt

@@ -122,3 +122,7 @@ Die neue Tabelle `material_profiles` gehoert zum Modell Material: die Materialar
 - **R52**: ✅ Ab 0.66.0: In der Listenansicht der Spulen zeigt jede Spule unter den Angaben einen zugeklappten Bereich "Eigenschaften von <Art>" (Bewertungen, Hinweise wie Gehaeuse/Trocknen/gehaertete Duese,
   Temperaturen, "Gut fuer") und den Link "Mit anderen vergleichen" (`/vergleich?typ=<Art>`). Die Art ergibt sich aus dem Materialnamen (`materialTypeOf`); ohne Profil erscheint nichts. Geladen wird
   einmal (`useMaterialProfileStore`), Aenderungen im Katalog gelten sofort. Eigene Texte werden nie als Markup ausgegeben. Test: `packages/frontend/tests/unit/materialProfileSummary.test.tsx`
+- **R53**: ✅ Ab 0.67.0: Auf der Vergleichsseite fragt der Auswahlhelfer "Welches Filament passt?" nach dem Verwendungszweck (Dropdown, alphabetisch) und der Ausstattung (Gehaeuse, gehaertete Duese, Trockner, Abzug).
+  Arten, die mit der Ausstattung nicht gehen (Gehaeuse noetig, Carbonfaser, stark zu trocknen, starker Geruch), erscheinen nie als Empfehlung, sondern mit Grund in einer Liste. Die uebrigen werden je Zweck gewichtet
+  bewertet (0-100 %); empfohlen werden hoechstens drei ab 50 %, bei Gleichstand gewinnt die Art mit mehr Spulen auf Lager. "Diese vergleichen" fuellt die Vergleichstabelle. Antworten bleiben im Browser
+  gespeichert und werden beim Laden geprueft (Muell faellt auf die Vorgabe zurueck). Reine Browser-Logik, keine neue Route und keine neue Tabelle. Test: `packages/frontend/tests/unit/filamentAdvisor.test.tsx`
