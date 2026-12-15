@@ -126,6 +126,9 @@ export interface AvailabilitySubject {
   materialName: string | null;
   colorName: string | null;
   delivery: "ANY" | ShopDelivery;
+  // Zubehoer wird nicht ueber Material und Farbe gefunden, sondern ueber den Shop-Link des Wunsches
+  kind?: "FILAMENT" | "ACCESSORY";
+  shopUrl?: string | null;
 }
 
 // Die Varianten der Produktseite, die zu Farbe und Lieferform des Wunsches passen (leer, wenn nichts bekannt ist)
@@ -142,6 +145,9 @@ export function matchingShopVariants(item: AvailabilitySubject, state: BambuShop
 }
 
 export function wishlistAvailability(item: AvailabilitySubject, state: BambuShopState | null | undefined): WishlistAvailability {
+  if (item.kind === "ACCESSORY") {
+    return accessoryShopInfo(item.shopUrl, state).availability;
+  }
   const handle = bambuShopHandle(item.manufacturerName, item.materialName);
   if (!handle || !state?.products[handle] || !item.colorName) {
     return "UNKNOWN";
@@ -157,9 +163,14 @@ export function wishlistAvailability(item: AvailabilitySubject, state: BambuShop
 export interface WishlistShopInfo {
   availability: WishlistAvailability;
   // Seite im Shop: direkt auf die Variante, wenn bekannt, sonst die Produktseite; null ohne bekannte Produktseite
+  // (und bei Zubehoer, dort steht der Link des Wunsches selbst in der Zeile)
   url: string | null;
   // Fruehester genannter Termin (ISO) in der Zukunft; nur bei ausverkauft und nur, wenn der Shop einen nennt
   restockAt: string | null;
+  // Preis der Variante laut Shop in Cent - nur bei Zubehoer; null, wenn nicht bekannt
+  priceCents: number | null;
+  // Zubehoer: Die Seite hat mehrere Varianten, der Link nennt aber keine - dann ist weder Preis noch Lieferbarkeit eindeutig
+  needsVariant: boolean;
 }
 
 function earliestFutureRestock(variants: readonly ShopVariant[], now: number): string | null {
@@ -173,11 +184,68 @@ function earliestFutureRestock(variants: readonly ShopVariant[], now: number): s
   return best?.iso ?? null;
 }
 
+const NO_ACCESSORY_INFO: WishlistShopInfo = { availability: "UNKNOWN", url: null, restockAt: null, priceCents: null, needsVariant: false };
+const SHOP_LINK_START = `${BAMBU_SHOP_ORIGIN}/`.toLowerCase();
+// "de" oder "en-gb"
+const isShopLanguage = (segment: string): boolean => /^[a-z]{2}$/i.test(segment) || /^[a-z]{2}-[a-z]{2}$/i.test(segment);
+const SHOP_HANDLE = /^[a-z0-9][a-z0-9-]{0,99}$/i;
+
+// Name der Produktseite aus einem Link des EU-Shops ("https://eu.store.bambulab.com/de/products/silicone-tube?id=1" -> "silicone-tube").
+// Nur dieser Rechner, nur https, nur Seiten unter "products" - alles andere ist kein Zubehoer-Link, den FilaPilot abfragt.
+export function bambuShopHandleFromUrl(url: string): string | null {
+  const link = url.trim();
+  if (!link.toLowerCase().startsWith(SHOP_LINK_START)) {
+    return null;
+  }
+  const [path = ""] = link.slice(SHOP_LINK_START.length).split(/[?#]/);
+  const segments = path.split("/");
+  const productsAt = segments[0]?.toLowerCase() === "products" ? 0 : 1;
+  if (productsAt === 1 && !isShopLanguage(segments[0] ?? "")) {
+    return null;
+  }
+  const handle = segments[productsAt + 1] ?? "";
+  return segments[productsAt]?.toLowerCase() === "products" && SHOP_HANDLE.test(handle) ? handle.toLowerCase() : null;
+}
+
+// Nummer der Variante aus "...?id=123" (nur Ziffern)
+export function bambuShopVariantIdFromUrl(url: string): string | null {
+  return /[?&]id=(\d{1,20})(?=$|[&#])/.exec(url)?.[1] ?? null;
+}
+
+// Stand eines Zubehoer-Wunsches aus dem Shop: die Variante aus dem Link, bei nur einer Variante diese. Mehrere Varianten ohne Nummer
+// im Link werden nicht geraten (needsVariant), eine Nummer, die es auf der Seite nicht gibt, ist "nicht gefunden".
+export function accessoryShopInfo(shopUrl: string | null | undefined, state: BambuShopState | null | undefined, now: number = Date.now()): WishlistShopInfo {
+  const handle = shopUrl ? bambuShopHandleFromUrl(shopUrl) : null;
+  // Eigene Eigenschaft: ein Name wie "constructor" darf nie auf Eigenschaften des Objekts treffen
+  const product = handle && shopUrl && state && Object.hasOwn(state.products, handle) ? state.products[handle] : undefined;
+  if (!shopUrl || !product) {
+    return NO_ACCESSORY_INFO;
+  }
+  const variantId = bambuShopVariantIdFromUrl(shopUrl);
+  if (variantId && !product.variants.some((entry) => entry.id === variantId)) {
+    return { ...NO_ACCESSORY_INFO, availability: "NOT_LISTED" };
+  }
+  const variant = variantId ? product.variants.find((entry) => entry.id === variantId) : product.variants[0];
+  if (!variant || (!variantId && product.variants.length > 1)) {
+    return { ...NO_ACCESSORY_INFO, needsVariant: product.variants.length > 1 };
+  }
+  return {
+    availability: variant.available ? "IN_STOCK" : "SOLD_OUT",
+    url: null,
+    restockAt: variant.available ? null : earliestFutureRestock([variant], now),
+    priceCents: variant.priceCents,
+    needsVariant: false
+  };
+}
+
 export function wishlistShopInfo(item: AvailabilitySubject, state: BambuShopState | null | undefined, now: number = Date.now()): WishlistShopInfo {
+  if (item.kind === "ACCESSORY") {
+    return accessoryShopInfo(item.shopUrl, state, now);
+  }
   const availability = wishlistAvailability(item, state);
   const handle = bambuShopHandle(item.manufacturerName, item.materialName);
   if (!handle) {
-    return { availability, url: null, restockAt: null };
+    return { ...NO_ACCESSORY_INFO, availability };
   }
   const matches = matchingShopVariants(item, state);
   // Bei mehreren passenden Varianten (Lieferform "egal") zeigt der Link auf eine lieferbare, sonst auf die erste
@@ -185,6 +253,8 @@ export function wishlistShopInfo(item: AvailabilitySubject, state: BambuShopStat
   return {
     availability,
     url: bambuShopVariantUrl(handle, target?.id ?? null),
-    restockAt: availability === "SOLD_OUT" ? earliestFutureRestock(matches, now) : null
+    restockAt: availability === "SOLD_OUT" ? earliestFutureRestock(matches, now) : null,
+    priceCents: null,
+    needsVariant: false
   };
 }

@@ -1,11 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { groupWishlistByManufacturer, type WishlistItem } from "@filapilot/shared";
+import { groupWishlistByManufacturer, type BambuShopState, type WishlistItem } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { WishlistForm } from "../../src/components/WishlistForm.js";
 import { WishlistItemRow } from "../../src/components/WishlistItemRow.js";
 import { WishlistOrderLineRow } from "../../src/components/WishlistOrderLineRow.js";
+import { accessoryShopPrice, deliverableWishes, shopInfoOfItem } from "../../src/lib/wishlistAvailability.js";
 
 const SHOP_URL = "https://eu.store.bambulab.com/de/products/activated-carbon-air-filter-x1-p1-series";
 
@@ -77,4 +78,59 @@ describe("Wunschliste: Zubehoer in den Listen", () => {
     assert.ok(!html.includes("javascript:"));
   });
   /* eslint-enable sonarjs/code-eval */
+});
+
+const TUBE_URL = "https://eu.store.bambulab.com/de/products/silicone-tube?id=2";
+const shop: BambuShopState = {
+  checkedAt: "2026-12-15T11:00:00.000Z",
+  products: {
+    "activated-carbon-air-filter-x1-p1-series": {
+      checkedAt: "2026-12-15T11:00:00.000Z",
+      variants: [{ color: null, delivery: null, priceCents: 699, available: true, id: "1", restockAt: null }]
+    },
+    "silicone-tube": {
+      checkedAt: "2026-12-15T11:00:00.000Z",
+      variants: [
+        { color: null, delivery: null, priceCents: 413, available: true, id: "1", restockAt: null },
+        { color: null, delivery: null, priceCents: 621, available: true, id: "2", restockAt: null }
+      ]
+    }
+  }
+};
+
+describe("Wunschliste: Lieferbarkeit und Preis bei Zubehoer", () => {
+  const row = (item: WishlistItem): string =>
+    renderToStaticMarkup(<WishlistItemRow item={item} canEdit={false} shopInfo={shopInfoOfItem(item, shop)} onStatus={nothing} onEdit={nothing} onRemove={nothing} />);
+
+  it("zeigt Marke und Shop-Preis der Variante aus dem Link", () => {
+    const html = row({ ...accessory, shopUrl: TUBE_URL });
+    assert.ok(html.includes("Im Shop lieferbar"));
+    assert.ok(html.includes("Shop-Preis 6,21"));
+  });
+
+  it("verlangt bei mehreren Varianten ohne Nummer im Link einen Link mit Variante", () => {
+    const html = row({ ...accessory, shopUrl: "https://eu.store.bambulab.com/de/products/silicone-tube" });
+    assert.ok(html.includes("Mehrere Varianten"));
+    assert.ok(!html.includes("Shop-Preis"));
+  });
+
+  it("zeigt ohne Pruefung oder ohne Shop-Link weder Marke noch Preis", () => {
+    const html = renderToStaticMarkup(<WishlistItemRow item={{ ...accessory, shopUrl: null }} canEdit={false} shopInfo={shopInfoOfItem({ ...accessory, shopUrl: null }, shop)} onStatus={nothing} onEdit={nothing} onRemove={nothing} />);
+    assert.ok(!html.includes("Im Shop"));
+    assert.ok(!html.includes("Shop-Preis"));
+  });
+
+  it("nimmt lieferbares Zubehoer ohne Rueckfrage in die Uebernahme", () => {
+    const items = [{ ...accessory, id: "z", inOrder: false, delivery: "ANY" as const, shopUrl: TUBE_URL }];
+    assert.deepEqual(deliverableWishes(items, shop), { ready: ["z"], undecided: 0 });
+  });
+
+  it("schlaegt in der Bestellliste den Shop-Preis als Preis je Stueck vor", () => {
+    const items = [
+      { ...accessory, id: "a", shopUrl: null },
+      { ...accessory, id: "b", shopUrl: TUBE_URL }
+    ];
+    assert.equal(accessoryShopPrice(items, shop), 621);
+    assert.equal(accessoryShopPrice([items[0] as WishlistItem], shop), null);
+  });
 });

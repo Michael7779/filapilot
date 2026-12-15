@@ -1,6 +1,7 @@
 import {
   BAMBU_MANUFACTURER_NAME,
   bambuShopHandle,
+  bambuShopHandleFromUrl,
   bambuShopProductUrl,
   parseShopVariantName,
   type BambuShopState,
@@ -23,6 +24,8 @@ const MAX_NAME_CHARS = 200;
 const MAX_PRICE_TEXT_CHARS = 12;
 export const MIN_REFRESH_INTERVAL_MS = 60_000;
 const PAUSE_BETWEEN_PAGES_MS = 1_000;
+// Mehr Produktseiten fragt eine Runde nicht ab (Filament zuerst): schuetzt den Shop vor einer Liste voller Zubehoer-Links.
+export const MAX_PAGES_PER_REFRESH = 60;
 
 export function priceTextToCents(text: string): number | null {
   const [whole = "", fraction, ...rest] = text.trim().split(".");
@@ -145,6 +148,18 @@ export function getShopState(): BambuShopState {
   return { checkedAt: checked.length > 0 ? checked.reduce((a, b) => (a > b ? a : b)) : null, products: { ...products } };
 }
 
+// Die Produktseiten, auf die Zubehoer-Wuensche (nicht erledigt) mit ihrem Link zeigen. Nur Links des EU-Shops zaehlen; die Adresse der
+// Seite wird aus dem Namen neu gebaut (bambuShopProductUrl), der Link des Nutzers wird nie selbst aufgerufen.
+async function accessoryHandles(): Promise<string[]> {
+  const rows = await prisma.wishlistItem.findMany({
+    where: { kind: "ACCESSORY", status: { not: "DONE" }, shopUrl: { not: null } },
+    select: { shopUrl: true },
+    distinct: ["shopUrl"],
+    take: 500
+  });
+  return rows.flatMap((row) => (row.shopUrl ? [bambuShopHandleFromUrl(row.shopUrl)] : [])).filter((handle): handle is string => handle !== null);
+}
+
 // Die Produktseiten, die die Wuensche der Wunschliste (nicht erledigt) brauchen - aus der Datenbank, nie vom Client.
 async function neededHandles(): Promise<string[]> {
   const rows = await prisma.wishlistItem.findMany({
@@ -159,7 +174,9 @@ async function neededHandles(): Promise<string[]> {
       handles.add(handle);
     }
   }
-  return [...handles].sort();
+  const filament = [...handles].sort();
+  const accessories = [...new Set(await accessoryHandles())].filter((handle) => !handles.has(handle)).sort();
+  return [...filament, ...accessories].slice(0, MAX_PAGES_PER_REFRESH);
 }
 
 async function pause(): Promise<void> {

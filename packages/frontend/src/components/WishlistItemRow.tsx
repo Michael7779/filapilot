@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isColorOfferedByCatalog, type WishlistItem, type WishlistShopInfo, type WishlistStatus } from "@filapilot/shared";
+import { formatEuro } from "../lib/formatEuro.js";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
@@ -50,6 +51,10 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, shop
               {t("wishlist.availability.restock", { date: new Date(shopInfo.restockAt).toLocaleDateString(i18n.language) })}
             </span>
           )}
+          {shopInfo?.priceCents != null && (
+            <span className="text-xs text-[var(--color-text-muted)]">{t("wishlist.accessory.shopPrice", { price: formatEuro(shopInfo.priceCents, i18n.language) })}</span>
+          )}
+          {shopInfo?.needsVariant && <span className="text-xs text-[var(--color-warning)]">{t("wishlist.accessory.pickVariant")}</span>}
           {item.stockedAt && (
             <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--color-accent-bg)", color: "var(--accent)" }}>
               {t("wishlist.stock.stocked")}

@@ -285,6 +285,7 @@ export function WishlistPage(): React.JSX.Element {
           items={visible}
           costs={costs}
           materials={materials}
+          shop={shop}
           canEdit={canEditContent}
           onCosts={(manufacturerId, shipping, discount) => void saveCosts(manufacturerId, shipping, discount)}
           onStocked={(result) => void handleStocked(result)}

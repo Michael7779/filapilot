@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   groupWishlistByManufacturer,
+  type BambuShopState,
   undecidedDeliveryIds,
   type Material,
   type WishlistChosenDelivery,
@@ -10,6 +11,7 @@ import {
   type WishlistStatus,
   type WishlistStockResult
 } from "@filapilot/shared";
+import { accessoryShopPrice } from "../lib/wishlistAvailability.js";
 import { WishlistDeliveryDialog } from "./WishlistDeliveryDialog.js";
 import { WishlistGroupCosts } from "./WishlistGroupCosts.js";
 import { WishlistOrderLineRow } from "./WishlistOrderLineRow.js";
@@ -27,6 +29,8 @@ interface WishlistOrderViewProps {
   items: readonly WishlistItem[];
   costs: readonly WishlistOrderCost[];
   materials: readonly Material[];
+  // Stand der Lieferbarkeit im Shop (Preisvorschlag fuer Zubehoer); ohne ihn gibt es keinen
+  shop: BambuShopState | null;
   canEdit: (item: WishlistItem) => boolean;
   onBulk: (ids: string[], patch: BulkPatch) => void;
   onCosts: (manufacturerId: string, shippingCents: number, discountCents: number) => void;
@@ -49,7 +53,7 @@ const GROUP_BUTTON_CLASS = "rounded-lg border border-[var(--color-border)] px-2.
 // Bestellliste der Sammelbestellung: alle Wuensche aller Nutzer, nach Hersteller gruppiert, gleiche Wuensche zu einer
 // Position zusammengefasst. Per Checkbox waehlt man aus, was wirklich bestellt wird; der Status ist derselbe wie in der
 // Wunschliste (eine Aenderung gilt fuer beide Ansichten).
-export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, onCosts, onStocked, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
+export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBulk, onCosts, onStocked, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [onlySelected, setOnlySelected] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
@@ -162,7 +166,7 @@ export function WishlistOrderView({ items, costs, materials, canEdit, onBulk, on
                   key={line.key}
                   line={line}
                   canEdit={canEdit}
-                  suggestionCents={suggestedPrice(materials.find((material) => material.id === line.items[0]?.materialId), line.delivery)}
+                  suggestionCents={line.kind === "ACCESSORY" ? accessoryShopPrice(line.items, shop) : suggestedPrice(materials.find((material) => material.id === line.items[0]?.materialId), line.delivery)}
                   onBulk={requestBulk}
                   onEdit={onEdit}
                   onRemove={onRemove}

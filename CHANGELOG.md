@@ -8,6 +8,13 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.63.0] - 2026-12-15
+
+### Hinzugefuegt
+- Wunschliste: „Jetzt prüfen“ liest jetzt auch die Seiten von Zubehör aus dem Bambu-Shop. Zubehör mit Shop-Link zeigt dann, ob es im Shop lieferbar ist, den Preis laut Shop und bei Ausverkauf den Termin, den der Shop nennt.
+- Wunschliste: Hat die Shop-Seite mehrere Ausführungen (zum Beispiel verschiedene Schlauchgrößen), nimmt FilaPilot die aus dem Link. Fehlt sie im Link, steht ein Hinweis da, statt zu raten. Füge dann den Link der gewünschten Ausführung ein.
+- Wunschliste: In der Bestellliste wird der Shop-Preis bei Zubehör als Preis je Stück vorgeschlagen. „Alle lieferbaren in die Bestellliste“ nimmt lieferbares Zubehör ohne Rückfrage mit. Links auf andere Shops werden nur gespeichert und angezeigt, nicht geprüft.
+
 ## [0.62.0] - 2026-12-13
 
 ### Hinzugefuegt

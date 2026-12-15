@@ -121,3 +121,71 @@ describe("Wunschliste: Lieferbarkeit im Bambu-Shop - Negativ-Tests", () => {
     assert.deepEqual((await call("get", "/api/wishlist/availability", user)).body.data.products, {});
   });
 });
+
+describe("Wunschliste: Lieferbarkeit von Zubehoer - Negativ-Tests", () => {
+  const app = createApp();
+  let user: TestUser;
+  let requested: string[] = [];
+
+  const accessory = (shopUrl: string | null, status: "OPEN" | "DONE" = "OPEN") =>
+    prisma.wishlistItem.create({ data: { title: "Zubehoer", kind: "ACCESSORY", shopUrl, status, addedByUserId: user.id, addedByName: user.username } });
+
+  before(async () => {
+    await resetInventoryData();
+    await prisma.wishlistItem.deleteMany();
+    user = await createLoggedInUser(app, "accessoryshopuser");
+  });
+
+  beforeEach(async () => {
+    resetShopStateForTests();
+    requested = [];
+    setShopPageFetcherForTests(async (handle) => {
+      requested.push(handle);
+      return MATTE_PAGE;
+    }, 0);
+    await prisma.wishlistItem.deleteMany();
+  });
+
+  after(async () => {
+    setShopPageFetcherForTests(null);
+    resetShopStateForTests();
+    await prisma.wishlistItem.deleteMany();
+    await resetInventoryData();
+    await prisma.$disconnect();
+  });
+
+  const refresh = () => request(app).post("/api/wishlist/availability/refresh").set("Cookie", user.cookie).send({});
+
+  it("fragt die Produktseite eines Zubehoer-Links ab und liefert den Stand", async () => {
+    await accessory("https://eu.store.bambulab.com/de/products/silicone-tube?id=7");
+    const res = await refresh();
+    assert.equal(res.status, 200);
+    assert.deepEqual(requested, ["silicone-tube"]);
+    assert.equal(res.body.data.state.products["silicone-tube"].variants.length, 2);
+  });
+
+  it("ruft nie fremde Adressen, erledigte Wuensche oder Wuensche ohne Link ab", async () => {
+    await accessory("https://example.com/de/products/boese-seite");
+    await accessory("https://eu.store.bambulab.com.example.com/de/products/boese-seite");
+    await accessory("https://eu.store.bambulab.com/de/products/erledigt", "DONE");
+    await accessory(null);
+    assert.equal((await refresh()).status, 200);
+    assert.deepEqual(requested, []);
+  });
+
+  it("fragt eine Seite nur einmal ab, auch wenn mehrere Wuensche auf sie zeigen, und begrenzt die Anzahl der Seiten", async () => {
+    await accessory("https://eu.store.bambulab.com/de/products/silicone-tube?id=1");
+    await accessory("https://eu.store.bambulab.com/de/products/silicone-tube?id=2");
+    assert.equal((await refresh()).status, 200);
+    assert.deepEqual(requested, ["silicone-tube"]);
+
+    resetShopStateForTests();
+    requested = [];
+    await prisma.wishlistItem.deleteMany();
+    for (let i = 0; i < 80; i += 1) {
+      await accessory(`https://eu.store.bambulab.com/de/products/teil-${String(i).padStart(3, "0")}`);
+    }
+    assert.equal((await refresh()).status, 200);
+    assert.equal(requested.length, 60);
+  });
+});

@@ -22,7 +22,7 @@
   },
   "wishlist": {
     "kind": { "label": "Art", "FILAMENT": "Filament", "ACCESSORY": "Zubehör & Ersatzteile" },
-    "accessory": { "badge": "Zubehör", "shopUrl": "Shop-Link (optional)", "shopUrlHint": "Füge die Adresse der Produktseite ein. Daraus entsteht ein Titelvorschlag.", "invalidUrl": "Der Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.", "openLink": "Im Shop öffnen" },
+    "accessory": { "badge": "Zubehör", "shopUrl": "Shop-Link (optional)", "shopUrlHint": "Füge die Adresse der Produktseite ein. Daraus entsteht ein Titelvorschlag.", "invalidUrl": "Der Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.", "shopPrice": "Shop-Preis {{price}}", "pickVariant": "Mehrere Varianten – füge den Link der gewünschten Variante ein, dann sind Preis und Lieferbarkeit eindeutig.", "openLink": "Im Shop öffnen" },
     "title": "Wunschliste",
     "hint": "Instanzweite Liste für eine Sammelbestellung – jeder sieht, wer was hinzugefügt hat.",
     "itemTitle": "Was brauchst du?",

@@ -22,7 +22,7 @@
   },
   "wishlist": {
     "kind": { "label": "Type", "FILAMENT": "Filament", "ACCESSORY": "Accessories & spare parts" },
-    "accessory": { "badge": "Accessory", "shopUrl": "Shop link (optional)", "shopUrlHint": "Paste the address of the product page. A title is suggested from it.", "invalidUrl": "The link must start with https:// and must not contain spaces.", "openLink": "Open in shop" },
+    "accessory": { "badge": "Accessory", "shopUrl": "Shop link (optional)", "shopUrlHint": "Paste the address of the product page. A title is suggested from it.", "invalidUrl": "The link must start with https:// and must not contain spaces.", "shopPrice": "Shop price {{price}}", "pickVariant": "Several variants – paste the link of the variant you want to get a clear price and availability.", "openLink": "Open in shop" },
     "title": "Wishlist",
     "hint": "Instance-wide list for a group order – everyone sees who added what.",
     "itemTitle": "What do you need?",

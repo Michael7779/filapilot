@@ -183,8 +183,20 @@ entsteht keine Spule. Der Link wird nur gespeichert und angezeigt, nie vom Serve
   Test: `tests/unit/wishlistAccessory.test.ts`, `packages/frontend/tests/unit/wishlistAccessory.test.tsx`; Dialog, Titelvorschlag
   und Bestellliste zusaetzlich im Browser geprueft.
 
-Grenzen: keine Lieferbarkeits-Anzeige fuer Zubehoer; Zubehoer aus hochgeladenen Bestellbestaetigungen wird weiterhin nicht
-uebernommen (es steht dort unter "Nicht uebernommen").
+- **R43**: ✅ Ab 0.63.0: "Jetzt pruefen" (`POST /api/wishlist/availability/refresh`, keine Aenderung an Body und Schutz) liest zusaetzlich die
+  Produktseiten der Links offener Zubehoer-Wuensche. Abgefragt wird nur, was `bambuShopHandleFromUrl` als Seite unter
+  `https://eu.store.bambulab.com/[sprache/]products/<name>` erkennt (anderer Rechner, http, `@`-Tricks, andere Pfade: nicht); die Adresse der Seite wird
+  aus dem Namen neu gebaut, der Link des Nutzers wird nie selbst aufgerufen. Erledigte Wuensche und Wuensche ohne Link zaehlen nicht, eine Seite wird nur einmal
+  gelesen, hoechstens 60 Seiten je Runde (Filament zuerst). Test: `tests/security/wishlistAvailability.test.ts`, `tests/unit/bambuShopAccessory.test.ts`
+- **R44**: ✅ Ab 0.63.0: Zubehoer zeigt Lieferbarkeit, Shop-Preis (Cent aus dem Angebot der Variante) und bei ausverkauft den Termin der Wiederverfuegbarkeit
+  (`accessoryShopInfo`, shared). Die Variante steht im Link (`?id=`); hat die Seite nur eine, gilt diese. Mehrere Varianten ohne Nummer im Link werden nicht
+  geraten (Hinweis "Mehrere Varianten ..."), eine Nummer, die es auf der Seite nicht gibt, ist "nicht gefunden". Lieferbares Zubehoer geht bei "Alle lieferbaren in
+  die Bestellliste" ohne Rueckfrage mit; in der Bestellliste ist der Shop-Preis der Vorschlag fuer "Preis je Stueck". Test: `tests/unit/bambuShopAccessory.test.ts`,
+  `packages/frontend/tests/unit/wishlistAccessory.test.tsx`; zusaetzlich gegen die gespeicherten echten Seiten von Aktivkohlefilter (6,99 EUR) und Silikonschlauch
+  RC004 (6,21 EUR) geprueft.
+
+Grenzen: Zubehoer aus hochgeladenen Bestellbestaetigungen wird weiterhin nicht uebernommen (es steht dort unter "Nicht uebernommen"); Links auf andere Shops
+werden gespeichert und angezeigt, aber nicht geprueft.
 
 ## 1.1.1 Befunde / bewusste Grenzen
 - ✅ (0.31.0, war Befund): Gleiche Wuensche mehrerer Nutzer werden in der Bestellliste jetzt zu einer Position zusammengefasst,

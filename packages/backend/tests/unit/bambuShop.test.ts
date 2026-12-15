@@ -198,24 +198,24 @@ describe("Bambu-Shop: Lieferbarkeit eines Wunsches", () => {
     const info = (over: Partial<Parameters<typeof wishlistAvailability>[0]>, at = now): ReturnType<typeof wishlistShopInfo> => wishlistShopInfo(wish(over), state, at);
 
     it("verlinkt die passende Variante und nennt den Termin nur bei ausverkauft", () => {
-      assert.deepEqual(info({}), { availability: "IN_STOCK", url: `${base}?id=101`, restockAt: null });
-      assert.deepEqual(info({ delivery: "SPOOL" }), { availability: "SOLD_OUT", url: `${base}?id=102`, restockAt: "2026-12-10T15:59:59.000Z" });
+      assert.deepEqual(info({}), { availability: "IN_STOCK", url: `${base}?id=101`, restockAt: null, priceCents: null, needsVariant: false });
+      assert.deepEqual(info({ delivery: "SPOOL" }), { availability: "SOLD_OUT", url: `${base}?id=102`, restockAt: "2026-12-10T15:59:59.000Z", priceCents: null, needsVariant: false });
     });
 
     it("nimmt bei mehreren passenden Varianten den fruehesten Termin und verlinkt die erste", () => {
-      assert.deepEqual(info({ colorName: "Sakura-Rosa", delivery: "ANY" }), { availability: "SOLD_OUT", url: `${base}?id=104`, restockAt: "2026-12-12T15:59:59.000Z" });
+      assert.deepEqual(info({ colorName: "Sakura-Rosa", delivery: "ANY" }), { availability: "SOLD_OUT", url: `${base}?id=104`, restockAt: "2026-12-12T15:59:59.000Z", priceCents: null, needsVariant: false });
       assert.equal(info({ colorName: "Anthrazit", delivery: "ANY" }).restockAt, null);
     });
 
     it("nennt keinen Termin, der schon vorbei ist oder den der Shop nicht nennt, und faellt ohne Nummer auf die Produktseite zurueck", () => {
       assert.equal(info({ delivery: "SPOOL" }, Date.parse("2026-12-11T00:00:00.000Z")).restockAt, null);
-      assert.deepEqual(info({ colorName: "Pflaume" }), { availability: "SOLD_OUT", url: base, restockAt: null });
-      assert.deepEqual(info({ colorName: "Neonrosa" }), { availability: "NOT_LISTED", url: base, restockAt: null });
+      assert.deepEqual(info({ colorName: "Pflaume" }), { availability: "SOLD_OUT", url: base, restockAt: null, priceCents: null, needsVariant: false });
+      assert.deepEqual(info({ colorName: "Neonrosa" }), { availability: "NOT_LISTED", url: base, restockAt: null, priceCents: null, needsVariant: false });
     });
 
     it("kennt ohne Bambu-Produktseite keinen Link", () => {
-      assert.deepEqual(info({ manufacturerName: "Anderer" }), { availability: "UNKNOWN", url: null, restockAt: null });
-      assert.deepEqual(info({ materialName: "Gibt es nicht" }), { availability: "UNKNOWN", url: null, restockAt: null });
+      assert.deepEqual(info({ manufacturerName: "Anderer" }), { availability: "UNKNOWN", url: null, restockAt: null, priceCents: null, needsVariant: false });
+      assert.deepEqual(info({ materialName: "Gibt es nicht" }), { availability: "UNKNOWN", url: null, restockAt: null, priceCents: null, needsVariant: false });
     });
   });
 });

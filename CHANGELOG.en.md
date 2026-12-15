@@ -7,6 +7,13 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.63.0] - 2026-12-15
+
+### Added
+- Wishlist: "Check now" now also reads the pages of accessories in the Bambu shop. Accessories with a shop link then show whether they are available in the shop, the price according to the shop and, when sold out, the date the shop gives.
+- Wishlist: If the shop page has several versions (for example different tube sizes), FilaPilot takes the one from the link. If the link does not name one, a note is shown instead of guessing. Then paste the link of the version you want.
+- Wishlist: In the order list, the shop price of an accessory is suggested as the price per piece. "All available to the order list" takes available accessories along without asking. Links to other shops are only saved and shown, not checked.
+
 ## [0.62.0] - 2026-12-13
 
 ### Added
