@@ -15,6 +15,7 @@ import { recordAudit, type AuditActor } from "./auditService.js";
 import { requireInventoryRole } from "./inventoryAccess.js";
 import { listInventories } from "./inventoryService.js";
 import { createSpoolsBulk } from "./spoolBulkService.js";
+import { suggestInventories } from "./wishlistStockSuggestion.js";
 
 type Actor = Pick<User, "id" | "role" | "username">;
 
@@ -48,27 +49,6 @@ function priceOf(item: StockItem): number | null {
   return item.unitPriceCents ?? reference ?? null;
 }
 
-// Das Lager, in das die Spulen eines Wunschstellers am ehesten gehoeren: ein Lager, in dem er Besitzer ist, sonst eines, in dem er
-// bearbeiten darf - aber nur unter den Lagern, in die der anfragende Nutzer selbst schreiben darf (bei Gleichstand das erste nach Name).
-async function suggestInventories(editable: readonly { id: string; name: string }[], items: readonly StockItem[]): Promise<Map<string, string>> {
-  const wisherIds = [...new Set(items.map((item) => item.addedByUserId).filter((id): id is string => id !== null))];
-  const suggestions = new Map<string, string>();
-  if (wisherIds.length === 0 || editable.length === 0) {
-    return suggestions;
-  }
-  const memberships = await prisma.inventoryMember.findMany({
-    where: { userId: { in: wisherIds }, inventoryId: { in: editable.map((inventory) => inventory.id) }, role: { in: ["OWNER", "EDITOR"] } },
-    select: { userId: true, inventoryId: true, role: true }
-  });
-  const position = new Map(editable.map((inventory, index) => [inventory.id, index]));
-  const rank = (membership: { inventoryId: string; role: string }): number => (membership.role === "OWNER" ? 0 : 1_000_000) + (position.get(membership.inventoryId) ?? 0);
-  for (const membership of [...memberships].sort((a, b) => rank(b) - rank(a))) {
-    // von schlecht nach gut durchlaufen: der zuletzt gesetzte (beste) Eintrag bleibt stehen
-    suggestions.set(membership.userId, membership.inventoryId);
-  }
-  return suggestions;
-}
-
 async function editableInventories(user: Actor): Promise<{ id: string; name: string }[]> {
   return (await listInventories(user))
     .filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR")
@@ -100,7 +80,7 @@ export async function buildStockPreview(user: Actor): Promise<WishlistStockPrevi
     addedByName: item.addedByName,
     orderedAt: item.orderedAt?.toISOString().slice(0, 10) ?? null,
     blockReason: blockReasonOf(item),
-    suggestedInventoryId: (item.addedByUserId !== null ? suggestions.get(item.addedByUserId) : undefined) ?? null
+    suggestedInventoryId: suggestions.get(item.id) ?? null
   }));
   return { entries, inventories };
 }

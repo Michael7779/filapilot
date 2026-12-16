@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.69.1] - 2026-12-16
+
+### Fixed
+- "Create spools in stock": The preselected inventory is now that of the person who added the wish. First the inventory carrying their name, otherwise the one that is most likely theirs alone. Before, the same inventory was often selected for everything.
+
 ## [0.69.0] - 2026-12-16
 
 ### Added

@@ -71,9 +71,10 @@ Oberflaeche: `pages/WishlistPage.tsx`, eigener Nav-Punkt "Wunschliste".
 - **R21**: Ab 0.57.0: `GET /api/wishlist/stock-preview` (SCOPE: user) liefert die Wuensche der Bestellliste, aus denen noch keine Spulen angelegt wurden
   (`inOrder` und `stockedAt` leer), mit Hersteller, Material, Farbe, Lieferform, Einzelpreis und dem Wunsch-Namen. Ein Wunsch ist nicht anlegbar
   (`blockReason`), wenn Hersteller/Material/Farbe fehlen (`NO_CATALOG`), die Lieferform noch `ANY` ist (`NO_DELIVERY`) oder das Material nicht zum
-  Hersteller passt (`MATERIAL_MISMATCH`). Lagerauswahl: nur Lager, in denen der Nutzer mindestens Bearbeiter ist; Vorschlag je Wunsch = Lager, dessen
-  Besitzer der Wuenschende ist (sonst ein Lager, in dem er Bearbeiter ist). Anonym 401.
-  Test: `tests/security/wishlistStock.test.ts`
+  Hersteller passt (`MATERIAL_MISMATCH`). Lagerauswahl: nur Lager, in denen der Nutzer mindestens Bearbeiter ist; Vorschlag je Wunsch (ab 0.69.1):
+  zuerst das Lager, das den Namen des Wuenschenden traegt, sonst eines, in dem er Besitzer ist (je weniger Mitbesitzer, desto eher seines), sonst eines,
+  in dem er Bearbeiter ist; bei Gleichstand nach Lagername. Anonym 401.
+  Test: `tests/security/wishlistStock.test.ts`, `tests/integration/wishlistStockSuggestion.test.ts`
 - **R22**: Ab 0.57.0: `POST /api/wishlist/stock` (SCOPE: user) legt je Wunsch `quantity` ungeoeffnete Spulen im gewaehlten Lager an (1000 g, `isRefill` bei
   `REFILL`, Kaufdatum aus der Anfrage, Preis = Einzelpreis des Wunsches, sonst Referenzpreis des Materials je Lieferform, sonst keiner). Die Spulendaten
   kommen aus dem Wunsch in der Datenbank, vom Client kommen nur Wunsch-ID und Lager-ID. Der Nutzer braucht in JEDEM Ziel-Lager mindestens die Rolle

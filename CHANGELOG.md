@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.69.1] - 2026-12-16
+
+### Behoben
+- „Als Spulen im Bestand anlegen“: Vorausgewählt ist jetzt das Lager der Person, von der der Wunsch stammt. Zuerst zählt das Lager mit ihrem Namen, sonst das, das ihr am ehesten allein gehört. Bisher stand oft bei allen dasselbe Lager.
+
 ## [0.69.0] - 2026-12-16
 
 ### Hinzugefuegt
