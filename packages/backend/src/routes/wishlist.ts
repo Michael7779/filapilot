@@ -18,6 +18,7 @@ import { sendData, AppError } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditService.js";
+import { findWisherOrThrow } from "../services/wishlistPeople.js";
 
 export const wishlistRouter = Router();
 
@@ -94,8 +95,14 @@ function contentSnapshot(row: WishlistRow): Record<string, unknown> {
     unitPriceCents: row.unitPriceCents,
     manufacturerName: row.manufacturer?.name ?? null,
     materialName: row.material?.name ?? null,
-    colorName: row.colorName
+    colorName: row.colorName,
+    addedByName: row.addedByName
   };
+}
+
+// Die Person, fuer die ein Wunsch gelten soll, als Datenbankfelder - der Name kommt aus der Datenbank, nie vom Client
+async function wisherFields(userId: string | undefined): Promise<{ addedByName: string } | Record<string, never>> {
+  return userId ? { addedByName: (await findWisherOrThrow(userId)).username } : {};
 }
 
 async function findItemOrThrow(id: string): Promise<WishlistRow> {
@@ -205,6 +212,9 @@ function describeBulkChanges(input: BulkUpdateWishlistInput): string[] {
 // (offen/bestellt/erledigt) darf bewusst jeder aktive Nutzer setzen, damit alle an der Sammelbestellung mitwirken
 // koennen; ein mitgeschickter Hersteller/Material-Verweis wird gegen die Stammdaten geprueft (400 bei unbekannt).
 // Negativ-Tests: kein Cookie -> 401, fremder Inhalt aendern/loeschen -> 403, fremden Status setzen -> 200 (erlaubt).
+// "Hinzugefuegt von" (addedByUserId): beim Anlegen darf jeder aktive Nutzer eine andere Person mit Zugriff waehlen; an einem
+// bestehenden Wunsch ist es Inhalt (nur die eingetragene Person oder ein Admin, sonst 403). Unbekannte oder nicht
+// freigeschaltete Konten -> 400, der Name kommt aus der Datenbank. Negativ-Tests: tests/security/wishlistPeople.test.ts.
 // Zubehoer (Art und Shop-Link sind Inhalt): Link nur https ohne Zugangsdaten (sonst 400), keine Kombination mit Material,
 // Farbe oder Lieferform (400). Negativ-Tests: tests/security/wishlistAccessory.test.ts.
 // SCOPE: user
@@ -256,8 +266,9 @@ wishlistRouter.post(
     assertKindFits(input);
     await assertCatalogRefsExist(input.manufacturerId, input.materialId);
     const user = getAuthenticatedUser(req);
+    const wisher = input.addedByUserId ? await findWisherOrThrow(input.addedByUserId) : user;
     const created = await prisma.wishlistItem.create({
-      data: { ...input, addedByUserId: user.id, addedByName: user.username },
+      data: { ...input, addedByUserId: wisher.id, addedByName: wisher.username },
       include: WISHLIST_INCLUDE
     });
     await recordAudit({
@@ -265,7 +276,7 @@ wishlistRouter.post(
       action: "CREATE",
       area: "WISHLIST",
       entityId: created.id,
-      description: describeItem(created),
+      description: wisher.id === user.id ? describeItem(created) : `${describeItem(created)} (fuer ${wisher.username})`,
       after: contentSnapshot(created)
     });
     sendData(res, toPublic(created), 201);
@@ -372,7 +383,13 @@ wishlistRouter.patch(
 
     const updated = await prisma.wishlistItem.update({
       where: { id },
-      data: omitUndefined({ ...input, ...(changesShopTarget(input) ? { restockWatch: false } : {}), updatedByUserId: user.id, updatedByName: user.username }),
+      data: omitUndefined({
+        ...input,
+        ...(await wisherFields(input.addedByUserId)),
+        ...(changesShopTarget(input) ? { restockWatch: false } : {}),
+        updatedByUserId: user.id,
+        updatedByName: user.username
+      }),
       include: WISHLIST_INCLUDE
     });
     await recordUpdate({

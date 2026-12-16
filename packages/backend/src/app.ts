@@ -34,6 +34,8 @@ import { customFieldDefinitionsRouter } from "./routes/customFieldDefinitions.js
 import { wishlistRouter } from "./routes/wishlist.js";
 import { wishlistAvailabilityRouter } from "./routes/wishlistAvailability.js";
 import { wishlistOrderImportRouter } from "./routes/wishlistOrderImport.js";
+import { wishlistClearRouter } from "./routes/wishlistClear.js";
+import { wishlistPeopleRouter } from "./routes/wishlistPeople.js";
 import { wishlistStockRouter } from "./routes/wishlistStock.js";
 import { sizzleProductsRouter } from "./routes/sizzleProducts.js";
 import { sizzleWishesRouter } from "./routes/sizzleWishes.js";
@@ -83,6 +85,8 @@ export function createApp() {
   app.use("/api/printers", ...filament, printerCameraRouter, printerLightRouter, printersRouter);
   app.use("/api/print-jobs", ...filament, printJobsRouter);
   app.use("/api/custom-field-definitions", ...filament, customFieldDefinitionsRouter);
+  app.use("/api/wishlist", ...filament, wishlistClearRouter);
+  app.use("/api/wishlist", ...filament, wishlistPeopleRouter);
   app.use("/api/wishlist", ...filament, wishlistStockRouter);
   app.use("/api/wishlist", ...filament, wishlistAvailabilityRouter);
   app.use("/api/wishlist", ...filament, wishlistOrderImportRouter);

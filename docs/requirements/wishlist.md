@@ -263,3 +263,10 @@ Oberflaeche manuell im Browser geprueft.
   Hersteller". Er bleibt aenderbar; die Vorbelegung greift einmalig, nie waehrend ein Wunsch bearbeitet wird oder nachdem schon
   gewaehlt wurde, und nach dem Speichern/Abbrechen steht wieder der Standard-Hersteller im Formular. Der Titel wird dabei nicht
   vorbelegt. Test: `tests/unit/wishlistOrder.test.ts` (Logik); Oberflaeche manuell im Browser geprueft.
+- **R48**: ✅ Ab 0.68.0: "Hinzugefuegt von" ist im Wunsch-Dialog waehlbar (Konten mit Zugriff auf die Filamentverwaltung, alphabetisch). Beim Anlegen darf jeder aktive Nutzer eine andere Person waehlen;
+  an einem bestehenden Wunsch nur die eingetragene Person oder ein Admin (403). Die gewaehlte Person hat danach die Rechte des Besitzers, bekommt die Lieferbar-Mail und zaehlt in der Abrechnung; wer fuer
+  andere eintraegt, kann den Wunsch nicht mehr aendern. Unbekannte oder nicht freigeschaltete Konten -> 400, der Name kommt aus der Datenbank, das Protokoll haelt alt und neu fest. `GET /api/wishlist/people`
+  liefert nur id und Benutzername. Test: `tests/security/wishlistPeople.test.ts`, `packages/frontend/tests/unit/wishlistPersonAndClear.test.tsx`
+- **R49**: ✅ Ab 0.68.0: Admins leeren die ganze Wunschliste mit "Wunschliste leeren" (`DELETE /api/wishlist/all`, SCOPE global) nach einer Rueckfrage: alle Wuensche (auch Bestellliste und Abrechnung) und die
+  Versand-/Rabattbetraege. Normale Nutzer sehen den Knopf nicht (403 auf dem Server). Die geloeschten Wuensche stehen mit Menge und Person im Protokoll. Die SizzleBrothers-Liste bleibt unberuehrt.
+  Test: `tests/security/wishlistClear.test.ts`, `packages/frontend/tests/unit/wishlistPersonAndClear.test.tsx`

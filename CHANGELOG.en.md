@@ -7,6 +7,15 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.68.0] - 2026-12-16
+
+### Added
+- Wishlist: "Added by" can now be chosen, both when adding and when editing. That way you can enter something for someone else. That person may then edit the wish, gets the availability email and pays for it in the settlement. If you enter a wish for someone else and are not an admin, you can no longer edit it afterwards.
+- Wishlist: Admins can delete all wishes at once with "Empty wishlist" (after a confirmation), including order list, settlement and shipping/discount amounts. The deleted wishes are listed in the log.
+
+### Changed
+- Smartphone: The comparison with the advisor is now in the bottom bar as "Helper".
+
 ## [0.67.0] - 2026-12-15
 
 ### Added

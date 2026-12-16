@@ -16,7 +16,7 @@
       "spools": "Spulen",
       "printers": "Drucker",
       "stats": "Statistik",
-      "compare": "Vergleich",
+      "compare": "Helfer",
       "wunschliste": "Wünsche",
       "sizzle": "Sizzle",
       "settings": "Optionen"
@@ -140,6 +140,13 @@
     "confirmDelete": "„{{title}}“ wirklich von der Wunschliste entfernen?",
     "clearDone": "{{count}} erledigte entfernen",
     "confirmClearDone": "Alle erledigten Einträge wirklich entfernen?",
+    "clearAll": "Wunschliste leeren",
+    "confirmClearAll_one": "Wirklich die ganze Wunschliste leeren? Der eine Wunsch wird gelöscht, auch aus Bestellliste und Abrechnung, dazu die Versand- und Rabattbeträge. Das lässt sich nicht rückgängig machen.",
+    "confirmClearAll_other": "Wirklich die ganze Wunschliste leeren? Alle {{count}} Wünsche aller Personen werden gelöscht, auch aus Bestellliste und Abrechnung, dazu die Versand- und Rabattbeträge. Das lässt sich nicht rückgängig machen.",
+    "person": {
+      "label": "Hinzugefügt von",
+      "hint": "Du kannst den Wunsch für jemand anderen eintragen. Diese Person darf ihn dann ändern, bekommt die Nachricht bei Lieferbarkeit und zahlt ihn in der Abrechnung."
+    },
     "addedBy": "Hinzugefügt von {{name}} am {{date}}",
     "updatedBy": "zuletzt geändert von {{name}}",
     "status": { "OPEN": "Offen", "ORDERED": "Bestellt", "DONE": "Erledigt" },
@@ -571,6 +578,7 @@
       "PERIODIC": "Periodisch"
     },
     "fields": {
+      "addedByName": "Hinzugefügt von",
       "manufacturerName": "Hersteller",
       "materialName": "Material",
       "colorName": "Farbe",

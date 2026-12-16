@@ -66,7 +66,9 @@ export const createWishlistItemInputSchema = z.object({
   manufacturerId: z.string().uuid().nullable().optional().default(null),
   materialId: z.string().uuid().nullable().optional().default(null),
   colorName: colorNameSchema.nullable().optional().default(null),
-  colorHex: colorHexSchema.nullable().optional().default(null)
+  colorHex: colorHexSchema.nullable().optional().default(null),
+  // Fuer wen der Wunsch ist (ohne Angabe: die eingeloggte Person); der Name kommt immer aus der Datenbank
+  addedByUserId: z.string().uuid().optional()
 });
 export type CreateWishlistItemInput = z.infer<typeof createWishlistItemInputSchema>;
 
@@ -86,7 +88,8 @@ export const updateWishlistItemInputSchema = z
     manufacturerId: z.string().uuid().nullable(),
     materialId: z.string().uuid().nullable(),
     colorName: colorNameSchema.nullable(),
-    colorHex: colorHexSchema.nullable()
+    colorHex: colorHexSchema.nullable(),
+    addedByUserId: z.string().uuid()
   })
   .partial();
 export type UpdateWishlistItemInput = z.infer<typeof updateWishlistItemInputSchema>;
@@ -110,7 +113,12 @@ export const bulkUpdateWishlistInputSchema = z
   );
 export type BulkUpdateWishlistInput = z.infer<typeof bulkUpdateWishlistInputSchema>;
 
-export const CONTENT_FIELDS = ["kind", "shopUrl", "title", "note", "quantity", "manufacturerId", "materialId", "colorName", "colorHex"] as const;
+// "Hinzugefuegt von" zaehlt zum Inhalt: es steuert Rechte, Mail-Empfaenger und Kostenanteil
+export const CONTENT_FIELDS = ["kind", "shopUrl", "title", "note", "quantity", "manufacturerId", "materialId", "colorName", "colorHex", "addedByUserId"] as const;
+
+// Konto, fuer das ein Wunsch eingetragen werden kann
+export const wishlistPersonSchema = z.object({ id: z.string().uuid(), username: z.string() });
+export type WishlistPerson = z.infer<typeof wishlistPersonSchema>;
 
 // Nebenkosten je Hersteller fuer die Abrechnung (Versand und Rabatt in Cent); strict() lehnt fremde Schluessel ab.
 export const wishlistOrderCostSchema = z.object({

@@ -63,3 +63,5 @@
   Nicht geprueft: echtes Safari (macOS/iOS) und der 5-Sekunden-Timer im echten Browser (nur Unit-Test).
 - OP-MO4: Ein Hinweis auf ein auf dem Server bereitliegendes, aber noch nicht eingespieltes Update (gelber Admin-Hinweis wie in
   AutoLogbuch) existiert in FilaPilot nicht; die Updates laufen ueber `scripts/update-synology.sh`. Nur auf Wunsch zu bauen.
+- **R6**: Ab 0.68.0: Die untere Leiste zeigt dieselben Punkte wie die Seitenleiste, mit allen Freigaben acht (auch "Helfer" = Vergleich mit Auswahlhelfer). Die Beschriftungen sind kurz und unter
+  360 px etwas kleiner, so dass bei 320 px nichts abgeschnitten wird. Test: `packages/frontend/tests/unit/navAccess.test.ts`; Breiten 320/375 manuell per Browser.

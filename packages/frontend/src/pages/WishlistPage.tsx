@@ -16,6 +16,7 @@ import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { deliverableWishes, shopInfoOfItem } from "../lib/wishlistAvailability.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+import { WishlistClearActions } from "../components/WishlistClearActions.js";
 import { WishlistAvailabilityBar } from "../components/WishlistAvailabilityBar.js";
 import { WishlistFilterBar } from "../components/WishlistFilterBar.js";
 import { WishlistForm } from "../components/WishlistForm.js";
@@ -171,12 +172,11 @@ export function WishlistPage(): React.JSX.Element {
     });
   }
 
-  async function clearDone(): Promise<void> {
-    if (!window.confirm(t("wishlist.confirmClearDone"))) {
-      return;
-    }
+  // Die Rueckfrage stellt WishlistClearActions
+  async function clearList(path: "done" | "all"): Promise<void> {
+    setNotice(null);
     await guarded(async () => {
-      await apiRequest("/wishlist/done", { method: "DELETE" });
+      await apiRequest(`/wishlist/${path}`, { method: "DELETE" });
       await load();
     });
   }
@@ -250,10 +250,14 @@ export function WishlistPage(): React.JSX.Element {
         />
       )}
 
-      {tab === "list" && doneCount > 0 && (
-        <button type="button" onClick={() => void clearDone()} className="self-start text-sm font-medium" style={{ color: "var(--accent)" }}>
-          {t("wishlist.clearDone", { count: doneCount })}
-        </button>
+      {tab === "list" && (
+        <WishlistClearActions
+          isAdmin={user?.role === "ADMIN"}
+          total={items?.length ?? 0}
+          done={doneCount}
+          onClearDone={() => void clearList("done")}
+          onClearAll={() => void clearList("all")}
+        />
       )}
 
       {tab === "list" && sorted.length > 0 && (

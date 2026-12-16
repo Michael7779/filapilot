@@ -12,11 +12,11 @@
     "sizzle": "SizzleBrothers",
     "settings": "Settings",
     "short": {
-      "dashboard": "Dashboard",
+      "dashboard": "Home",
       "spools": "Spools",
       "printers": "Printers",
       "stats": "Stats",
-      "compare": "Compare",
+      "compare": "Helper",
       "wunschliste": "Wishlist",
       "sizzle": "Sizzle",
       "settings": "Settings"
@@ -140,6 +140,13 @@
     "confirmDelete": "Really remove \"{{title}}\" from the wishlist?",
     "clearDone": "Remove {{count}} done",
     "confirmClearDone": "Really remove all done entries?",
+    "clearAll": "Empty wishlist",
+    "confirmClearAll_one": "Really empty the whole wishlist? The one wish is deleted, also from the order list and the settlement, plus shipping and discount amounts. This cannot be undone.",
+    "confirmClearAll_other": "Really empty the whole wishlist? All {{count}} wishes of all people are deleted, also from the order list and the settlement, plus shipping and discount amounts. This cannot be undone.",
+    "person": {
+      "label": "Added by",
+      "hint": "You can enter the wish for someone else. That person may then edit it, gets the availability email and pays for it in the settlement."
+    },
     "addedBy": "Added by {{name}} on {{date}}",
     "updatedBy": "last changed by {{name}}",
     "status": { "OPEN": "Open", "ORDERED": "Ordered", "DONE": "Done" },
@@ -571,6 +578,7 @@
       "PERIODIC": "Periodic"
     },
     "fields": {
+      "addedByName": "Added by",
       "manufacturerName": "Manufacturer",
       "materialName": "Material",
       "colorName": "Color",

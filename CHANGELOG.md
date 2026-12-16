@@ -8,6 +8,15 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.68.0] - 2026-12-16
+
+### Hinzugefuegt
+- Wunschliste: „Hinzugefügt von“ lässt sich jetzt wählen, beim Anlegen und beim Bearbeiten. So kannst du etwas für jemand anderen eintragen. Diese Person darf den Wunsch dann ändern, bekommt die Nachricht bei Lieferbarkeit und zahlt ihn in der Abrechnung. Trägst du für jemand anderen ein und bist kein Admin, kannst du den Wunsch danach nicht mehr ändern.
+- Wunschliste: Admins können mit „Wunschliste leeren“ alle Wünsche auf einmal löschen (nach einer Rückfrage), samt Bestellliste, Abrechnung und Versand-/Rabattbeträgen. Die gelöschten Wünsche stehen im Protokoll.
+
+### Geaendert
+- Smartphone: Der Vergleich mit dem Auswahlhelfer steht jetzt als „Helfer“ in der unteren Leiste.
+
 ## [0.67.0] - 2026-12-15
 
 ### Hinzugefuegt

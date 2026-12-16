@@ -9,11 +9,15 @@ import {
   type Material,
   type WishlistDelivery,
   type WishlistItem,
-  type WishlistKind
+  type WishlistKind,
+  type WishlistPerson
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { fetchSpoolFormDefaults } from "../lib/spoolPhoto.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
+import { personToSend } from "../lib/wishlistPerson.js";
+import { useAuthStore } from "../stores/useAuthStore.js";
+import { WishlistPersonSelect } from "./WishlistPersonSelect.js";
 import { WishlistColorSelect, colorOptionsFor, type WishlistColor } from "./WishlistColorSelect.js";
 import { WishlistKindSwitch } from "./WishlistKindSwitch.js";
 import { WishlistMaterialSelect, materialAfterManufacturerChange } from "./WishlistMaterialSelect.js";
@@ -36,6 +40,11 @@ interface WishlistFormProps {
 // ESC und "Abbrechen" schliessen ihn ohne zu speichern.
 export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const myId = useAuthStore((state) => state.user?.id ?? null);
+  // Bisheriger Besitzer: beim Bearbeiten der eingetragene, beim Anlegen man selbst
+  const ownerId = editing ? editing.addedByUserId : myId;
+  const [people, setPeople] = useState<WishlistPerson[]>([]);
+  const [wisherId, setWisherId] = useState(ownerId ?? "");
   const [kind, setKind] = useState<WishlistKind>("FILAMENT");
   const [shopUrl, setShopUrl] = useState("");
   const [title, setTitle] = useState("");
@@ -77,6 +86,8 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     // Fuer die "wie bei Neue Spule"-Dropdowns, die den Titel vorbefuellen; Fehler dabei sind nicht kritisch.
     apiRequest<Manufacturer[]>("/manufacturers").then(setManufacturers).catch(() => setManufacturers([]));
     apiRequest<Material[]>("/materials").then(setMaterials).catch(() => setMaterials([]));
+    // Ohne die Liste fehlt nur die Personenauswahl - der Wunsch gilt dann fuer einen selbst
+    apiRequest<WishlistPerson[]>("/wishlist/people").then(setPeople).catch(() => setPeople([]));
   }, []);
 
   useEffect(() => {
@@ -92,6 +103,7 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     setMaterialId(editing.materialId ?? "");
     setColor(editing.colorName && editing.colorHex ? { name: editing.colorName, hex: editing.colorHex } : null);
     setDelivery(editing.delivery);
+    setWisherId(editing.addedByUserId ?? "");
   }, [editing]);
 
   useEffect(() => {
@@ -167,6 +179,7 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
     setColor(null);
     setDelivery("ANY");
     setError(null);
+    setWisherId(myId ?? "");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -189,6 +202,10 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
         manufacturerId: manufacturerId || null,
         ...kindFields()
       };
+      const person = personToSend(wisherId, ownerId);
+      if (person) {
+        input.addedByUserId = person;
+      }
       if (editing) {
         await apiRequest(`/wishlist/${editing.id}`, { method: "PATCH", body: JSON.stringify(input) });
       } else {
@@ -276,6 +293,7 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
             {t("wishlist.note")}
             <input type="text" value={note} onChange={(event) => setNote(event.target.value)} className={WISHLIST_INPUT_CLASS} />
           </label>
+          <WishlistPersonSelect people={people} value={wisherId} formerName={editing?.addedByName ?? null} onChange={setWisherId} className={WISHLIST_INPUT_CLASS} />
         </div>
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
         <div className="flex justify-end gap-2">

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { bottomNavItems, homePath, visibleNavItems } from "../../src/lib/navItems.js";
+import { homePath, visibleNavItems } from "../../src/lib/navItems.js";
 
 const keys = (access: { filament: boolean; sizzle: boolean }): string[] => visibleNavItems(access).map((item) => item.key);
 
@@ -21,11 +21,10 @@ describe("Navigation nach Freigaben", () => {
     assert.deepEqual(keys({ filament: false, sizzle: false }), ["settings"]);
   });
 
-  it("die untere Leiste des Smartphones hat den Vergleich nicht (zu wenig Platz), die Seitenleiste schon", () => {
-    const access = { filament: true, sizzle: true };
-    assert.ok(!bottomNavItems(access).some((item) => item.key === "compare"));
-    assert.equal(bottomNavItems(access).length, 7);
-    assert.ok(visibleNavItems(access).some((item) => item.key === "compare"));
+  it("mit allen Freigaben sind es acht Punkte, der Auswahlhelfer (Vergleich) ist dabei - auch auf dem Smartphone", () => {
+    const items = visibleNavItems({ filament: true, sizzle: true });
+    assert.equal(items.length, 8);
+    assert.ok(items.some((item) => item.href === "/vergleich"));
   });
 
   it("die Startseite ist die erste freigegebene", () => {
