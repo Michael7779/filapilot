@@ -184,6 +184,8 @@ export interface SettlementLabels {
   total: string;
   noManufacturer: string;
   missingPrice: string;
+  // Zeile mit 0 Euro (kostenlose Zugabe des Shops)
+  gift: string;
 }
 
 // Zellen mit Nutzertext (Namen, Titel): beginnt eine Zelle mit = + - @ (Tab/Zeilenumbruch), wuerde Excel sie als Formel
@@ -216,11 +218,12 @@ export function buildSettlementCsv(settlement: Settlement, labels: SettlementLab
 export function buildSettlementText(settlement: Settlement, labels: SettlementLabels, decimalSeparator: string): string {
   const money = (cents: number): string => `${formatCentsPlain(cents, decimalSeparator)} €`;
   const blocks = settlement.persons.map((person) => {
-    const lines = person.lines.map((line) =>
-      line.unitPriceCents === null
-        ? `  ${line.quantity}x ${line.title} (${labels.missingPrice})`
-        : `  ${line.quantity}x ${line.title} à ${money(line.unitPriceCents)} = ${money(line.lineCents)}`
-    );
+    const lines = person.lines.map((line) => {
+      if (line.unitPriceCents === null || line.unitPriceCents === 0) {
+        return `  ${line.quantity}x ${line.title} (${line.unitPriceCents === null ? labels.missingPrice : labels.gift})`;
+      }
+      return `  ${line.quantity}x ${line.title} à ${money(line.unitPriceCents)} = ${money(line.lineCents)}`;
+    });
     const extras = person.extras.map((extra) => `  ${labels.extras} ${extra.manufacturerName ?? labels.noManufacturer}: ${money(extra.cents)}`);
     return [`${person.name}: ${money(person.totalCents)}`, ...lines, ...extras].join("\n");
   });

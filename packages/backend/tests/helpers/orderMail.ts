@@ -14,6 +14,8 @@ export interface MailItem {
   paid: string;
   original?: string;
   discountNote?: string;
+  // Der Shop setzt ueber eine kostenlose Zugabe das Wort "Geschenk"
+  gift?: boolean;
 }
 
 export function encodeQuotedPrintable(text: string): string {
@@ -45,7 +47,8 @@ function itemHtml(item: MailItem): string {
   if (item.original) {
     prices.push(`<div style="text-decoration:line-through">€${item.original} EUR</div>`);
   }
-  return `<table role="presentation"><tr><td><img src="https://example.com/p.png" width="60"></td><td> <div>${lines.join("")}</div></td><td align="right">${prices.join("")}</td></tr></table>`;
+  const giftLabel = item.gift ? "<p>Geschenk</p>" : "";
+  return `${giftLabel}<table role="presentation"><tr><td><img src="https://example.com/p.png" width="60"></td><td> <div>${lines.join("")}</div></td><td align="right">${prices.join("")}</td></tr></table>`;
 }
 
 export interface MailOptions {

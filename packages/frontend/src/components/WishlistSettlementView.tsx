@@ -11,6 +11,7 @@ import {
 import { copyToClipboard } from "../lib/clipboard.js";
 import { saveTextFile } from "../lib/download.js";
 import { decimalSeparator, formatEuro } from "../lib/formatEuro.js";
+import { WishlistGiftTag } from "./WishlistGiftTag.js";
 
 interface WishlistSettlementViewProps {
   // Alle Eintraege (nicht nur die gefilterten): die Abrechnung gilt immer fuer die ganze Bestellliste
@@ -19,6 +20,14 @@ interface WishlistSettlementViewProps {
 }
 
 type CopyState = "idle" | "copied" | "failed";
+
+// Preis einer Zeile; 0 Euro ist eine kostenlose Zugabe, kein fehlender Preis
+function LinePrice({ unitPriceCents, lineCents, missing, euro }: { unitPriceCents: number | null; lineCents: number; missing: string; euro: (cents: number) => string }): React.JSX.Element {
+  if (unitPriceCents === null) {
+    return <span className="text-[var(--color-danger)]">{missing}</span>;
+  }
+  return unitPriceCents === 0 ? <WishlistGiftTag /> : <>{`${euro(unitPriceCents)} → ${euro(lineCents)}`}</>;
+}
 
 // Abrechnung der Sammelbestellung: was schuldet jede Person (Ware + anteiliger Versand/Rabatt), dazu Export als CSV/Text.
 export function WishlistSettlementView({ items, costs }: WishlistSettlementViewProps): React.JSX.Element {
@@ -39,7 +48,8 @@ export function WishlistSettlementView({ items, costs }: WishlistSettlementViewP
     extras: t("wishlist.settlement.labels.extras"),
     total: t("wishlist.settlement.total"),
     noManufacturer,
-    missingPrice: t("wishlist.settlement.labels.missingPrice")
+    missingPrice: t("wishlist.settlement.labels.missingPrice"),
+    gift: t("wishlist.gift")
   };
 
   async function copyText(): Promise<void> {
@@ -117,11 +127,7 @@ export function WishlistSettlementView({ items, costs }: WishlistSettlementViewP
                     {line.manufacturerName ? <span className="text-[var(--color-text-muted)]"> · {line.manufacturerName}</span> : null}
                   </span>
                   <span className="tabular-nums text-[var(--color-text-secondary)]">
-                    {line.unitPriceCents === null ? (
-                      <span className="text-[var(--color-danger)]">{labels.missingPrice}</span>
-                    ) : (
-                      `${euro(line.unitPriceCents)} → ${euro(line.lineCents)}`
-                    )}
+                    <LinePrice unitPriceCents={line.unitPriceCents} lineCents={line.lineCents} missing={labels.missingPrice} euro={euro} />
                   </span>
                 </li>
               ))}

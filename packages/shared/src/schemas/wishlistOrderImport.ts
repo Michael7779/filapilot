@@ -47,6 +47,29 @@ export interface OrderImportPreviewLine {
   // Wuensche, die diese Position erfuellt, und was uebrig bleibt (dafuer entsteht ein neuer Wunsch - "fuer wen?")
   matches: OrderImportMatch[];
   leftover: number;
+  // Kostenlose Zugabe des Shops ("Geschenk")
+  gift: boolean;
+}
+
+// Eine Position, die kein Filament ist (Zubehoer, Ersatzteile)
+export interface OrderImportAccessoryLine {
+  index: number;
+  label: string;
+  variantLabel: string;
+  quantity: number;
+  lineTotalCents: number;
+  unitPriceCents: number;
+  gift: boolean;
+  // Offener Zubehoer-Wunsch mit passendem Namen (Vorbelegung), sonst null
+  suggestedItemId: string | null;
+}
+
+// Offene Zubehoer-Wuensche, denen eine Position zugeordnet werden kann
+export interface OrderImportAccessoryWish {
+  itemId: string;
+  title: string;
+  quantity: number;
+  wisherName: string;
 }
 
 export interface OrderImportUser {
@@ -63,8 +86,12 @@ export interface OrderImportPreview {
   // Diese Bestellnummer wurde schon uebernommen
   alreadyImported: boolean;
   lines: OrderImportPreviewLine[];
-  // Positionen, die kein Filament von Bambu Lab sind (werden nicht uebernommen)
+  // Filament, dessen Material nicht in den Stammdaten steht (wird nicht uebernommen)
   ignoredLines: string[];
+  accessoryLines: OrderImportAccessoryLine[];
+  accessoryWishes: OrderImportAccessoryWish[];
+  // Aus dieser Bestellung wurde schon Zubehoer uebernommen (sonst laesst es sich nachholen)
+  accessoriesImported: boolean;
   users: OrderImportUser[];
 }
 
@@ -83,15 +110,29 @@ export const orderImportLineInputSchema = z
   .strict();
 export type OrderImportLineInput = z.infer<typeof orderImportLineInputSchema>;
 
+export const orderImportAccessoryInputSchema = z
+  .object({
+    // Vorhandener Zubehoer-Wunsch, der damit bestellt ist; null = neuen Wunsch anlegen
+    itemId: z.string().uuid().nullable().default(null),
+    title: z.string().trim().min(1).max(120),
+    quantity: z.number().int().min(1).max(999),
+    unitPriceCents: priceCentsSchema,
+    forUserId: z.string().uuid().nullable().default(null)
+  })
+  .strict();
+export type OrderImportAccessoryInput = z.infer<typeof orderImportAccessoryInputSchema>;
+
 export const orderImportInputSchema = z
   .object({
     orderNumber: z.string().trim().min(4).max(40).regex(/^[A-Za-z0-9._-]+$/),
     orderedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
     shippingCents: priceCentsSchema.default(0),
     discountCents: priceCentsSchema.default(0),
-    lines: z.array(orderImportLineInputSchema).min(1).max(MAX_ORDER_IMPORT_LINES)
+    lines: z.array(orderImportLineInputSchema).max(MAX_ORDER_IMPORT_LINES),
+    accessories: z.array(orderImportAccessoryInputSchema).max(MAX_ORDER_IMPORT_LINES).default([])
   })
-  .strict();
+  .strict()
+  .refine((input) => input.lines.length + input.accessories.length > 0, { message: "Es ist nichts zum Uebernehmen ausgewaehlt." });
 export type OrderImportInput = z.infer<typeof orderImportInputSchema>;
 
 export interface OrderImportResult {

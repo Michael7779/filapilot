@@ -28,6 +28,8 @@ export interface ParsedOrderLine {
   variant: string;
   // Betrag der Zeile (nach Rabatt) in Cent
   lineTotalCents: number;
+  // Ueber der Position steht "Geschenk" (kostenlose Zugabe)
+  gift: boolean;
 }
 
 export interface ParsedOrder {
@@ -298,6 +300,7 @@ function isTotalsEnd(line: string): boolean {
 interface OpenLine {
   title: string;
   quantity: number;
+  gift: boolean;
   variant: string | null;
   total: number | null;
 }
@@ -309,8 +312,23 @@ function finishLine(open: OpenLine | null, lines: ParsedOrderLine[]): void {
       title: open.title.slice(0, MAX_TITLE_CHARS),
       quantity: open.quantity,
       variant: (open.variant ?? "").slice(0, MAX_VARIANT_CHARS),
-      lineTotalCents: open.total
+      lineTotalCents: open.total,
+      gift: open.gift
     });
+  }
+}
+
+// Zeile unter einer Position: der erste Betrag ist der bezahlte Zeilenbetrag (ein weiterer ist der durchgestrichene
+// Normalpreis), ein Text davor ist die Variante
+function addDetail(open: OpenLine, line: string): void {
+  if (open.total !== null) {
+    return;
+  }
+  const money = parseMoneyLine(line);
+  if (money && !money.negative) {
+    open.total = money.cents;
+  } else if (!money && open.variant === null) {
+    open.variant = line;
   }
 }
 
@@ -318,27 +336,28 @@ function readItems(lines: readonly string[]): { items: ParsedOrderLine[]; totals
   const items: ParsedOrderLine[] = [];
   let open: OpenLine | null = null;
   let totalsAt = lines.length;
+  // "Geschenk" steht vor der Position, die es betrifft
+  let giftNext = false;
   for (const [position, line] of lines.entries()) {
     if (isTotalsStart(line)) {
       totalsAt = position;
       break;
     }
+    if (/^(geschenk|free gift|gift)$/i.test(line)) {
+      giftNext = true;
+      continue;
+    }
     const header = parseMoneyLine(line) ? null : parseItemHeader(line);
     if (header) {
       finishLine(open, items);
-      open = { ...header, variant: null, total: null };
+      open = { ...header, gift: giftNext, variant: null, total: null };
+      giftNext = false;
       continue;
     }
     if (!open) {
       continue;
     }
-    const money = parseMoneyLine(line);
-    if (money && open.total === null && !money.negative) {
-      // Der erste Betrag ist der bezahlte Zeilenbetrag; ein weiterer ist der durchgestrichene Normalpreis
-      open.total = money.cents;
-    } else if (!money && open.variant === null && open.total === null) {
-      open.variant = line;
-    }
+    addDetail(open, line);
   }
   finishLine(open, items);
   return { items, totalsAt };

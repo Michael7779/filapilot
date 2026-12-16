@@ -27,6 +27,7 @@ function line(over: Partial<OrderImportPreviewLine>): OrderImportPreviewLine {
     problems: [],
     matches: [{ itemId: "w1", wisherName: "anna", quantity: 1 }],
     leftover: 1,
+    gift: false,
     ...over
   };
 }
@@ -40,6 +41,9 @@ function preview(lines: OrderImportPreviewLine[], over: Partial<OrderImportPrevi
     alreadyImported: false,
     lines,
     ignoredLines: ["Tumbler x 1"],
+    accessoryLines: [],
+    accessoryWishes: [],
+    accessoriesImported: false,
     users: [
       { id: "u-ben", name: "ben" },
       { id: "u-anna", name: "anna" }
@@ -84,7 +88,8 @@ describe("Bestellbestaetigung hochladen: Auswahl und Eingabe", () => {
       lines: [
         { materialId: "11111111-1111-4111-8111-111111111111", colorName: "Zitronengelb", quantity: 2, delivery: "REFILL", unitPriceCents: 1150, forUserId: "u-anna" },
         { materialId: "11111111-1111-4111-8111-111111111111", colorName: "Anthrazit", quantity: 3, delivery: "SPOOL", unitPriceCents: 1300, forUserId: null }
-      ]
+      ],
+      accessories: []
     });
   });
 });
@@ -99,7 +104,7 @@ describe("Bestellbestaetigung hochladen: Liste", () => {
     assert.match(html, /1 ohne Wunsch, neuer Wunsch für:/);
     assert.ok(html.indexOf(">anna<") < html.indexOf(">ben<"));
     assert.match(html, /<option value="u-anna" selected="">anna<\/option>/);
-    assert.match(html, /Nicht übernommen \(kein Filament aus den Stammdaten\): Tumbler x 1/);
+    assert.match(html, /Nicht übernommen \(Material nicht in den Stammdaten\): Tumbler x 1/);
   });
 
   it("zeigt bei nicht erkannter Farbe eine alphabetische Auswahl und bei fehlender Lieferform den Platzhalter", () => {

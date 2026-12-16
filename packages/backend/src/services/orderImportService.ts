@@ -2,22 +2,20 @@ import type { Prisma, User } from "@prisma/client";
 import {
   allocateWishes,
   BAMBU_MANUFACTURER_NAME,
-  getColorPresets,
   parseShopVariantName,
-  shopColorKey,
   unitPriceFromLine,
-  type OrderImportColorOption,
   type OrderImportInput,
   type OrderImportPreview,
   type OrderImportPreviewLine,
   type OrderImportProblem,
-  type OrderImportResult,
-  type WishlistChosenDelivery
+  type OrderImportResult
 } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { parseOrderConfirmation, type ParsedOrderLine } from "./orderConfirmationParser.js";
+import { applyAccessory, previewAccessories } from "./orderImportAccessories.js";
+import { candidatesFor, openWishes, presetsOf, resolveOrderColor, type CandidateWish } from "./orderImportMatching.js";
 
 type Actor = Pick<User, "id" | "role" | "username">;
 
@@ -27,60 +25,7 @@ type Actor = Pick<User, "id" | "role" | "username">;
 // Wunsch wird mit einer bedingten Aenderung (orderRef leer) belegt, sodass er auch bei gleichzeitigen Uebernahmen nur einer Bestellung dient;
 // dieselbe Bestellnummer wird unter einer Sperre nur einmal uebernommen (409).
 
-// Englische Grundfarben der Bestaetigung ("Yellow(30402)") -> deutscher Farbname der Stammdaten
-const ENGLISH_COLORS: Readonly<Record<string, string>> = {
-  black: "Schwarz",
-  white: "Weiß",
-  yellow: "Gelb",
-  red: "Rot",
-  blue: "Blau",
-  green: "Grün",
-  orange: "Orange",
-  gray: "Grau",
-  grey: "Grau",
-  brown: "Braun",
-  pink: "Rosa",
-  purple: "Lila",
-  silver: "Silber",
-  gold: "Gold"
-};
-
 const MAX_TITLE_CHARS = 120;
-
-function presetsOf(materialName: string): OrderImportColorOption[] {
-  return getColorPresets(BAMBU_MANUFACTURER_NAME, materialName).map((preset) => ({ name: preset.name, hex: preset.hex }));
-}
-
-// Findet die Farbe der Stammdaten zu einer Angabe der Bestaetigung (deutsch wie im Shop oder eine englische Grundfarbe).
-export function resolveOrderColor(options: readonly OrderImportColorOption[], label: string | null): OrderImportColorOption | null {
-  if (!label) {
-    return null;
-  }
-  const keys = [shopColorKey(label)];
-  const german = Object.hasOwn(ENGLISH_COLORS, label.trim().toLowerCase()) ? ENGLISH_COLORS[label.trim().toLowerCase()] : undefined;
-  if (german) {
-    keys.push(shopColorKey(german));
-  }
-  return options.find((option) => keys.includes(shopColorKey(option.name))) ?? null;
-}
-
-const WISH_SELECT = { id: true, materialId: true, colorName: true, delivery: true, quantity: true, inOrder: true, createdAt: true, addedByName: true } as const;
-type CandidateWish = Prisma.WishlistItemGetPayload<{ select: typeof WISH_SELECT }>;
-
-async function openWishes(db: Prisma.TransactionClient | typeof prisma, materialIds: readonly string[]): Promise<CandidateWish[]> {
-  return db.wishlistItem.findMany({
-    where: { materialId: { in: [...materialIds] }, status: { not: "DONE" }, stockedAt: null, orderRef: null },
-    select: WISH_SELECT
-  });
-}
-
-// Wuensche, die eine Position erfuellen koennen: gleiches Material, gleiche Farbe, passende Lieferform ("egal" passt zu jeder)
-function candidatesFor(wishes: readonly CandidateWish[], used: ReadonlySet<string>, materialId: string, colorName: string, delivery: WishlistChosenDelivery): CandidateWish[] {
-  const key = shopColorKey(colorName);
-  return wishes.filter(
-    (wish) => !used.has(wish.id) && wish.materialId === materialId && wish.colorName !== null && shopColorKey(wish.colorName) === key && (wish.delivery === "ANY" || wish.delivery === delivery)
-  );
-}
 
 interface PreviewContext {
   materials: Map<string, { id: string; name: string }>;
@@ -130,8 +75,14 @@ function previewLine(line: ParsedOrderLine, context: PreviewContext): OrderImpor
     colorOptions: options,
     problems,
     matches,
-    leftover
+    leftover,
+    gift: line.gift
   };
+}
+
+// Keine Lieferform in der Variante heisst: kein Filament, sondern Zubehoer oder ein Ersatzteil
+function isAccessory(line: ParsedOrderLine): boolean {
+  return parseShopVariantName(line.variant).delivery === null;
 }
 
 // Vorschau: liest die Bestaetigung und schlaegt vor, welche Wuensche sie erfuellt. Speichert nichts.
@@ -144,16 +95,20 @@ export async function previewOrderImport(content: string): Promise<OrderImportPr
   const context: PreviewContext = { materials, wishes, used: new Set() };
   const lines: OrderImportPreviewLine[] = [];
   const ignoredLines: string[] = [];
+  const accessories: ParsedOrderLine[] = [];
   for (const parsed of order.lines) {
     const line = previewLine(parsed, context);
     if (line) {
       lines.push(line);
+    } else if (isAccessory(parsed)) {
+      accessories.push(parsed);
     } else {
       ignoredLines.push(`${parsed.title} x ${parsed.quantity}`);
     }
   }
-  const [imported, users] = await Promise.all([
+  const [imported, importedAccessories, users] = await Promise.all([
     order.orderNumber ? prisma.wishlistItem.count({ where: { orderRef: order.orderNumber } }) : Promise.resolve(0),
+    order.orderNumber ? prisma.wishlistItem.count({ where: { orderRef: order.orderNumber, kind: "ACCESSORY" } }) : Promise.resolve(0),
     prisma.user.findMany({ where: { canUseFilament: true }, select: { id: true, username: true }, orderBy: { username: "asc" } })
   ]);
   return {
@@ -162,6 +117,8 @@ export async function previewOrderImport(content: string): Promise<OrderImportPr
     shippingCents: order.shippingCents,
     discountCents: order.discountCents,
     alreadyImported: imported > 0,
+    accessoriesImported: importedAccessories > 0,
+    ...(await previewAccessories(accessories)),
     lines,
     ignoredLines,
     users: users.map((user) => ({ id: user.id, name: user.username }))
@@ -247,6 +204,19 @@ async function addOrderCosts(tx: Prisma.TransactionClient, manufacturerId: strin
   });
 }
 
+// Dieselbe Bestellung nur einmal. Ausnahme: Zubehoer laesst sich nachholen, solange noch keines daraus uebernommen wurde -
+// dann ohne Filament-Positionen und ohne noch einmal Versand/Rabatt zu buchen. Liefert true beim Nachholen.
+async function assertNotImportedTwice(tx: Prisma.TransactionClient, input: OrderImportInput): Promise<boolean> {
+  if ((await tx.wishlistItem.count({ where: { orderRef: input.orderNumber } })) === 0) {
+    return false;
+  }
+  const accessoriesDone = (await tx.wishlistItem.count({ where: { orderRef: input.orderNumber, kind: "ACCESSORY" } })) > 0;
+  if (accessoriesDone || input.lines.length > 0) {
+    throw new AppError("CONFLICT", "Diese Bestellung wurde schon übernommen.");
+  }
+  return true;
+}
+
 // Uebernimmt die Bestellung: ordnet Wuensche zu (Status "bestellt", in der Bestellliste, Lieferform und Preis aus der Bestaetigung) und
 // legt fuer den Rest neue Wuensche an. Alles oder nichts.
 export async function applyOrderImport(actor: Actor, input: OrderImportInput, auditActor: AuditActor): Promise<OrderImportResult> {
@@ -254,9 +224,7 @@ export async function applyOrderImport(actor: Actor, input: OrderImportInput, au
   const result = await prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.orderNumber}))`;
-      if ((await tx.wishlistItem.count({ where: { orderRef: input.orderNumber } })) > 0) {
-        throw new AppError("CONFLICT", "Diese Bestellung wurde schon übernommen.");
-      }
+      const catchingUp = await assertNotImportedTwice(tx, input);
       const wishes = await openWishes(tx, [...new Set(input.lines.map((line) => line.materialId))]);
       const used = new Set<string>();
       const total: OrderImportResult = { matched: 0, created: 0 };
@@ -267,7 +235,16 @@ export async function applyOrderImport(actor: Actor, input: OrderImportInput, au
         total.created += outcome.created;
         manufacturerId ??= outcome.manufacturerId;
       }
-      if (manufacturerId) {
+      if (input.accessories.length > 0) {
+        const bambu = await tx.manufacturer.findFirst({ where: { name: BAMBU_MANUFACTURER_NAME }, select: { id: true } });
+        manufacturerId ??= bambu?.id ?? null;
+        for (const accessory of input.accessories) {
+          const outcome = await applyAccessory({ tx, actor, orderNumber: input.orderNumber, orderedAt, manufacturerId: bambu?.id ?? null }, accessory);
+          total.matched += outcome.matched;
+          total.created += outcome.created;
+        }
+      }
+      if (manufacturerId && !catchingUp) {
         await addOrderCosts(tx, manufacturerId, input, actor);
       }
       return total;

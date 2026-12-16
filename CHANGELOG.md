@@ -8,6 +8,18 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.69.0] - 2026-12-16
+
+### Hinzugefuegt
+- Bestellbestätigung: Zubehör und Ersatzteile werden jetzt mit Preis übernommen. Zu jeder Position wählst du den passenden Wunsch, legst einen neuen an oder lässt sie weg. Passt der Name, ist der Wunsch schon ausgewählt.
+- Bestellbestätigung: Hast du eine Bestellung schon übernommen, kannst du dieselbe Datei noch einmal hochladen und das Zubehör nachholen. Filament und Versand werden dabei nicht doppelt gebucht.
+
+### Geaendert
+- Kostenlose Zugaben werden als „Geschenk“ gekennzeichnet, im Import und in der Abrechnung (statt „0,00 €“).
+
+### Behoben
+- Wunschliste: Nach dem Hochladen der Bestellbestätigung fehlte bei Zubehör der Preis, obwohl er in der E-Mail stand.
+
 ## [0.68.0] - 2026-12-16
 
 ### Hinzugefuegt

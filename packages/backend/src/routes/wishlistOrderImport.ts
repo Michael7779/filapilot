@@ -36,6 +36,9 @@ wishlistOrderImportRouter.post(
 // Zuordnung der Wuensche berechnet der Server aus der Datenbank (der Client nennt nur Material, Farbe, Menge, Lieferform, Preis, "fuer
 // wen"); "fuer wen" nur fuer Konten mit Filament-Zugriff (sonst 400); dieselbe Bestellnummer nur einmal (409, unter Sperre); jeder Wunsch
 // wird bedingt belegt (orderRef leer); alles in einer Transaktion; Zod strict, hoechstens 100 Positionen, Preise 0..10.000 EUR.
+// Zubehoer (nicht Filament): der Client nennt Titel, Menge, Preis und optional einen Zubehoer-Wunsch; belegt wird nur ein offener
+// Zubehoer-Wunsch mit nicht groesserer Menge (sonst 400, alles oder nichts). Eine schon uebernommene Bestellung nimmt Zubehoer
+// genau einmal nach - ohne Filament-Positionen und ohne Versand/Rabatt (tests/security/wishlistOrderImportAccessory.test.ts).
 // Negativ-Tests: 401, zweite Uebernahme 409, parallele Uebernahmen nur einmal, fremder Nutzer 400, fremde Schluessel 400, Wunsch einer
 // anderen Bestellung bleibt unberuehrt (tests/security/wishlistOrderImport.test.ts).
 // SCOPE: user

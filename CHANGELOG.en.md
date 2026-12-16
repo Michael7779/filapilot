@@ -7,6 +7,18 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.69.0] - 2026-12-16
+
+### Added
+- Order confirmation: Accessories and spare parts are now imported with their price. For each item you pick the matching wish, create a new one or leave it out. If the name matches, the wish is already selected.
+- Order confirmation: If you have already imported an order, you can upload the same file again to add the accessories. Filament and shipping are not booked twice.
+
+### Changed
+- Free extras are marked as "Gift", in the import and in the settlement (instead of "0.00 €").
+
+### Fixed
+- Wishlist: After uploading the order confirmation, accessories had no price although it was in the email.
+
 ## [0.68.0] - 2026-12-16
 
 ### Added

@@ -123,7 +123,9 @@ describe("Wunschliste: Bestellbestaetigung uebernehmen - Negativ-Tests und Ablau
     assert.equal(data.orderedAt, "2026-12-05");
     assert.equal(data.shippingCents, 490);
     assert.equal(data.alreadyImported, false);
-    assert.deepEqual(data.ignoredLines, ["20oz Stainless Steel Tumbler x 1"]);
+    // Keine Lieferform in der Variante: kein Filament, sondern Zubehoer
+    assert.deepEqual(data.ignoredLines, []);
+    assert.deepEqual(data.accessoryLines.map((line: { label: string }) => line.label), ["20oz Stainless Steel Tumbler"]);
     const lines: PreviewLine[] = data.lines;
     assert.deepEqual(
       lines.map((line) => [line.materialName, line.colorName, line.delivery, line.quantity, line.unitPriceCents]),

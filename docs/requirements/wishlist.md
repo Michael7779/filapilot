@@ -270,3 +270,8 @@ Oberflaeche manuell im Browser geprueft.
 - **R49**: ✅ Ab 0.68.0: Admins leeren die ganze Wunschliste mit "Wunschliste leeren" (`DELETE /api/wishlist/all`, SCOPE global) nach einer Rueckfrage: alle Wuensche (auch Bestellliste und Abrechnung) und die
   Versand-/Rabattbetraege. Normale Nutzer sehen den Knopf nicht (403 auf dem Server). Die geloeschten Wuensche stehen mit Menge und Person im Protokoll. Die SizzleBrothers-Liste bleibt unberuehrt.
   Test: `tests/security/wishlistClear.test.ts`, `packages/frontend/tests/unit/wishlistPersonAndClear.test.tsx`
+- **R50**: ✅ Ab 0.69.0: Die Bestellbestaetigung uebernimmt auch Zubehoer und Ersatzteile (Positionen ohne Lieferform, die zu keinem Material passen) mit Preis: je Position vorhandener offener
+  Zubehoer-Wunsch (Vorschlag bei passendem Namen, Schraegstrich und Mehrzahl egal), neuer Wunsch oder weglassen. Der Server belegt nur offene Zubehoer-Wuensche mit nicht groesserer Menge (sonst 400,
+  alles oder nichts). Eine schon uebernommene Bestellung nimmt Zubehoer genau einmal nach, ohne Filament und ohne Versand/Rabatt (sonst 409). Positionen mit "Geschenk" (bzw. 0 Euro in Abrechnung und
+  Text) werden als Geschenk gekennzeichnet; das "Credit verwenden" des Shops wird nicht verteilt.
+  Test: `tests/security/wishlistOrderImportAccessory.test.ts`, `tests/unit/orderConfirmationParser.test.ts`, `packages/frontend/tests/unit/orderImportAccessory.test.tsx`

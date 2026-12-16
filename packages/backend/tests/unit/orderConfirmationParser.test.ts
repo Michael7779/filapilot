@@ -117,3 +117,18 @@ describe("Bestellbestaetigung: Preis und Verteilung", () => {
     assert.deepEqual(allocateWishes([wish("gross", 5, false, 1)], 3), { matchedIds: [], leftover: 3 });
   });
 });
+
+describe("Bestellbestaetigung: Geschenke", () => {
+  it("merkt sich 'Geschenk' ueber einer Position (Preis 0) und nur fuer diese eine", () => {
+    const items = [
+      { title: "PLA Basic", quantity: 1, variant: "Schwarz (10101) / Nachfüllung / 1 kg", paid: "9.00" },
+      { title: "PETG Matte", quantity: 1, variant: "Gray(35102) / Filament with spool / 1kg", paid: "0.00", gift: true },
+      { title: "PLA Matte", quantity: 1, variant: "Rot (11200) / Nachfüllung", paid: "10.00" }
+    ];
+    const { lines } = parseOrderConfirmation(buildOrderMail({ items, subtotal: "19.00" }));
+    assert.deepEqual(
+      lines.map((line) => [line.title, line.variant.startsWith("Gray"), line.lineTotalCents, line.gift]),
+      [["PLA Basic", false, 900, false], ["PETG Matte", true, 0, true], ["PLA Matte", false, 1000, false]]
+    );
+  });
+});

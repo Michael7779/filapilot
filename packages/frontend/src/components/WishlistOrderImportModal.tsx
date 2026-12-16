@@ -2,11 +2,22 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_ORDER_IMPORT_CHARS, type OrderImportPreview, type OrderImportResult } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
-import { buildImportInput, defaultImportChoices, importReady, isValidOrderNumber, type ImportChoices, type LineChoice } from "../lib/orderImport.js";
+import {
+  buildImportInput,
+  defaultAccessoryChoices,
+  defaultImportChoices,
+  importReady,
+  isValidOrderNumber,
+  NEW_WISH,
+  type AccessoryChoices,
+  type ImportChoices,
+  type LineChoice
+} from "../lib/orderImport.js";
 import { formatEuro } from "../lib/formatEuro.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 import { WishlistFileDrop } from "./WishlistFileDrop.js";
+import { WishlistOrderImportAccessories } from "./WishlistOrderImportAccessories.js";
 import { WishlistOrderImportList } from "./WishlistOrderImportList.js";
 
 interface WishlistOrderImportModalProps {
@@ -21,6 +32,7 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
   const [preview, setPreview] = useState<OrderImportPreview | null>(null);
   const [choices, setChoices] = useState<ImportChoices>({});
+  const [accessoryChoices, setAccessoryChoices] = useState<AccessoryChoices>({});
   const [orderNumber, setOrderNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,6 +61,7 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
       const loaded = await apiRequest<OrderImportPreview>("/wishlist/order-import/preview", { method: "POST", body: JSON.stringify({ content }) });
       setPreview(loaded);
       setChoices(defaultImportChoices(loaded, currentUserId));
+      setAccessoryChoices(defaultAccessoryChoices(loaded, currentUserId));
       setOrderNumber(loaded.orderNumber ?? "");
     } catch (err) {
       setPreview(null);
@@ -60,13 +73,13 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
 
   async function handleSubmit(submit: FormEvent<HTMLFormElement>): Promise<void> {
     submit.preventDefault();
-    if (!preview || !importReady(preview, choices, orderNumber)) {
+    if (!preview || !importReady(preview, choices, orderNumber, accessoryChoices)) {
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const result = await apiRequest<OrderImportResult>("/wishlist/order-import", { method: "POST", body: JSON.stringify(buildImportInput(preview, choices, orderNumber)) });
+      const result = await apiRequest<OrderImportResult>("/wishlist/order-import", { method: "POST", body: JSON.stringify(buildImportInput(preview, choices, orderNumber, accessoryChoices)) });
       onDone(result);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : t("wishlist.orderImport.failed"));
@@ -75,7 +88,8 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
     }
   }
 
-  const ready = preview !== null && importReady(preview, choices, orderNumber);
+  const ready = preview !== null && importReady(preview, choices, orderNumber, accessoryChoices);
+  const canCatchUp = preview !== null && preview.alreadyImported && !preview.accessoriesImported && preview.accessoryLines.length > 0;
   const orderDate = preview?.orderedAt ? new Date(`${preview.orderedAt}T12:00:00`).toLocaleDateString(i18n.language) : null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-label={t("wishlist.orderImport.title")}>
@@ -85,7 +99,9 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
         <WishlistFileDrop accept=".eml,message/rfc822" disabled={busy} fileName={fileName} onFile={(file) => void handleFile(file)} />
         {preview && (
           <>
-            {preview.alreadyImported && <p className="text-sm text-[var(--color-danger)]">{t("wishlist.orderImport.alreadyImported")}</p>}
+            {preview.alreadyImported && (
+              <p className="text-sm text-[var(--color-danger)]">{t(canCatchUp ? "wishlist.orderImport.catchUp" : "wishlist.orderImport.alreadyImported")}</p>
+            )}
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
                 {t("wishlist.orderImport.orderNumber")}
@@ -97,11 +113,16 @@ export function WishlistOrderImportModal({ onClose, onDone }: WishlistOrderImpor
                   .join(" · ")}
               </div>
             </div>
-            {preview.lines.length === 0 ? (
+            {preview.lines.length + preview.accessoryLines.length === 0 ? (
               <p className="text-sm text-[var(--color-danger)]">{t("wishlist.orderImport.noLines")}</p>
             ) : (
               <WishlistOrderImportList preview={preview} choices={choices} onChange={(index: number, patch: Partial<LineChoice>) => setChoices((current) => ({ ...current, [index]: { colorName: "", delivery: "", forUserId: "", ...current[index], ...patch } }))} />
             )}
+            <WishlistOrderImportAccessories
+              preview={preview}
+              choices={accessoryChoices}
+              onChange={(index, patch) => setAccessoryChoices((current) => ({ ...current, [index]: { target: NEW_WISH, forUserId: "", ...current[index], ...patch } }))}
+            />
           </>
         )}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}

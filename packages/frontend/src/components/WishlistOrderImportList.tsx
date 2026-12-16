@@ -4,6 +4,7 @@ import { formatEuro } from "../lib/formatEuro.js";
 import { toDeliveryChoice, type ImportChoices, type LineChoice } from "../lib/orderImport.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { ColorDot } from "./SpoolViews.js";
+import { WishlistGiftTag } from "./WishlistGiftTag.js";
 import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
 
 interface WishlistOrderImportListProps {
@@ -59,6 +60,7 @@ function LineRow({ line, choice, users, onChange }: LineProps): React.JSX.Elemen
         {hex && <ColorDot hex={hex} size="h-3 w-3" />}
         <span className="tabular-nums">{line.quantity}x</span>
         {line.materialName}
+        {line.gift && <WishlistGiftTag />}
         <span className="text-xs font-normal text-[var(--color-text-muted)]">
           {line.variantLabel} · {t("wishlist.orderImport.unitPrice", { price: formatEuro(line.unitPriceCents, i18n.language) })}
         </span>
@@ -106,7 +108,7 @@ export function WishlistOrderImportList({ preview, choices, onChange }: Wishlist
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto">
-        {preview.lines.map((line) => (
+        {(preview.alreadyImported ? [] : preview.lines).map((line) => (
           <LineRow key={line.index} line={line} choice={choices[line.index] ?? { colorName: "", delivery: "", forUserId: "" }} users={preview.users} onChange={(patch) => onChange(line.index, patch)} />
         ))}
       </ul>
