@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.70.0] - 2026-12-16
+
+### Hinzugefuegt
+- Abrechnung: „Als Spulen im Bestand anlegen“ gibt es jetzt auch hier.
+- Abrechnung: Admins schließen eine Bestellung mit „Bestellung erledigt“ ab. Sind noch nicht alle Spulen angelegt, kommt zuerst dieser Dialog, mit „Nicht übernehmen“ geht es ohne weiter. Danach fragt FilaPilot, ob die bestellten Einträge gelöscht werden sollen. Noch offene Einträge bleiben stehen.
+
 ## [0.69.1] - 2026-12-16
 
 ### Behoben

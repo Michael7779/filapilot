@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.70.0] - 2026-12-16
+
+### Added
+- Settlement: "Create spools in stock" is now available here too.
+- Settlement: Admins close an order with "Order completed". If not all spools have been created yet, that dialog comes first, and "Do not add" continues without it. Then FilaPilot asks whether to delete the ordered entries. Open entries stay.
+
 ## [0.69.1] - 2026-12-16
 
 ### Fixed

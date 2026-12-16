@@ -130,3 +130,7 @@ export type WishlistOrderCost = z.infer<typeof wishlistOrderCostSchema>;
 
 export const setWishlistOrderCostInputSchema = z.object({ shippingCents: priceCentsSchema, discountCents: priceCentsSchema }).strict();
 export type SetWishlistOrderCostInput = z.infer<typeof setWishlistOrderCostInputSchema>;
+
+// "Bestellung erledigt": die bestellten Eintraege, die der Client in der Rueckfrage gezaehlt hat
+export const completeWishlistOrderInputSchema = z.object({ itemIds: z.array(z.string().uuid()).min(1).max(500) }).strict();
+export type CompleteWishlistOrderInput = z.infer<typeof completeWishlistOrderInputSchema>;

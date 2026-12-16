@@ -276,3 +276,8 @@ Oberflaeche manuell im Browser geprueft.
   alles oder nichts). Eine schon uebernommene Bestellung nimmt Zubehoer genau einmal nach, ohne Filament und ohne Versand/Rabatt (sonst 409). Positionen mit "Geschenk" (bzw. 0 Euro in Abrechnung und
   Text) werden als Geschenk gekennzeichnet; das "Credit verwenden" des Shops wird nicht verteilt.
   Test: `tests/security/wishlistOrderImportAccessory.test.ts`, `tests/unit/orderConfirmationParser.test.ts`, `packages/frontend/tests/unit/orderImportAccessory.test.tsx`
+- **R51**: ✅ Ab 0.70.0: Die Abrechnung hat "Als Spulen im Bestand anlegen" und fuer Admins "Bestellung erledigt". Letzteres zeigt zuerst den Anlege-Dialog fuer bestelltes, noch nicht angelegtes
+  Filament ("Nicht uebernehmen" ueberspringt, "Abbrechen"/ESC bricht ab) und fragt dann, ob die bestellten und erledigten Eintraege geloescht werden sollen ("Behalten" aendert nichts).
+  `POST /api/wishlist/complete-order` (SCOPE global) loescht nur genannte Eintraege der Bestellliste mit Status bestellt/erledigt samt Versand/Rabatt ihrer Hersteller und protokolliert sie;
+  anonym 401, ohne Admin 403, ungueltige Eingaben 400.
+  Test: `tests/security/wishlistCompleteOrder.test.ts`, `packages/frontend/tests/unit/wishlistCompletion.test.tsx`

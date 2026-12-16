@@ -10,17 +10,22 @@ import { WishlistStockList } from "./WishlistStockList.js";
 interface WishlistStockModalProps {
   onClose: () => void;
   onDone: (result: WishlistStockResult) => void;
+  // "Bestellung erledigt": nur diese Wuensche (die bestellten) anbieten und das bewusste Weglassen erlauben
+  onlyItemIds?: readonly string[];
+  onSkip?: () => void;
 }
 
 // Dialog "Spulen im Bestand anlegen": zeigt die Wuensche der Bestellliste, aus denen noch keine Spulen entstanden sind, laesst
 // je Wunsch das Lager waehlen und legt sie als ungeoeffnete Spulen an. ESC und "Abbrechen" legen nichts an.
-export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps): React.JSX.Element {
+export function WishlistStockModal({ onClose, onDone, onlyItemIds, onSkip }: WishlistStockModalProps): React.JSX.Element {
   const { t } = useTranslation();
   const [preview, setPreview] = useState<WishlistStockPreview | null>(null);
   const [choices, setChoices] = useState<StockChoices>({});
   const [purchasedAt, setPurchasedAt] = useState(todayInput());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Beim Oeffnen festgehalten, damit ein Neuladen der Liste die Auswahl nicht zuruecksetzt
+  const [only] = useState(() => (onlyItemIds ? new Set(onlyItemIds) : null));
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -34,7 +39,8 @@ export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps)
 
   useEffect(() => {
     apiRequest<WishlistStockPreview>("/wishlist/stock-preview")
-      .then((loaded) => {
+      .then((all) => {
+        const loaded = only ? { ...all, entries: all.entries.filter((entry) => only.has(entry.itemId)) } : all;
         setPreview(loaded);
         setChoices(defaultStockChoices(loaded));
         const suggested = suggestedPurchaseDate(loaded.entries);
@@ -43,7 +49,7 @@ export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps)
         }
       })
       .catch((err: unknown) => setError(err instanceof ApiRequestError ? err.message : t("wishlist.stock.loadFailed")));
-  }, [t]);
+  }, [t, only]);
 
   const summary = preview ? stockSummary(preview.entries, choices) : { items: 0, spools: 0 };
 
@@ -72,6 +78,7 @@ export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps)
       <form onSubmit={(event) => void handleSubmit(event)} className="flex w-full max-w-[640px] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-6">
         <h2 className="text-lg font-bold">{t("wishlist.stock.title")}</h2>
         <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.stock.hint")}</p>
+        {onSkip && <p className="text-sm font-medium">{t("wishlist.complete.stockFirst")}</p>}
         {!preview && !error && <p className="text-sm text-[var(--color-text-secondary)]">{t("common.loading")}</p>}
         {preview && preview.inventories.length === 0 && <p className="text-sm text-[var(--color-danger)]">{t("wishlist.stock.noInventory")}</p>}
         {preview && preview.entries.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.stock.nothing")}</p>}
@@ -86,10 +93,15 @@ export function WishlistStockModal({ onClose, onDone }: WishlistStockModalProps)
           </>
         )}
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium">
             {t("common.cancel")}
           </button>
+          {onSkip && (
+            <button type="button" onClick={onSkip} disabled={busy} className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium">
+              {t("wishlist.complete.skipStock")}
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || summary.items === 0}

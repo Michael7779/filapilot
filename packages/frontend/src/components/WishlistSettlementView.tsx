@@ -12,11 +12,14 @@ import { copyToClipboard } from "../lib/clipboard.js";
 import { saveTextFile } from "../lib/download.js";
 import { decimalSeparator, formatEuro } from "../lib/formatEuro.js";
 import { WishlistGiftTag } from "./WishlistGiftTag.js";
+import { WishlistOrderCompletion, type WishlistOrderCompletionProps } from "./WishlistOrderCompletion.js";
 
 interface WishlistSettlementViewProps {
   // Alle Eintraege (nicht nur die gefilterten): die Abrechnung gilt immer fuer die ganze Bestellliste
   items: readonly WishlistItem[];
   costs: readonly WishlistOrderCost[];
+  // Spulen anlegen und "Bestellung erledigt"; ohne Angabe zeigt die Abrechnung nur die Zahlen
+  actions?: Omit<WishlistOrderCompletionProps, "items" | "onSaveCsv">;
 }
 
 type CopyState = "idle" | "copied" | "failed";
@@ -30,7 +33,7 @@ function LinePrice({ unitPriceCents, lineCents, missing, euro }: { unitPriceCent
 }
 
 // Abrechnung der Sammelbestellung: was schuldet jede Person (Ware + anteiliger Versand/Rabatt), dazu Export als CSV/Text.
-export function WishlistSettlementView({ items, costs }: WishlistSettlementViewProps): React.JSX.Element {
+export function WishlistSettlementView({ items, costs, actions }: WishlistSettlementViewProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const locale = i18n.language;
@@ -52,6 +55,8 @@ export function WishlistSettlementView({ items, costs }: WishlistSettlementViewP
     gift: t("wishlist.gift")
   };
 
+  const saveCsv = (): void => saveTextFile(t("wishlist.settlement.csvFilename"), buildSettlementCsv(settlement, labels), "text/csv");
+
   async function copyText(): Promise<void> {
     const copied = await copyToClipboard(buildSettlementText(settlement, labels, decimalSeparator(locale)));
     setCopyState(copied ? "copied" : "failed");
@@ -71,7 +76,7 @@ export function WishlistSettlementView({ items, costs }: WishlistSettlementViewP
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => saveTextFile(t("wishlist.settlement.csvFilename"), buildSettlementCsv(settlement, labels), "text/csv")}
+            onClick={saveCsv}
             className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium"
           >
             {t("wishlist.settlement.csv")}
@@ -81,6 +86,7 @@ export function WishlistSettlementView({ items, costs }: WishlistSettlementViewP
           </button>
         </div>
       </div>
+      {actions && <WishlistOrderCompletion items={items} onSaveCsv={saveCsv} {...actions} />}
       {copyState !== "idle" && (
         <p role="status" className={`text-sm ${copyState === "failed" ? "text-[var(--color-danger)]" : "text-[var(--color-text-secondary)]"}`}>
           {copyState === "copied" ? t("wishlist.settlement.copied") : t("wishlist.settlement.copyFailed")}

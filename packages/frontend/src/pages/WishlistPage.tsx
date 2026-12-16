@@ -147,6 +147,11 @@ export function WishlistPage(): React.JSX.Element {
     await load();
   }
 
+  async function handleCompleted(deleted: number): Promise<void> {
+    setNotice(t("wishlist.complete.done", { count: deleted }));
+    await load();
+  }
+
   function startAdd(): void {
     setEditing(null);
     setFormOpen(true);
@@ -299,7 +304,13 @@ export function WishlistPage(): React.JSX.Element {
         />
       )}
 
-      {tab === "settlement" && items && <WishlistSettlementView items={items} costs={costs} />}
+      {tab === "settlement" && items && (
+        <WishlistSettlementView
+          items={items}
+          costs={costs}
+          actions={{ isAdmin: user?.role === "ADMIN", onStocked: (result) => void handleStocked(result), onCompleted: (deleted) => void handleCompleted(deleted) }}
+        />
+      )}
     </div>
   );
 }

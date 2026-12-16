@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { completeWishlistOrderInputSchema } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData } from "../lib/apiResult.js";
@@ -31,6 +32,43 @@ wishlistClearRouter.delete(
         action: "DELETE",
         area: "WISHLIST",
         description: `Wunschliste geleert (${removed.length} Eintraege)`,
+        before: Object.fromEntries(removed.map((item, index) => [`#${index + 1}`, `${item.quantity}x ${item.title} (${item.addedByName})`]))
+      });
+    }
+    sendData(res, { deleted: removed.length });
+  })
+);
+
+// "Bestellung erledigt" in der Abrechnung. Threat-Model: Ein normaler Nutzer koennte damit die bestellten Wuensche anderer samt
+// Abrechnung loeschen; der Client koennte beliebige IDs schicken. Serverseitig erzwungen: anonym -> 401, ohne Admin-Rolle -> 403;
+// geloescht wird nur, was in der Bestellliste steht UND bestellt oder erledigt ist - offene Wuensche und die uebrige Wunschliste
+// nie. Versand/Rabatt verschwinden nur fuer Hersteller, von denen etwas geloescht wurde.
+// Negativ-Tests: tests/security/wishlistCompleteOrder.test.ts
+// SCOPE: global
+wishlistClearRouter.post(
+  "/complete-order",
+  requireAuth,
+  requirePasswordAlreadyChanged,
+  requireRole("ADMIN"),
+  asyncHandler(async (req, res) => {
+    const { itemIds } = completeWishlistOrderInputSchema.parse(req.body);
+    const removed = await prisma.$transaction(async (tx) => {
+      const items = await tx.wishlistItem.findMany({
+        where: { id: { in: itemIds }, inOrder: true, status: { in: ["ORDERED", "DONE"] } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, title: true, quantity: true, addedByName: true, manufacturerId: true }
+      });
+      await tx.wishlistItem.deleteMany({ where: { id: { in: items.map((item) => item.id) } } });
+      const manufacturerIds = items.map((item) => item.manufacturerId).filter((id): id is string => id !== null);
+      await tx.wishlistOrderCost.deleteMany({ where: { manufacturerId: { in: manufacturerIds } } });
+      return items;
+    });
+    if (removed.length > 0) {
+      await recordAudit({
+        actor: actorFromRequest(req),
+        action: "DELETE",
+        area: "WISHLIST",
+        description: `Bestellung erledigt (${removed.length} Eintraege geloescht)`,
         before: Object.fromEntries(removed.map((item, index) => [`#${index + 1}`, `${item.quantity}x ${item.title} (${item.addedByName})`]))
       });
     }
