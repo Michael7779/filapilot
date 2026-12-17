@@ -137,6 +137,11 @@ export function advise(entries: readonly MaterialProfileEntry[], answers: Adviso
   return { top: candidates.filter((item) => item.score >= MIN_SCORE).slice(0, limit), excluded };
 }
 
+// Die empfohlenen Materialarten in Rangfolge - damit belegt die Vergleichsseite ihre Tabelle, sobald sich eine Antwort aendert
+export function adviceTypes(entries: readonly MaterialProfileEntry[], answers: AdvisorAnswers, counts: ReadonlyMap<string, number>): string[] {
+  return advise(entries, answers, counts).top.map((item) => item.entry.type);
+}
+
 // Gespeicherte Antworten pruefen (Speicher kann veraltet oder manipuliert sein): Unbrauchbares faellt auf die Vorgabe zurueck
 export function parseAnswers(value: unknown): AdvisorAnswers {
   if (typeof value !== "object" || value === null) {

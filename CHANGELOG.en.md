@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.72.0] - 2026-12-17
+
+### Changed
+- “Which filament fits?”: As soon as you pick or tick something, the comparison table below shows the suggestions right away (best on the left). If nothing fits, the table stays as it is.
+
 ## [0.71.0] - 2026-12-17
 
 ### Changed

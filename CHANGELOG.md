@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.72.0] - 2026-12-17
+
+### Geändert
+- „Welches Filament passt?“: Sobald du etwas auswählst oder ankreuzt, zeigt die Vergleichstabelle darunter sofort die Vorschläge (links der beste). Passt nichts, bleibt die Tabelle, wie sie ist.
+
 ## [0.71.0] - 2026-12-17
 
 ### Geändert

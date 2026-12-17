@@ -6,7 +6,7 @@ import { CompareTable } from "../components/CompareTable.js";
 import { FilamentAdvisor } from "../components/FilamentAdvisor.js";
 import { useCurrentInventory } from "../hooks/useCurrentInventory.js";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
-import { parseAnswers, type AdvisorAnswers } from "../lib/filamentAdvisor.js";
+import { adviceTypes, parseAnswers, type AdvisorAnswers } from "../lib/filamentAdvisor.js";
 import { normalizeSelection, optionsForSlot, setSlot, stockCounts, COMPARE_SLOTS, type CompareSelection } from "../lib/compareSelection.js";
 
 const STORAGE_KEY = "filapilot.compare.v1";
@@ -80,11 +80,6 @@ export function ComparePage(): React.JSX.Element {
     save(next);
   }
 
-  function answer(next: AdvisorAnswers): void {
-    setAnswers(next);
-    save(next, ADVISOR_KEY);
-  }
-
   function compareTypes(types: string[]): void {
     if (!entries) {
       return;
@@ -92,6 +87,18 @@ export function ComparePage(): React.JSX.Element {
     const next = normalizeSelection(types, entries, counts);
     setSelection(next);
     save(next);
+  }
+
+  // Jede Antwort belegt die Tabelle mit den Vorschlaegen vor; gibt es keinen, bleibt die Tabelle, wie sie ist
+  function answer(next: AdvisorAnswers): void {
+    setAnswers(next);
+    save(next, ADVISOR_KEY);
+    if (entries) {
+      const suggested = adviceTypes(entries, next, counts);
+      if (suggested.length > 0) {
+        compareTypes(suggested);
+      }
+    }
   }
 
   const slots = Array.from({ length: COMPARE_SLOTS }, (_unused, index) => ({

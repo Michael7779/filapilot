@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { mergeMaterialProfiles } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { FilamentAdvisor } from "../../src/components/FilamentAdvisor.js";
-import { ADVISOR_PURPOSES, advise, DEFAULT_ANSWERS, MIN_SCORE, exclusionOf, parseAnswers, scoreOf, type AdvisorAnswers } from "../../src/lib/filamentAdvisor.js";
+import { normalizeSelection } from "../../src/lib/compareSelection.js";
+import { ADVISOR_PURPOSES, adviceTypes, advise, DEFAULT_ANSWERS, MIN_SCORE, exclusionOf, parseAnswers, scoreOf, type AdvisorAnswers } from "../../src/lib/filamentAdvisor.js";
 
 const entries = mergeMaterialProfiles([]);
 const entry = (type: string): (typeof entries)[number] => {
@@ -121,6 +122,18 @@ describe("Auswahlhelfer: Empfehlung je Zweck", () => {
 
   it("ohne passende Art bleibt die Empfehlung leer", () => {
     assert.deepEqual(advise([entry("ASA")], DEFAULT_ANSWERS, new Map()).top, []);
+  });
+});
+
+describe("Auswahlhelfer: Vorbelegung der Vergleichstabelle", () => {
+  it("liefert die Vorschlaege in Rangfolge, wie sie die Tabelle von links nach rechts belegen", () => {
+    assert.deepEqual(adviceTypes(entries, { ...everything, purpose: "allround" }, new Map()), ["PLA", "PETG", "PLA-CF"]);
+    assert.deepEqual(normalizeSelection(adviceTypes(entries, { ...everything, purpose: "allround" }, new Map()), entries, new Map()), ["PLA", "PETG", "PLA-CF"]);
+  });
+
+  it("bei nur zwei Vorschlaegen bleibt die dritte Spalte leer, ohne passende Art gibt es nichts", () => {
+    assert.deepEqual(normalizeSelection(adviceTypes(entries, DEFAULT_ANSWERS, new Map()), entries, new Map()), ["PLA", "PETG", null]);
+    assert.deepEqual(adviceTypes([entry("ASA")], DEFAULT_ANSWERS, new Map()), []);
   });
 });
 
