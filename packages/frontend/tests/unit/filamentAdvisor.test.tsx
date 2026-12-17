@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { mergeMaterialProfiles } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { FilamentAdvisor } from "../../src/components/FilamentAdvisor.js";
-import { advise, DEFAULT_ANSWERS, MIN_SCORE, exclusionOf, parseAnswers, scoreOf, type AdvisorAnswers } from "../../src/lib/filamentAdvisor.js";
+import { ADVISOR_PURPOSES, advise, DEFAULT_ANSWERS, MIN_SCORE, exclusionOf, parseAnswers, scoreOf, type AdvisorAnswers } from "../../src/lib/filamentAdvisor.js";
 
 const entries = mergeMaterialProfiles([]);
 const entry = (type: string): (typeof entries)[number] => {
@@ -63,6 +63,20 @@ describe("Auswahlhelfer: Empfehlung je Zweck", () => {
     const top = tops({ ...everything, purpose: "mechanical" });
     assert.ok(!top.includes("PLA"));
     assert.ok(["PC", "PA-CF", "PA (Nylon)"].includes(top[0] ?? ""));
+  });
+
+  it("neue Zwecke: Zahnraeder Nylon, Elektronikgehaeuse PC/PA-CF, steif PA-CF, stossfest Nylon, Spielzeug PETG", () => {
+    assert.equal(tops({ ...everything, purpose: "gears" })[0], "PA (Nylon)");
+    assert.ok(["PC", "PA-CF"].includes(tops({ ...everything, purpose: "electronics" })[0] ?? ""));
+    assert.equal(tops({ ...everything, purpose: "stiff" })[0], "PA-CF");
+    assert.equal(tops({ ...everything, purpose: "impact" })[0], "PA (Nylon)");
+    assert.equal(tops({ ...DEFAULT_ANSWERS, purpose: "toys" })[0], "PETG");
+  });
+
+  it("jeder Zweck hat eine Gewichtung und liefert mit voller Ausstattung eine Empfehlung", () => {
+    for (const purpose of ADVISOR_PURPOSES) {
+      assert.ok(tops({ ...everything, purpose }).length > 0, purpose);
+    }
   });
 
   it("liefert hoechstens drei, absteigend nach Punktzahl, Punkte zwischen 0 und 100", () => {
@@ -157,7 +171,7 @@ describe("Auswahlhelfer: Anzeige", () => {
   it("Zwecke im Dropdown stehen alphabetisch", () => {
     const html = render(DEFAULT_ANSWERS);
     const labels = [...html.matchAll(/<option[^>]*>([^<]+)<\/option>/g)].map((match) => match[1] ?? "");
-    assert.equal(labels.length, 6);
+    assert.equal(labels.length, 11);
     assert.deepEqual([...labels].sort((a, b) => a.localeCompare(b, "de", { sensitivity: "base" })), labels);
   });
 });

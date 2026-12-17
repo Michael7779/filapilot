@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.71.0] - 2026-12-17
+
+### Geändert
+- „Welches Filament passt?“: Die Auswahl „Wofür ist das Teil?“ hat jetzt elf statt sechs Möglichkeiten, neu sind Gehäuse für Elektronik, Zahnräder und Scharniere, Stoßfestes (Clips, Schnappverbindungen), steife Halter und Vorrichtungen sowie Spielzeug.
+
 ## [0.70.0] - 2026-12-16
 
 ### Hinzugefuegt

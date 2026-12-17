@@ -30,10 +30,15 @@
     "purpose": {
       "allround": "Everyday, easy and reliable",
       "decor": "Decor and models (looks)",
+      "electronics": "Electronics housings (heat, sturdy)",
       "flexible": "Flexible parts (seals, cases)",
+      "gears": "Gears, bearings, hinges",
       "heat": "Heat (car, near a motor)",
+      "impact": "Impact-proof (clips, snap fits)",
       "mechanical": "Load-bearing parts",
-      "outdoor": "Outdoors (sun, rain)"
+      "outdoor": "Outdoors (sun, rain)",
+      "stiff": "Stiff holders and jigs",
+      "toys": "Toys (sturdy, uncomplicated)"
     },
     "flag": {
       "enclosure": "Printer with a closed enclosure",

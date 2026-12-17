@@ -30,10 +30,15 @@
     "purpose": {
       "allround": "Alltag, einfach und zuverlässig",
       "decor": "Deko und Modelle (Optik)",
+      "electronics": "Gehäuse für Elektronik (Wärme, stabil)",
       "flexible": "Flexible Teile (Dichtung, Hülle)",
+      "gears": "Zahnräder, Lager, Scharniere",
       "heat": "Hitze (Auto, Nähe Motor)",
+      "impact": "Stoßfest (Clips, Schnappverbindungen)",
       "mechanical": "Belastbare Teile",
-      "outdoor": "Draußen (Sonne, Regen)"
+      "outdoor": "Draußen (Sonne, Regen)",
+      "stiff": "Steife Halter und Vorrichtungen",
+      "toys": "Spielzeug (robust, unkompliziert)"
     },
     "flag": {
       "enclosure": "Drucker mit geschlossenem Gehäuse",

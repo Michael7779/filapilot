@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.71.0] - 2026-12-17
+
+### Changed
+- “Which filament fits?”: The “What is the part for?” list now has eleven choices instead of six. New are electronics housings, gears and hinges, impact-proof parts (clips, snap fits), stiff holders and jigs, and toys.
+
 ## [0.70.0] - 2026-12-16
 
 ### Added

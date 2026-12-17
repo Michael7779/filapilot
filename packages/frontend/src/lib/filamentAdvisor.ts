@@ -1,7 +1,7 @@
 import { PROFILE_RATING_KEYS, type MaterialProfileEntry, type ProfileRatingKey } from "@filapilot/shared";
 import { countOf } from "./compareSelection.js";
 
-export const ADVISOR_PURPOSES = ["allround", "decor", "flexible", "heat", "mechanical", "outdoor"] as const;
+export const ADVISOR_PURPOSES = ["allround", "decor", "electronics", "flexible", "gears", "heat", "impact", "mechanical", "outdoor", "stiff", "toys"] as const;
 export type AdvisorPurpose = (typeof ADVISOR_PURPOSES)[number];
 
 // Antworten des Nutzers: wofuer das Teil gebraucht wird und was sein Drucker/Arbeitsplatz kann
@@ -20,10 +20,15 @@ export const DEFAULT_ANSWERS: AdvisorAnswers = { purpose: "allround", enclosure:
 const WEIGHTS: Record<AdvisorPurpose, Partial<Record<ProfileRatingKey, number>>> = {
   allround: { printability: 3, strength: 1, toughness: 1 },
   decor: { printability: 3 },
+  electronics: { heatResistance: 3, strength: 2, toughness: 1 },
   flexible: { flexibility: 4, toughness: 1 },
+  gears: { toughness: 3, strength: 2, flexibility: 1 },
   heat: { heatResistance: 4, strength: 1 },
+  impact: { toughness: 4, strength: 1 },
   mechanical: { strength: 3, toughness: 2, heatResistance: 1 },
-  outdoor: { uvResistance: 4, toughness: 1, heatResistance: 1, strength: 1 }
+  outdoor: { uvResistance: 4, toughness: 1, heatResistance: 1, strength: 1 },
+  stiff: { strength: 4, heatResistance: 1 },
+  toys: { printability: 2, toughness: 2, strength: 1 }
 };
 
 // Darunter ist es keine Empfehlung mehr, sondern nur ein aufgefuellter Platz
