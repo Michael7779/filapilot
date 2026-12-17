@@ -944,7 +944,7 @@
     "sort": { "added": "Recently added", "manufacturer": "Manufacturer", "name": "Material and color", "price": "Purchase price", "remaining": "Remaining weight" },
     "filter": {
       "search": "Search spools",
-      "searchPlaceholder": "Search by manufacturer, material, color, location, note …",
+      "searchPlaceholder": "Search, e.g. PLA gray, matte, note, location …",
       "searchToggle": "Search",
       "all": "All",
       "location": "Location",

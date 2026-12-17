@@ -7,6 +7,14 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.73.0] - 2026-12-17
+
+### Added
+- Spools: Search now understands free text. “PLA gray” finds PLA and PLA Matte in all shades of gray, even when the color name does not contain “gray”. Word order does not matter, English color words (“gray”) and spellings without umlauts (“gruen”) work too, and small typos are forgiven.
+
+### Fixed
+- Older spools from the Bambu cloud that were only called “Grau” or “Hellgrün” now get the name from the Bambu shop (e.g. “Nardo-Grau”, “Grasgrün”) when their color value matches exactly. Names you chose yourself stay as they are.
+
 ## [0.72.0] - 2026-12-17
 
 ### Changed

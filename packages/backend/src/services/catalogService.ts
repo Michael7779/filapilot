@@ -103,10 +103,8 @@ async function seedCatalog(): Promise<void> {
       description: `Richtpreise aus Vorlage nachgetragen: ${pricesToBackfill.length} Materialien ergaenzt`
     });
   }
-  // Einmalig (0.28.0): aeltere Cloud-Importe bekommen den korrekten Farbnamen (nur automatisch vergebene Namen).
-  if (settings.catalogVersion < 5) {
-    await renameLegacyImportColors();
-  }
+  // Bei jeder neuen Katalog-Version (0.28.0, 0.73.0): aeltere Cloud-Importe bekommen den Shop-Farbnamen (nur automatisch vergebene Namen).
+  await renameLegacyImportColors();
   await prisma.settings.update({ where: { id: 1 }, data: { catalogVersion: CATALOG_VERSION } });
 }
 

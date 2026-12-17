@@ -944,7 +944,7 @@
     "sort": { "added": "Zuletzt hinzugefügt", "manufacturer": "Hersteller", "name": "Material und Farbe", "price": "Kaufpreis", "remaining": "Restgewicht" },
     "filter": {
       "search": "Spulen durchsuchen",
-      "searchPlaceholder": "Suchen nach Hersteller, Material, Farbe, Lagerort, Notiz …",
+      "searchPlaceholder": "Suchen, z. B. PLA grau, Matte, Notiz, Lagerort …",
       "searchToggle": "Suche",
       "all": "Alle",
       "location": "Lagerort",

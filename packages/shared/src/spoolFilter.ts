@@ -1,4 +1,5 @@
 import type { SpoolWithRelations } from "./schemas/spool.js";
+import { spoolMatchesSearch } from "./spoolSearch.js";
 
 export const SPOOL_SORT_KEYS = ["name", "manufacturer", "remaining", "price", "added"] as const;
 export type SpoolSortKey = (typeof SPOOL_SORT_KEYS)[number];
@@ -69,21 +70,10 @@ function inRange(value: number | null, min: number | null, max: number | null): 
   return (min === null || value >= min) && (max === null || value <= max);
 }
 
-function matchesSearch(spool: SpoolWithRelations, search: string): boolean {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) {
-    return true;
-  }
-  const haystack = [spool.manufacturerName, spool.materialName, spool.colorName, spool.location ?? "", spool.inventoryName ?? "", spool.note ?? ""]
-    .join(" ")
-    .toLowerCase();
-  return words.every((word) => haystack.includes(word));
-}
-
 export function filterSpools(spools: readonly SpoolWithRelations[], filter: SpoolFilter, lowStockRatio: number): SpoolWithRelations[] {
   return spools.filter(
     (spool) =>
-      matchesSearch(spool, filter.search) &&
+      spoolMatchesSearch(spool, filter.search) &&
       (!filter.manufacturerId || spool.manufacturerId === filter.manufacturerId) &&
       (!filter.materialName || spool.materialName === filter.materialName) &&
       (!filter.colorName || spool.colorName === filter.colorName) &&

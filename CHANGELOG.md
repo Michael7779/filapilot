@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.73.0] - 2026-12-17
+
+### Hinzugefuegt
+- Spulen: Die Suche versteht jetzt Freitext. „PLA grau“ findet PLA und PLA Matte in allen Grautönen, auch wenn der Farbname kein „grau“ enthält. Die Reihenfolge der Wörter ist egal, englische Farbwörter („gray“) und Schreibweisen ohne Umlaut („gruen“) gehen auch, kleine Tippfehler werden verziehen.
+
+### Behoben
+- Ältere Spulen aus der Bambu-Cloud, die nur „Grau“ oder „Hellgrün“ hießen, bekommen jetzt den Namen aus dem Bambu-Shop (z. B. „Nardo-Grau“, „Grasgrün“), wenn ihr Farbwert genau passt. Selbst vergebene Namen bleiben unverändert.
+
 ## [0.72.0] - 2026-12-17
 
 ### Geändert

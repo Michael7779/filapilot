@@ -23,6 +23,8 @@ export * from "./schemas/printJob.js";
 export * from "./schemas/settings.js";
 export * from "./materialType.js";
 export * from "./changelog.js";
+export * from "./colorFamily.js";
+export * from "./spoolSearch.js";
 export * from "./spoolFilter.js";
 export * from "./spoolColumnSort.js";
 export * from "./spoolPrice.js";

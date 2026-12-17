@@ -160,3 +160,8 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   nie), nur mit alter Cloud-ID; sonst wird neu angelegt. Grenze: loescht und ersetzt jemand die Spule innerhalb eines einzigen Abgleichs, wird die neue angelegt
   (die alte ist dann noch nicht archiviert). Test: `tests/integration/bambuSyncQuestions.test.ts`, `tests/security/bambuSyncDecisions.test.ts`,
   `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`.
+- **R24**: Ab 0.73.0 (Befund 2026-12-17: Spulen aus Importen zwischen 0.26.1 und 0.30.x hiessen "Grau"/"Hellgruen" statt Nardo-Grau/Grasgruen, weil die einmalige
+  Korrektur aus 0.28.0 vor der vollstaendigen Shop-Liste lief und nur das alte RGB-Ergebnis kannte): `renameLegacyImportColors()` laeuft bei jeder neuen
+  Katalog-Version (jetzt 7) und benennt Cloud-Spulen (`bambuCloudId`) um, deren Name genau dem allgemeinen Namen ihres Farbwerts entspricht (`nearestColorName` oder
+  das alte RGB-Ergebnis) und deren Farbwert genau einer Shop-Farbe des Herstellers und Materials entspricht. Von Hand vergebene Namen, Spulen ohne Cloud-Bezug und
+  Farbwerte ohne genauen Treffer bleiben unberuehrt; `lastModifiedAt` aendert sich nicht; je Umbenennung ein Protokoll-Eintrag (SYSTEM). Test: `tests/integration/catalogColorRename.test.ts`

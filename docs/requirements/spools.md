@@ -303,3 +303,9 @@
   Test: `packages/frontend/tests/unit/spoolCleanup.test.tsx`
 - **R46**: Ab 0.55.0: "Wiegen" (`POST /api/spools/:id/weigh`), Leergewicht in R41 und die Standardwerte aus R42 gelten nur in Lagern, die
   Leergewicht verwenden - siehe lager.md R18.
+- **R47**: Ab 0.73.0 (ersetzt in R27a die einfache Teilwort-Suche): Die Freitext-Suche der Spulenliste (`spoolMatchesSearch()` in `packages/shared/src/spoolSearch.ts`)
+  verlangt, dass jedes Suchwort passt (Reihenfolge egal): als Teil von Hersteller, Material, Farbe, Lagerort, Lager oder Notiz, als Farbfamilie
+  (`colorFamilyOfHex()` in `colorFamily.ts`: schwarz, weiss, grau, rot, orange, gelb, gruen, tuerkis, blau, lila, rosa, braun, beige, aus dem Farbwert
+  beider Farben; auch englische Woerter wie "gray") oder - ab fuenf Zeichen - mit einem Tippfehler. Umlaute, ae/ue und ss/ß gelten gleich. "PLA grau" findet
+  so PLA und PLA Matte in allen grauen Farben, auch wenn der Farbname kein "grau" enthaelt. Die Farbfamilie ist eine grobe Suchhilfe, keine Farbmessung.
+  Reine Client-Logik auf der bereits rechtegeprueft geladenen Liste, keine neue Route und keine neue Tabelle. Test: `tests/unit/spoolSearch.test.ts`, `tests/unit/spoolFilter.test.ts`
