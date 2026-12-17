@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.74.0] - 2026-12-17
+
+### Geändert
+- Spulen: Am Computer ist das Suchfeld jetzt immer aufgeklappt. Am Handy bleibt es hinter dem Knopf „Suche“, damit mehr Platz bleibt.
+
 ## [0.73.0] - 2026-12-17
 
 ### Hinzugefuegt

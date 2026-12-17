@@ -66,8 +66,8 @@ export function SpoolFilterBar({ spools, filter, sort, onFilterChange, onSortCha
   const locale = i18n.language;
   // Zaehler, der die (unkontrollierten) Zahlenfelder beim Zuruecksetzen leert
   const [resetCount, setResetCount] = useState(0);
-  // Die Filter sind dauerhaft sichtbar; nur die manuelle Suche ist eingeklappt, um Platz zu sparen -
-  // offen bleibt sie, solange man auf der Seite ist.
+  // Die Filter sind dauerhaft sichtbar. Das Suchfeld ist am Desktop immer offen; nur auf dem Handy ist es eingeklappt,
+  // um Platz zu sparen (Knopf "Suche") - offen bleibt es dort, solange man auf der Seite ist.
   const [searchExpanded, setSearchExpanded] = useState(false);
   const set = (patch: Partial<SpoolFilter>): void => onFilterChange({ ...filter, ...patch });
 
@@ -173,12 +173,12 @@ export function SpoolFilterBar({ spools, filter, sort, onFilterChange, onSortCha
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setSearchExpanded((current) => !current)}
           aria-expanded={searchExpanded}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-secondary)]"
+          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-secondary)] md:hidden"
         >
           <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <circle cx="8.5" cy="8.5" r="5.5" />
@@ -190,6 +190,14 @@ export function SpoolFilterBar({ spools, filter, sort, onFilterChange, onSortCha
             <path d="M5.2 7.5a1 1 0 0 1 1.4-.1L10 10.4l3.4-3a1 1 0 1 1 1.3 1.5l-4 3.5a1 1 0 0 1-1.3 0l-4-3.5a1 1 0 0 1-.2-1.4Z" />
           </svg>
         </button>
+        <input
+          type="search"
+          value={filter.search}
+          onChange={(event) => set({ search: event.target.value })}
+          placeholder={t("spools.filter.searchPlaceholder")}
+          aria-label={t("spools.filter.search")}
+          className={`${inputClass} order-last w-full ${searchExpanded ? "" : "hidden"} md:order-none md:block md:min-w-64 md:flex-1`}
+        />
         {active && (
           <button
             type="button"
@@ -204,16 +212,6 @@ export function SpoolFilterBar({ spools, filter, sort, onFilterChange, onSortCha
           </button>
         )}
       </div>
-      {searchExpanded && (
-        <input
-          type="search"
-          value={filter.search}
-          onChange={(event) => set({ search: event.target.value })}
-          placeholder={t("spools.filter.searchPlaceholder")}
-          aria-label={t("spools.filter.search")}
-          className={`${inputClass} w-full`}
-        />
-      )}
       <div className="flex flex-wrap items-end gap-3">
         {select(t("spools.manufacturer"), filter.manufacturerId, (value) => set({ manufacturerId: value }), options.manufacturers)}
         {select(t("spools.material"), filter.materialName, (value) => set({ materialName: value }), options.materials.map((name) => [name, name]))}

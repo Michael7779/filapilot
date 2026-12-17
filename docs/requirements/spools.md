@@ -308,4 +308,5 @@
   (`colorFamilyOfHex()` in `colorFamily.ts`: schwarz, weiss, grau, rot, orange, gelb, gruen, tuerkis, blau, lila, rosa, braun, beige, aus dem Farbwert
   beider Farben; auch englische Woerter wie "gray") oder - ab fuenf Zeichen - mit einem Tippfehler. Umlaute, ae/ue und ss/ß gelten gleich. "PLA grau" findet
   so PLA und PLA Matte in allen grauen Farben, auch wenn der Farbname kein "grau" enthaelt. Die Farbfamilie ist eine grobe Suchhilfe, keine Farbmessung.
+  Ab 0.74.0 ist das Suchfeld am Desktop (ab Tailwind-Breite md) immer sichtbar; nur auf dem Handy steckt es hinter dem Knopf "Suche" (`SpoolFilterBar.tsx`, Test `packages/frontend/tests/unit/spoolFilterBarSearch.test.tsx`).
   Reine Client-Logik auf der bereits rechtegeprueft geladenen Liste, keine neue Route und keine neue Tabelle. Test: `tests/unit/spoolSearch.test.ts`, `tests/unit/spoolFilter.test.ts`
