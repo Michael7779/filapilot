@@ -8,7 +8,7 @@
   ],
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --env-file=.env.test --import tsx --test tests/unit/sameOrigin.test.ts tests/unit/requestEncodingCheck.test.ts tests/unit/defaultEmptyBody.test.ts tests/unit/loginRateLimit.test.ts tests/unit/printerSecret.test.ts"
+    "command": "node --env-file=.env.test --import tsx --import ./tests/helpers/workerEnv.mjs --test tests/unit/sameOrigin.test.ts tests/unit/requestEncodingCheck.test.ts tests/unit/defaultEmptyBody.test.ts tests/unit/loginRateLimit.test.ts tests/unit/printerSecret.test.ts"
   },
   "coverageAnalysis": "off",
   "concurrency": 6,
