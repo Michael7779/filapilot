@@ -9,6 +9,7 @@ import { processPrinterStatus } from "./printJobTracker.js";
 import { closeCamera } from "./bambuCamera.js";
 import { type PrinterCommand } from "./bambuCommands.js";
 import { printerConnectors, publishCommand, type PrinterClient } from "./printerConnectors.js";
+import { revealAccessCode } from "../lib/printerSecret.js";
 
 // Haelt pro Drucker die aktive MQTT-Verbindung, den zuletzt bekannten Status und (bei
 // SyncMode PERIODIC) den Broadcast-Timer. Bewusst In-Memory statt DB - das ist Laufzeitzustand,
@@ -78,7 +79,8 @@ function reportIssue(printer: RuntimePrinter, issue: ConnectionIssue): void {
 }
 
 function connectLocal(printer: Printer): ActiveConnection | null {
-  if (!printer.ipAddress || !printer.accessCode) {
+  const accessCode = revealAccessCode(printer.accessCode);
+  if (!printer.ipAddress || !accessCode) {
     logger.warn("Lokaler Drucker ohne IP-Adresse oder Access-Code, keine Verbindung", { printerId: printer.id });
     return null;
   }
@@ -89,7 +91,7 @@ function connectLocal(printer: Printer): ActiveConnection | null {
       printerId: printer.id,
       ipAddress: printer.ipAddress,
       serialNumber: printer.serialNumber,
-      accessCode: printer.accessCode
+      accessCode
     },
     (status) => reportPrinterStatus(printer, status),
     () => {

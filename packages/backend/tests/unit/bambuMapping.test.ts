@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { importColorName, legacyNearestColorName, nearestColorName, normalizeHexColor } from "@filapilot/shared";
-import { mapBambuSpool, parseBambuHits } from "../../src/services/bambuImportService.js";
+import { mapBambuSpool, parseBambuHits } from "../../src/services/bambuSpoolMapping.js";
 
 describe("Bambu-Import: Notiz der Spule", () => {
   it("uebernimmt die Notiz getrimmt, leere Notizen werden zu null", () => {

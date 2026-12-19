@@ -28,7 +28,7 @@ async function assertCatalogEntriesValid(items: BulkCreateSpoolsInput["items"]):
       throw new AppError("VALIDATION_ERROR", "Unbekannter Hersteller.");
     }
     if (material.manufacturerId && material.manufacturerId !== item.manufacturerId) {
-      throw new AppError("VALIDATION_ERROR", "Das Material gehoert zu einem anderen Hersteller.");
+      throw new AppError("VALIDATION_ERROR", "Das Material gehört zu einem anderen Hersteller.");
     }
   }
   return knownManufacturers;

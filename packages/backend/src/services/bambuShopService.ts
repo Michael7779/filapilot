@@ -125,7 +125,7 @@ async function fetchProductPage(handle: string): Promise<string> {
   }
   const text = await response.text();
   if (text.length > MAX_PAGE_CHARS) {
-    throw new Error("Antwort zu gross");
+    throw new Error("Antwort zu groß");
   }
   return text;
 }

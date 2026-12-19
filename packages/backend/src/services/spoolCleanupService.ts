@@ -4,7 +4,7 @@ import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
-import { noteToAdopt } from "./bambuImportService.js";
+import { noteToAdopt } from "./bambuSpoolMapping.js";
 import { deletePhoto, readPhoto, savePhoto } from "./spoolPhotoService.js";
 import { rankByColor } from "./unopenedSpoolMatch.js";
 

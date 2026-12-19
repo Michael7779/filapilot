@@ -4,7 +4,7 @@ import { formatEuro } from "../lib/formatEuro.js";
 import { NEW_WISH, SKIP_LINE, type AccessoryChoice, type AccessoryChoices } from "../lib/orderImport.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { WishlistGiftTag } from "./WishlistGiftTag.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 interface AccessoriesProps {
   preview: OrderImportPreview;

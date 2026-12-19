@@ -25,6 +25,6 @@ export async function assertBackupHasInventories(dumpPath: string, chunkSize: nu
   }
   throw new AppError(
     "VALIDATION_ERROR",
-    "Diese Sicherung stammt aus einer Version vor den Lagern (vor 0.13.0) und kann in dieser Version nicht eingespielt werden. Bitte zuerst mit einer aelteren Version wiederherstellen."
+    "Diese Sicherung stammt aus einer Version vor den Lagern (vor 0.13.0) und kann in dieser Version nicht eingespielt werden. Bitte zuerst mit einer älteren Version wiederherstellen."
   );
 }

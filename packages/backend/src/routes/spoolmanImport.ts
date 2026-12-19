@@ -5,7 +5,8 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { AppError, sendData } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { actorFromRequest } from "../services/auditService.js";
-import { importSpoolmanEntries, parseSpoolmanEntries } from "../services/spoolmanImportService.js";
+import { importSpoolmanEntries } from "../services/spoolmanImportService.js";
+import { parseSpoolmanEntries } from "../services/spoolmanMapping.js";
 import { requireInventoryRole } from "../services/inventoryAccess.js";
 import { getInventoryRow } from "../services/inventoryService.js";
 

@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { allocateWishes, unitPriceFromLine } from "@filapilot/shared";
-import { decodeEncodedWords, htmlToLines, parseMoneyLine, parseOrderConfirmation } from "../../src/services/orderConfirmationParser.js";
+import { decodeEncodedWords, htmlToLines } from "../../src/services/orderMailContent.js";
+import { parseMoneyLine, parseOrderConfirmation } from "../../src/services/orderConfirmationParser.js";
 import { buildOrderMail, FAKE_CITY, FAKE_ORDER_NUMBER, FAKE_PERSON, FAKE_STREET, STANDARD_ITEMS } from "../helpers/orderMail.js";
 
 describe("Bestellbestaetigung lesen", () => {

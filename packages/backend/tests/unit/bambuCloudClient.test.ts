@@ -1,7 +1,8 @@
 import { describe, it, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
-import { BambuCloudError, describeHitFields, httpBambuCloudClient } from "../../src/services/bambuCloudClient.js";
-import { toAppError } from "../../src/services/bambuImportService.js";
+import { BambuCloudError, httpBambuCloudClient } from "../../src/services/bambuCloudClient.js";
+import { describeHitFields } from "../../src/services/bambuCloudDiagnostics.js";
+import { toAppError } from "../../src/services/bambuSpoolMapping.js";
 
 interface FakeReply {
   status?: number;

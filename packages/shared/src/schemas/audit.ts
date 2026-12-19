@@ -57,7 +57,7 @@ export const auditQuerySchema = z.object({
   pageSize: z.coerce
     .number()
     .int()
-    .refine((value) => (AUDIT_PAGE_SIZES as readonly number[]).includes(value), "Ungueltige Seitengroesse")
+    .refine((value) => (AUDIT_PAGE_SIZES as readonly number[]).includes(value), "Ungültige Seitengröße")
     .default(25)
 });
 export type AuditQuery = z.infer<typeof auditQuerySchema>;

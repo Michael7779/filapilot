@@ -1,0 +1,60 @@
+# Prueft jeden Stand auf GitHub: Typen, Regeln, Tests, Bau, bekannte Luecken in Paketen und das Update-Skript.
+name: Prüfungen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Woechentlich (Montag frueh): neu bekannt gewordene Luecken auffallen lassen, auch ohne neuen Stand.
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # Nur fuer diese Wegwerf-Datenbank, dieselben Werte wie in packages/backend/.env.test
+          POSTGRES_USER: filapilot
+          POSTGRES_PASSWORD: filapilot
+          POSTGRES_DB: filapilot_test
+        ports:
+          - 5544:5432
+        options: >-
+          --health-cmd "pg_isready -U filapilot"
+          --health-interval 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @filapilot/shared build
+      - run: pnpm --filter @filapilot/backend exec prisma generate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Tests der Oberfläche
+        run: pnpm --filter @filapilot/frontend test
+      - name: Tests des Servers
+        run: pnpm --filter @filapilot/backend test
+      - name: Mutationstests der Sicherheitsbausteine
+        run: pnpm --filter @filapilot/backend test:mutation
+      - run: pnpm build
+      - name: Offline-Dienst enthält die App
+        # Ein fehlerhaftes Bauwerkzeug liefert sonst unbemerkt eine leere Liste (die App ließe sich nicht mehr installieren).
+        run: grep -q 'url:"index.html"' packages/frontend/dist/sw.js
+      - name: Bekannte Lücken in ausgelieferten Paketen
+        run: pnpm audit --prod --audit-level high
+      - name: Update-Skript
+        run: bash scripts/test-update-script.sh
+      - name: Startskript des Server-Containers
+        run: docker run --rm -v "$PWD:/src:ro" node:24-bookworm-slim bash /src/scripts/test-entrypoint.sh

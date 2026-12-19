@@ -1,3 +1,4 @@
+import { isRecordNotFound } from "../lib/prismaErrors.js";
 import { Router } from "express";
 import { z } from "zod";
 import { createManufacturerInputSchema } from "@filapilot/shared";
@@ -86,7 +87,7 @@ manufacturersRouter.patch("/:id", ...requireAdmin, async (req, res, next) => {
     const updated = await prisma.manufacturer
       .update({ where: { id }, data: omitUndefined({ name: input.name, defaultTareWeightG: input.defaultTareWeightG }) })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("Record to update not found")) {
+        if (isRecordNotFound(err)) {
           throw new AppError("NOT_FOUND", "Hersteller wurde nicht gefunden.");
         }
         throw err;
@@ -115,7 +116,7 @@ manufacturersRouter.delete("/:id", ...requireAdmin, async (req, res, next) => {
     if (inUse > 0) {
       throw new AppError(
         "CONFLICT",
-        `Der Hersteller wird noch von ${inUse} Spule(n) verwendet und kann nicht geloescht werden.`
+        `Der Hersteller wird noch von ${inUse} Spule(n) verwendet und kann nicht gelöscht werden.`
       );
     }
     const before = await prisma.manufacturer.findUnique({ where: { id } });

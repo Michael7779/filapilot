@@ -10,7 +10,7 @@ export const bulkEditChangesSchema = z
     location: z.string().trim().min(1).max(60).optional(),
     tareWeightG: z.number().int().min(0).max(10_000).optional()
   })
-  .refine((changes) => Object.values(changes).some((value) => value !== undefined), { message: "Keine Aenderung angegeben." });
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), { message: "Keine Änderung angegeben." });
 export type BulkEditChanges = z.infer<typeof bulkEditChangesSchema>;
 
 export const bulkEditSpoolsInputSchema = z.object({

@@ -65,3 +65,4 @@
   AutoLogbuch) existiert in FilaPilot nicht; die Updates laufen ueber `scripts/update-synology.sh`. Nur auf Wunsch zu bauen.
 - **R6**: Ab 0.68.0: Die untere Leiste zeigt dieselben Punkte wie die Seitenleiste, mit allen Freigaben acht (auch "Helfer" = Vergleich mit Auswahlhelfer). Die Beschriftungen sind kurz und unter
   360 px etwas kleiner, so dass bei 320 px nichts abgeschnitten wird. Test: `packages/frontend/tests/unit/navAccess.test.ts`; Breiten 320/375 manuell per Browser.
+- **R7**: Ab 0.75.0: Seiten und der Aenderungsverlauf werden erst bei Bedarf geladen; fehlt nach einem Update eine alte Teil-Datei, laedt die Seite einmal neu. Test: `packages/frontend/tests/unit/staleChunk.test.ts`

@@ -132,7 +132,7 @@ export const orderImportInputSchema = z
     accessories: z.array(orderImportAccessoryInputSchema).max(MAX_ORDER_IMPORT_LINES).default([])
   })
   .strict()
-  .refine((input) => input.lines.length + input.accessories.length > 0, { message: "Es ist nichts zum Uebernehmen ausgewaehlt." });
+  .refine((input) => input.lines.length + input.accessories.length > 0, { message: "Es ist nichts zum Übernehmen ausgewählt." });
 export type OrderImportInput = z.infer<typeof orderImportInputSchema>;
 
 export interface OrderImportResult {

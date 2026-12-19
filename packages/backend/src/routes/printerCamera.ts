@@ -5,6 +5,7 @@ import { prisma } from "../prisma.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData, AppError } from "../lib/apiResult.js";
 import { printerSnapshot } from "../lib/auditSnapshots.js";
+import { revealAccessCode, protectAccessCode } from "../lib/printerSecret.js";
 import { findPrinterOrThrow } from "../lib/findPrinter.js";
 import { toPublicPrinter } from "../lib/mappers.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
@@ -30,7 +31,7 @@ type PrinterRow = Awaited<ReturnType<typeof findPrinterOrThrow>>;
 function cameraTarget(printer: PrinterRow): CameraTarget {
   const local = printer.connectionMode === "LOCAL";
   const host = local ? printer.ipAddress : printer.cameraIpAddress;
-  const accessCode = local ? printer.accessCode : printer.cameraAccessCode;
+  const accessCode = revealAccessCode(local ? printer.accessCode : printer.cameraAccessCode);
   if (!host || !accessCode) {
     throw new AppError("NOT_FOUND", "Für diesen Drucker ist keine Kamera eingerichtet.");
   }
@@ -46,12 +47,12 @@ async function accessiblePrinter(req: Request, role: "VIEWER" | "OWNER"): Promis
 async function saveCamera(req: Request, before: PrinterRow, cameraIpAddress: string | null, cameraAccessCode: string | null): Promise<PrinterRow> {
   const updated = await prisma.printer.update({
     where: { id: before.id },
-    data: { cameraIpAddress, cameraAccessCode },
+    data: { cameraIpAddress, cameraAccessCode: protectAccessCode(cameraAccessCode) },
     include: { inventory: true }
   });
   closeCamera(before.id);
   // Der Access Code ist ein Geheimnis: nie im Protokoll, nur dass er geaendert wurde.
-  const codeChanged = cameraAccessCode !== before.cameraAccessCode;
+  const codeChanged = cameraAccessCode !== revealAccessCode(before.cameraAccessCode);
   await recordUpdate({
     actor: actorFromRequest(req),
     area: "PRINTER",
@@ -95,7 +96,7 @@ printerCameraRouter.put(
     if (printer.connectionMode !== "CLOUD") {
       throw new AppError("VALIDATION_ERROR", "Bei lokal verbundenen Druckern gelten IP-Adresse und Access Code der Verbindung.");
     }
-    const accessCode = input.accessCode ?? printer.cameraAccessCode;
+    const accessCode = input.accessCode ?? revealAccessCode(printer.cameraAccessCode);
     if (!accessCode) {
       throw new AppError("VALIDATION_ERROR", "Bitte den Access Code des Druckers angeben.");
     }

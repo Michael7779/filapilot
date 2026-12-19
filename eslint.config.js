@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       "**/dist/**",
+      "**/.stryker-tmp/**",
       "**/build/**",
       "**/node_modules/**",
       "**/generated/**",
@@ -43,11 +44,14 @@ export default tseslint.config(
     }
   },
   {
-    // Test-Fixtures enthalten bewusst Test-Passwoerter, keine echten Secrets.
+    // Test-Fixtures enthalten bewusst Test-Passwoerter und Beispiel-Adressen, keine echten Secrets oder Ziele.
     files: ["**/tests/**/*.test.ts"],
     rules: {
       // eslint-disable-next-line sonarjs/no-hardcoded-passwords -- Regelname, kein Secret
-      "sonarjs/no-hardcoded-passwords": "off"
+      "sonarjs/no-hardcoded-passwords": "off",
+      "sonarjs/no-hardcoded-ip": "off",
+      // Tests stellen auch die Herkunft ueber http nach (so wird die App im Heimnetz aufgerufen).
+      "sonarjs/no-clear-text-protocols": "off"
     }
   },
   prettier

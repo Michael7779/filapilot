@@ -132,7 +132,7 @@ export const bulkCreateSpoolsInputSchema = z
       .max(MAX_BULK_ENTRIES)
   })
   .refine((input) => input.items.reduce((sum, item) => sum + item.count, 0) <= MAX_BULK_SPOOLS, {
-    message: `Hoechstens ${MAX_BULK_SPOOLS} Spulen auf einmal.`
+    message: `Höchstens ${MAX_BULK_SPOOLS} Spulen auf einmal.`
   });
 export type BulkCreateSpoolsInput = z.infer<typeof bulkCreateSpoolsInputSchema>;
 

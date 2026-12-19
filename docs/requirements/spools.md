@@ -310,3 +310,4 @@
   so PLA und PLA Matte in allen grauen Farben, auch wenn der Farbname kein "grau" enthaelt. Die Farbfamilie ist eine grobe Suchhilfe, keine Farbmessung.
   Ab 0.74.0 ist das Suchfeld am Desktop (ab Tailwind-Breite md) immer sichtbar; nur auf dem Handy steckt es hinter dem Knopf "Suche" (`SpoolFilterBar.tsx`, Test `packages/frontend/tests/unit/spoolFilterBarSearch.test.tsx`).
   Reine Client-Logik auf der bereits rechtegeprueft geladenen Liste, keine neue Route und keine neue Tabelle. Test: `tests/unit/spoolSearch.test.ts`, `tests/unit/spoolFilter.test.ts`
+- **R48**: Ab 0.75.0: Im Export werden Texte, die eine Tabellenkalkulation als Formel lesen wuerde, als Text ausgegeben (CSV entschaerft, Excel als Textzelle). Die Excel-Datei erzeugt `write-excel-file` (ersetzt `exceljs` in R17). Test: `packages/backend/tests/security/spoolExtras.test.ts`

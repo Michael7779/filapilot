@@ -2,10 +2,10 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
+import { env } from "../../src/env.js";
 import { prisma } from "../../src/prisma.js";
 import { testPasswordHash } from "../helpers/passwords.js";
 import { NO_TAR } from "../helpers/platform.js";
@@ -21,7 +21,7 @@ describe("Backups (Uebersicht + Wiederherstellung) - Negativ-Tests", () => {
   before(async () => {
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "bkadmin", email: "bkadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
+      data: { username: "bkadmin", email: "bkadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", isSuperAdmin: true, mustChangePassword: false }
     });
     await prisma.user.create({
       data: { username: "bkuser", email: "bkuser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }
@@ -29,7 +29,8 @@ describe("Backups (Uebersicht + Wiederherstellung) - Negativ-Tests", () => {
     adminCookie = (await request(app).post("/api/auth/login").send({ username: "bkadmin", password: pw })).headers["set-cookie"];
     userCookie = (await request(app).post("/api/auth/login").send({ username: "bkuser", password: pw })).headers["set-cookie"];
 
-    folder = await fs.mkdtemp(path.join(os.tmpdir(), "filapilot-bk-"));
+    await fs.mkdir(env.BACKUP_FOLDER_PATH, { recursive: true });
+    folder = await fs.mkdtemp(path.join(env.BACKUP_FOLDER_PATH, "filapilot-bk-"));
     await fs.writeFile(path.join(folder, `filapilot-db-${TIMESTAMP}.sql`), "-- dump");
     await request(app).patch("/api/settings").set("Cookie", adminCookie).send({ backupFolderPath: folder });
   });

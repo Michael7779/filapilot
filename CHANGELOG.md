@@ -8,6 +8,35 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.75.0] - 2026-12-19
+
+### Sicherheit
+- Anmelden: Nach 15 falschen Passwörtern ist die Anmeldung für diesen Benutzernamen 15 Minuten gesperrt, egal von wo die Versuche kommen.
+- Ein neues Passwort meldet alle anderen Geräte ab.
+- Nur noch der Super-Admin darf Sicherungen herunterladen, hochladen und wiederherstellen sowie den Mailserver und den Sicherungsordner ändern.
+- FilaPilot nimmt Änderungen nur noch von der eigenen Oberfläche an und ist besser gegen fremde Seiten und eingeschleuste Skripte geschützt.
+- Die Zugangscodes der Drucker werden verschlüsselt gespeichert.
+- Der Link zum Zurücksetzen des Passworts steht nicht mehr im Protokoll des Servers.
+- Exportierte Excel- und CSV-Dateien können keine eingeschleusten Formeln mehr ausführen.
+- Bausteine ersetzt und aktualisiert, für die Sicherheitslücken bekannt waren.
+
+### Geändert
+- Die App lädt beim ersten Öffnen nur noch etwa halb so viel und startet dadurch schneller.
+- Vor jeder neuen Version wird die Datenbank automatisch gesichert, und installiert werden nur noch freigegebene Versionen.
+- Der Unterbau der App ist auf den aktuellen Stand gebracht.
+
+### Behoben
+- Meldungen zeigen jetzt überall richtige Umlaute.
+- Einstellungen: Neben den Reitern erscheint kein kleiner Rollbalken mehr.
+- Protokolldateien wachsen nicht mehr unbegrenzt, und abgelaufene Anmeldungen werden aufgeräumt.
+
+### Hinweis zum Update
+- Das Update läuft wie gewohnt über die Aufgabe im Aufgabenplaner. Die neue Version sichert die Datenbank, bevor sie etwas ändert; klappt das nicht, läuft die bisherige Version weiter.
+- Sicherungen liegen jetzt im Ordner `backups` des Projekts, die bisherigen werden übernommen. Mit einem Ordner `FilaPilot_Backup` im Benutzerordner eines Administrators wandern sie beim nächsten Lauf der Aufgabe dorthin (siehe Installationsanleitung).
+- Nach einem Umzug auf eine andere NAS müssen die Zugangscodes der Drucker neu eingetragen werden.
+- Meldet die Anmeldung nach dem Update „Diese Anfrage kommt nicht von der FilaPilot-Oberfläche“, trage die Adresse aus dem Browser als `FRONTEND_ORIGIN` ein.
+- Vergessenes Administrator-Passwort ohne E-Mail-Versand: `docker compose exec -T backend node dist/scripts/resetPassword.js`.
+
 ## [0.74.0] - 2026-12-17
 
 ### Geändert

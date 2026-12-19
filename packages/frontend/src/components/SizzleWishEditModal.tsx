@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { sizzleProductLabel, type SizzleWish } from "@filapilot/shared";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { SizzleThumb } from "./SizzleThumb.js";
 
 interface SizzleWishEditModalProps {

@@ -2,6 +2,7 @@ import { describe, it, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
+import { revealAccessCode } from "../../src/lib/printerSecret.js";
 import { prisma } from "../../src/prisma.js";
 import { BambuCloudError, setBambuCloudClientForTests, type BambuCloudClient } from "../../src/services/bambuCloudClient.js";
 import { saveConnection } from "../../src/services/bambuConnectionService.js";
@@ -169,7 +170,7 @@ describe("Drucker ueber die Bambu Cloud - Negativ-Tests", () => {
       .send({ connectionMode: "LOCAL", ipAddress: "192.0.2.81" });
     assert.equal(res.status, 200);
     const row = await prisma.printer.findUniqueOrThrow({ where: { id } });
-    assert.equal(row.accessCode, "KEEP1234");
+    assert.equal(revealAccessCode(row.accessCode), "KEEP1234");
     assert.equal(row.ipAddress, "192.0.2.81");
     disconnectAllPrinters();
   });

@@ -1,0 +1,79 @@
+import { type BambuPreview, type BambuPreviewRow } from "@filapilot/shared";
+import { prisma } from "../prisma.js";
+import type { ImportSession } from "./bambuImportSessions.js";
+import { type Snapshot } from "./auditService.js";
+import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
+import { type MappedSpool, mapBambuSpool, key } from "./bambuSpoolMapping.js";
+
+// Ein Protokoll-Eintrag fuer EINE Spule, gesammelt waehrend der Transaktion und erst danach geschrieben (siehe unten) -
+// so bleibt "alles in einer Transaktion" auch fuers Protokoll wahr: schlaegt die Transaktion fehl, gibt es keinen verwaisten Eintrag.
+export interface SpoolAuditEvent {
+  spoolId: string;
+  action: "CREATE" | "UPDATE" | "EVENT";
+  description: string;
+  before?: Snapshot;
+  after?: Snapshot;
+}
+
+// Gleiche Feldauswahl wie das manuelle Anlegen/Aendern (spoolSnapshot), aus den beim Cloud-Import/-Abgleich bereits
+// bekannten Werten - ohne Nachladen der Spule mit allen Relationen.
+export function cloudSpoolSnapshot(inventoryName: string, spool: MappedSpool, materialName: string, remainingWeightG: number): Snapshot {
+  return {
+    inventoryName,
+    manufacturerName: spool.vendor,
+    materialName,
+    colorName: spool.colorName,
+    colorHex: spool.colorHex,
+    colorHex2: null,
+    initialWeightG: spool.totalG,
+    remainingWeightG,
+    location: spool.inPrinter ? spool.deviceName : null,
+    note: spool.note,
+    purchasePriceCents: null
+  };
+}
+
+export async function buildPreview(inventoryId: string, session: ImportSession): Promise<BambuPreview> {
+  const spools = session.spools ?? [];
+  const [imported, manufacturers, materials] = await Promise.all([
+    prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null } }, select: { bambuCloudId: true } }),
+    prisma.manufacturer.findMany({ select: { id: true, name: true } }),
+    prisma.material.findMany({ select: { id: true, name: true, manufacturerId: true } })
+  ]);
+  const importedIds = new Set(imported.map((spool) => spool.bambuCloudId));
+  const manufacturerByName = new Map(manufacturers.map((manufacturer) => [key(manufacturer.name), manufacturer.id]));
+
+  const rows: BambuPreviewRow[] = await Promise.all(
+    spools.map(async (spool) => {
+      const mapped = mapBambuSpool(spool);
+      const manufacturerId = manufacturerByName.get(key(mapped.vendor)) ?? null;
+      const material = materials.find(
+        (entry) =>
+          key(entry.name) === key(mapped.materialName) &&
+          (entry.manufacturerId === null || (manufacturerId !== null && entry.manufacturerId === manufacturerId))
+      );
+      const alreadyImported = importedIds.has(mapped.cloudId);
+      const match =
+        !alreadyImported && manufacturerId && material
+          ? await findUnopenedMatch(prisma, inventoryId, manufacturerId, material.id, mapped.colorHex)
+          : null;
+      return {
+        cloudId: mapped.cloudId,
+        vendor: mapped.vendor,
+        materialName: mapped.materialName,
+        colorHex: mapped.colorHex,
+        colorName: mapped.colorName,
+        remainingG: mapped.remainingG,
+        totalG: mapped.totalG,
+        status: mapped.status,
+        inPrinter: mapped.inPrinter,
+        deviceName: mapped.deviceName,
+        alreadyImported,
+        manufacturerExists: manufacturerId !== null,
+        materialExists: material !== undefined,
+        suggestedMatch: match ? { spoolId: match.id, label: `${mapped.vendor} ${mapped.materialName} ${mapped.colorName}` } : null
+      };
+    })
+  );
+  return { rows, skipped: session.skipped };
+}

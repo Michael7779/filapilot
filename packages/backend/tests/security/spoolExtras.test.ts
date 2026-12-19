@@ -1,7 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import ExcelJS from "exceljs";
+import readXlsxFile from "read-excel-file/node";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
 import {
@@ -136,6 +136,15 @@ describe("Spulen: zweite Farbe, Notiz, Zusatzfelder, Protokoll und Export - Nega
     assert.ok(res.body.data.every((entry: { entityId: string }) => entry.entityId === id));
   });
 
+  it("Export: Nutzertext kann in Excel keine Formel werden", async () => {
+    await post(editor, spoolBody({ colorName: "=1+2", note: "@SUMME(A1);x" }));
+    const csv = await request(app).get(`/api/spools/export?inventoryId=${inventoryId}&format=csv`).set("Cookie", viewer.cookie);
+    assert.equal(csv.status, 200);
+    assert.ok(csv.text.includes(";'=1+2;"), "Farbname nicht entschaerft");
+    assert.ok(csv.text.includes(`"'@SUMME(A1);x"`), "Notiz nicht entschaerft");
+    assert.ok(!/(^|;)"?[=@]/m.test(csv.text), "eine Zelle beginnt mit einem Formelzeichen");
+  });
+
   it("Export: Fremde 404, liefert CSV mit Kopfzeile und JSON mit den Spulen-Feldern", async () => {
     await post(editor, spoolBody({ colorName: "Export-Test" }));
     assert.equal((await request(app).get(`/api/spools/export?inventoryId=${inventoryId}`)).status, 401);
@@ -161,12 +170,10 @@ describe("Spulen: zweite Farbe, Notiz, Zusatzfelder, Protokoll und Export - Nega
     });
     assert.equal(xlsx.status, 200);
     assert.match(xlsx.headers["content-type"], /spreadsheetml/);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(xlsx.body as Buffer);
-    const sheet = workbook.getWorksheet("Spulen");
+    const sheets = await readXlsxFile(xlsx.body as Buffer);
+    const sheet = sheets.find((entry) => entry.sheet === "Spulen");
     assert.ok(sheet);
-    assert.equal(sheet?.getRow(1).getCell(1).value, "Hersteller");
-    const colorValues = sheet?.getColumn(3).values ?? [];
-    assert.ok(colorValues.includes("Export-Test"));
+    assert.equal(sheet.data[0]?.[0], "Hersteller");
+    assert.ok(sheet.data.some((row) => row[2] === "Export-Test"));
   });
 });

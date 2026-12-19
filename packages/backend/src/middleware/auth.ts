@@ -29,7 +29,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
 
     const user = await findUserBySessionToken(rawToken);
     if (!user) {
-      next(new AppError("UNAUTHORIZED", "Sitzung ungueltig oder abgelaufen."));
+      next(new AppError("UNAUTHORIZED", "Sitzung ungültig oder abgelaufen."));
       return;
     }
 
@@ -55,7 +55,7 @@ export function requirePasswordAlreadyChanged(
   next: NextFunction
 ): void {
   if (req.user?.mustChangePassword) {
-    next(new AppError("FORBIDDEN", "Passwort muss zuerst geaendert werden."));
+    next(new AppError("FORBIDDEN", "Passwort muss zuerst geändert werden."));
     return;
   }
   next();
@@ -64,11 +64,23 @@ export function requirePasswordAlreadyChanged(
 export function requireRole(...roles: UserRole[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user || !roles.includes(req.user.role)) {
-      next(new AppError("FORBIDDEN", "Dafuer fehlt die Berechtigung."));
+      next(new AppError("FORBIDDEN", "Dafür fehlt die Berechtigung."));
       return;
     }
     next();
   };
+}
+
+// Fuer alles, womit sich ein gewoehnlicher Admin selbst hochstufen koennte (Mailserver, Sicherungen herunterladen/einspielen).
+export function assertSuperAdmin(req: Request): void {
+  if (!req.user?.isSuperAdmin) {
+    throw new AppError("FORBIDDEN", "Dafür sind Super-Admin-Rechte nötig.");
+  }
+}
+
+export function requireSuperAdmin(req: Request, _res: Response, next: NextFunction): void {
+  assertSuperAdmin(req);
+  next();
 }
 
 // Liest req.user typsicher ohne "!" - wirft, falls requireAuth aus Versehen fehlt

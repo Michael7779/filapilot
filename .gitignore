@@ -17,7 +17,10 @@ packages/backend/generated/
 packages/frontend/dist/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
-backups/
+# Der Ordner selbst wird mit ausgeliefert (Docker auf der Synology legt fehlende Ordner nicht an), sein Inhalt nie.
+/backups/*
+!/backups/.gitkeep
+.deployed-version
 
 # Generator-Vorlagen (nicht Teil des FilaPilot-Projekts selbst)
 /Claude Prompt/

@@ -14,7 +14,7 @@ export async function prepareSpoolPhoto(file: File): Promise<Blob> {
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d");
     if (!context) {
-      throw new Error("Canvas nicht verfuegbar");
+      throw new Error("Canvas nicht verfügbar");
     }
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return await new Promise<Blob>((resolve, reject) => {

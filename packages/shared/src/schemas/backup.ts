@@ -3,7 +3,7 @@ import { z } from "zod";
 // Ein Sicherungssatz: alle Dateien mit demselben Zeitstempel (z.B. 2026-09-24T01-00-00-008Z).
 export const backupTimestampSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/, "Ungueltiger Sicherungs-Zeitstempel");
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/, "Ungültiger Sicherungs-Zeitstempel");
 
 export const backupInfoSchema = z.object({
   timestamp: backupTimestampSchema,

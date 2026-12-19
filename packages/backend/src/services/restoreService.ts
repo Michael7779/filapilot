@@ -1,6 +1,7 @@
 import { env } from "../env.js";
 import { ensureDefaultInventory } from "./inventoryService.js";
 import { ensureSuperAdmin } from "./superAdminService.js";
+import { ensureAccessCodesEncrypted } from "./accessCodeBackfill.js";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs/promises";
@@ -78,6 +79,7 @@ async function defaultDependencies(): Promise<RestoreDependencies> {
       await ensureDefaultInventory();
       // Eine aeltere Sicherung kennt keine Super-Admins: es muss danach trotzdem einen geben.
       await ensureSuperAdmin();
+      await ensureAccessCodesEncrypted();
       await connectAllPrinters();
     },
     syncSchema: true
@@ -117,12 +119,7 @@ function setStep(step: NonNullable<RestoreStatus["step"]>, timestamp: string): v
 async function syncSchema(deps: RestoreDependencies): Promise<string | null> {
   try {
     // Eine Sicherung aus einer aelteren Version hat evtl. noch nicht alle aktuellen Tabellen/Spalten.
-    await deps.run("node_modules/.bin/prisma", [
-      "db",
-      "push",
-      "--schema=prisma/schema.prisma",
-      "--skip-generate"
-    ]);
+    await deps.run("node_modules/.bin/prisma", ["db", "push", "--schema=prisma/schema.prisma"]);
     return null;
   } catch (err) {
     logger.warn("Schema-Abgleich nach Wiederherstellung fehlgeschlagen", { err });
@@ -212,7 +209,7 @@ export async function startRestore(
   overrides: Partial<RestoreDependencies> = {}
 ): Promise<{ finished: Promise<void> }> {
   if (!backupTimestampSchema.safeParse(timestamp).success) {
-    throw new AppError("VALIDATION_ERROR", "Ungueltiger Sicherungs-Zeitstempel.");
+    throw new AppError("VALIDATION_ERROR", "Ungültiger Sicherungs-Zeitstempel.");
   }
   const deps = { ...(await defaultDependencies()), ...overrides };
   const dumpPath = path.join(deps.folder, backupFileNames(timestamp).database);

@@ -48,7 +48,7 @@ function limitBytes(limit: number): Transform {
   return new Transform({
     transform(chunk: Buffer, _encoding, callback) {
       seen += chunk.length;
-      callback(seen > limit ? invalid("Die Datei ist zu gross.") : null, chunk);
+      callback(seen > limit ? invalid("Die Datei ist zu groß.") : null, chunk);
     }
   });
 }
@@ -58,19 +58,19 @@ function limitBytes(limit: number): Transform {
 // Liefert den Zeitstempel des Satzes.
 export function validateArchiveEntries(names: string[], types: string[]): string {
   if (names.length === 0 || names.length !== types.length) {
-    throw invalid("Das Archiv ist leer oder beschaedigt.");
+    throw invalid("Das Archiv ist leer oder beschädigt.");
   }
   const databaseName = names.find((name) => DATABASE_FILE_PATTERN.test(name));
   const timestamp = databaseName ? DATABASE_FILE_PATTERN.exec(databaseName)?.[1] : undefined;
   if (!timestamp || !backupTimestampSchema.safeParse(timestamp).success) {
-    throw invalid("Das Archiv enthaelt keine gueltige Datenbank-Sicherung.");
+    throw invalid("Das Archiv enthält keine gültige Datenbank-Sicherung.");
   }
   const allowed = new Set(Object.values(backupFileNames(timestamp)));
   if (new Set(names).size !== names.length || !names.every((name) => allowed.has(name))) {
-    throw invalid("Das Archiv enthaelt unerwartete Dateien - es darf nur eine FilaPilot-Sicherung enthalten.");
+    throw invalid("Das Archiv enthält unerwartete Dateien - es darf nur eine FilaPilot-Sicherung enthalten.");
   }
   if (!types.every((type) => type === "-")) {
-    throw invalid("Das Archiv darf nur normale Dateien enthalten (keine Ordner oder Verknuepfungen).");
+    throw invalid("Das Archiv darf nur normale Dateien enthalten (keine Ordner oder Verknüpfungen).");
   }
   return timestamp;
 }
@@ -102,7 +102,7 @@ export async function importBackupArchive(body: Readable, folder: string): Promi
         types = (await runTar(["-tvf", temporary])).split("\n").filter(Boolean).map((line) => line.charAt(0));
       } catch (err) {
         logger.warn("Hochgeladenes Archiv konnte nicht gelesen werden", { err });
-        throw invalid("Die Datei ist kein gueltiges tar-Archiv.");
+        throw invalid("Die Datei ist kein gültiges tar-Archiv.");
       }
       const timestamp = validateArchiveEntries(names, types);
 

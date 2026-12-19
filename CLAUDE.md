@@ -17,7 +17,8 @@ Jede neue Datenbank-Tabelle muss zu einem dieser Modelle in Beziehung stehen ode
 
 ## Git
 - Direkt auf `main` committen für eigene Änderungen; externe Beiträge (Fremd-Instanzen-Betreiber) über Pull Request
-- Schema-Änderungen: Dev `pnpm --filter backend exec prisma db push` · Prod `pnpm --filter backend exec prisma migrate deploy`
+- Schema-Änderungen: ohne Migrationsdateien, Entwicklung und Betrieb nutzen `prisma db push` (im Betrieb führt das Update-Skript es aus, nach einer Sicherung). Änderungen daher nur ergänzend (neue Tabellen/Spalten optional oder mit Standardwert) — datenlöschende Änderungen lehnt `db push` ab und brauchen einen eigenen, abgestimmten Schritt
+- Release: Die Synology installiert nur Versions-Tags. Nach dem Release-Commit `git tag vX.Y.Z` setzen und mit pushen
 - Commit-Format: Imperativ, kurz ("Add spool low-stock badge"), max 72 Zeichen, kein Punkt
 - Versionierung: SemVer in `package.json` (Root), Start `0.0.1`. Jede sichtbare Änderung fürs Release bekommt einen Versions-Bump + Eintrag in `CHANGELOG.md`. Aktuelle Version wird zur Build-Zeit ins Frontend injiziert und unter Einstellungen → Über angezeigt.
 
@@ -37,11 +38,11 @@ Jede neue Datenbank-Tabelle muss zu einem dieser Modelle in Beziehung stehen ode
 - **Files**: lokaler Storage im Docker-Volume (eigener Server, unproblematisch) — NIE Supabase
 - **Backup**: täglicher Cron-Job (DB-Dump via `pg_dump` + Datei-Ordner + Settings-Export als JSON) in den konfigurierten Backup-Ordner auf der Synology; zusätzlich manueller "Jetzt sichern"-Button für Admins. Restore ist ein bewusster, separat bestätigter Admin-Vorgang (z.B. nach Synology-Wechsel) — nie automatisch beim Start.
 - **Hosting**: eigener Server (Synology) via `docker-compose`, Deployment durch `git clone` + `docker compose build` (kein Registry-Pull nötig)
-- **Update-Mechanismus**: `scripts/update-synology.sh`, ausgelöst über die Synology-Aufgabenplanung (geplant oder manuell): `git fetch` → `LOCAL`/`REMOTE`-Vergleich → bei Unterschied `git pull` + `docker compose build --pull` + `docker compose up -d`. Voraussetzung: `git`-Binary auf der Synology verfügbar (z.B. Paket "Git Server").
+- **Update-Mechanismus**: `scripts/update-synology.sh`, ausgelöst über die Synology-Aufgabenplanung (geplant oder manuell): `git fetch --tags` → Vorspulen auf den neuesten Versions-Tag → `docker compose build --pull` → `prisma db push` → `docker compose up -d`; die neue Version sichert vorher selbst die Datenbank (`packages/backend/entrypoint.sh`). Voraussetzung: `git`-Binary auf der Synology verfügbar (z.B. Paket "Git Server").
 - **Linting**: ESLint + `eslint-plugin-sonarjs` + `eslint-plugin-tailwindcss`
 - **Formatting**: Prettier + `prettier-plugin-tailwindcss`
 - **Logger**: Winston (eigener Server hat ein Dateisystem)
-- **Testing**: `node:test` — Negativ-Tests (`tests/security`) Pflicht; Mutation-Score (Stryker) statt Coverage-Jagd
+- **Testing**: `node:test` — Negativ-Tests (`tests/security`) Pflicht; Mutation-Score (Stryker) statt Coverage-Jagd (`pnpm --filter backend test:mutation`, deckt die sicherheitskritischen Bausteine ab, `stryker.config.json`)
 - **Mehrsprachigkeit**: react-i18next (DE/EN)
 - **Workflow**: Superpowers-Plugin (TDD, Planung, Code Review)
 
@@ -54,7 +55,7 @@ packages/
       routes/             # Express-Routen
       services/           # bambuConnector, backupService, mailService, ...
       middleware/         # auth, rateLimit, errorHandler
-      prisma/             # schema.prisma, migrations
+    prisma/               # schema.prisma (keine Migrationsdateien)
     tests/
       unit/ integration/ security/ realtime/
   frontend/
@@ -98,7 +99,7 @@ Erfolg: `{ data: T, error: null }` · Fehler: `{ data: null, error: { code: stri
 
 ## Performance
 - Kein N+1: Joins statt Schleifen mit Einzel-Queries
-- Pagination bei allen Listen (limit=50, cursor-basiert)
+- Listen begrenzen: unbegrenzt wachsende Verläufe (Protokoll, Druckaufträge) seitenweise laden. Spulen, Materialien und ähnliche Bestandslisten werden vollständig geladen und im Frontend gefiltert und geblättert (für die Größe eines Haushalts-Bestands ausreichend); neue Abfragen mit Verlaufscharakter bekommen ein `take`
 - Nur benötigte Spalten selektieren
 - Keine synchronen Operationen im Request-Handler
 

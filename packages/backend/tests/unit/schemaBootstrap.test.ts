@@ -56,7 +56,7 @@ describe("Aufruf des Prisma-Abgleichs", () => {
   it("laeuft ohne Shell mit festem Argument-Array und ohne Freigabe fuer Datenverlust", () => {
     const { command, args } = buildPushCommand();
     assert.equal(command, process.execPath);
-    assert.ok(args.includes("db") && args.includes("push") && args.includes("--skip-generate"));
+    assert.ok(args.includes("db") && args.includes("push"));
     for (const forbidden of ["--accept-data-loss", "--force-reset"]) {
       assert.ok(!args.includes(forbidden), `${forbidden} darf nie gesetzt werden`);
     }

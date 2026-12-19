@@ -10,11 +10,14 @@ import { AppError } from "../lib/apiResult.js";
 import { sendData } from "../lib/apiResult.js";
 import {
   hashPassword,
+  revokeAllSessionsForUser,
+  revokeOtherSessionsForUser,
   revokeSession,
   verifyPassword
 } from "../services/authService.js";
 import { requireAuth, getAuthenticatedUser, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { startSession } from "../lib/sessionCookie.js";
+import { loginRateLimiter } from "../middleware/loginRateLimit.js";
 import { createPasswordResetToken, consumePasswordResetToken } from "../services/passwordResetService.js";
 import { sendPasswordResetEmail } from "../services/mailService.js";
 import { actorFromRequest, recordAudit } from "../services/auditService.js";
@@ -25,7 +28,7 @@ export const authRouter = Router();
 // Serverseitig erzwungen: Passwort-Hash-Vergleich (bcrypt), generische Fehlermeldung (kein
 // User-Enumeration-Leak). Negativ-Test: falsches Passwort -> 401, unbekannter User -> 401 (gleiche Meldung).
 // SCOPE: global
-authRouter.post("/login", async (req, res, next) => {
+authRouter.post("/login", loginRateLimiter, async (req, res, next) => {
   try {
     const input = loginInputSchema.parse(req.body);
     const user = await prisma.user.findFirst({
@@ -76,8 +79,9 @@ authRouter.post("/logout", requireAuth, async (req, res, next) => {
 });
 
 // Threat-Model: Ein eingeloggter Nutzer koennte versuchen, das Passwort eines anderen zu aendern.
-// Serverseitig erzwungen: currentPassword-Pruefung gegen req.user (nicht gegen Body-userId).
-// Negativ-Test: falsches currentPassword -> 401.
+// Serverseitig erzwungen: currentPassword-Pruefung gegen req.user (nicht gegen Body-userId). Danach gelten alle ANDEREN
+// Sitzungen und offene Reset-Links nicht mehr (wer sich eingeschlichen hat, fliegt raus).
+// Negativ-Tests: falsches currentPassword -> 401, alte Zweit-Sitzung -> 401 (tests/security/sessionRevocation.test.ts).
 // SCOPE: self
 authRouter.post("/change-password", requireAuth, async (req, res, next) => {
   try {
@@ -90,14 +94,15 @@ authRouter.post("/change-password", requireAuth, async (req, res, next) => {
     const newHash = await hashPassword(input.newPassword);
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: newHash, mustChangePassword: false }
+      data: { passwordHash: newHash, mustChangePassword: false, resetToken: null, resetTokenExpiresAt: null }
     });
+    await revokeOtherSessionsForUser(user.id, String(req.cookies?.[SESSION_COOKIE_NAME]));
     await recordAudit({
       actor: { id: user.id, username: user.username },
       action: "EVENT",
       area: "USER",
       entityId: user.id,
-      description: `${user.username}: Passwort geaendert`
+      description: `${user.username}: Passwort geändert`
     });
     sendData(res, { changed: true });
   } catch (err) {
@@ -130,19 +135,20 @@ authRouter.post("/reset-password", async (req, res, next) => {
     const input = resetPasswordInputSchema.parse(req.body);
     const userId = await consumePasswordResetToken(input.token);
     if (!userId) {
-      throw new AppError("UNAUTHORIZED", "Der Link ist ungueltig oder abgelaufen.");
+      throw new AppError("UNAUTHORIZED", "Der Link ist ungültig oder abgelaufen.");
     }
     const newHash = await hashPassword(input.newPassword);
     const resetUser = await prisma.user.update({
       where: { id: userId },
       data: { passwordHash: newHash, mustChangePassword: false }
     });
+    await revokeAllSessionsForUser(userId);
     await recordAudit({
       actor: { id: resetUser.id, username: resetUser.username },
       action: "EVENT",
       area: "USER",
       entityId: resetUser.id,
-      description: `${resetUser.username}: Passwort per E-Mail-Link zurueckgesetzt`
+      description: `${resetUser.username}: Passwort per E-Mail-Link zurückgesetzt`
     });
     sendData(res, { reset: true });
   } catch (err) {

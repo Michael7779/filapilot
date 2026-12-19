@@ -121,7 +121,7 @@ materialsRouter.patch("/:id", ...requireAdmin, async (req, res, next) => {
       if (inUse > 0) {
         throw new AppError(
           "CONFLICT",
-          "Der Hersteller kann nicht geaendert werden, solange Spulen dieses Material nutzen."
+          "Der Hersteller kann nicht geändert werden, solange Spulen dieses Material nutzen."
         );
       }
     }
@@ -150,7 +150,7 @@ materialsRouter.delete("/:id", ...requireAdmin, async (req, res, next) => {
     if (inUse > 0) {
       throw new AppError(
         "CONFLICT",
-        `Das Material wird noch von ${inUse} Spule(n) verwendet und kann nicht geloescht werden.`
+        `Das Material wird noch von ${inUse} Spule(n) verwendet und kann nicht gelöscht werden.`
       );
     }
     const before = await prisma.material.findUnique({ where: { id } });

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { rankByColor, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
-import { noteToAdopt, type ImportContext, type MappedSpool } from "./bambuImportService.js";
+import { noteToAdopt, type MappedSpool } from "./bambuSpoolMapping.js";
+import { type ImportContext } from "./bambuImportService.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 
 type Db = Pick<Prisma.TransactionClient, "spool">;
@@ -54,7 +55,7 @@ export async function restoreArchivedSpool(context: ImportContext, spool: Mapped
   context.auditEvents.push({
     spoolId: target.id,
     action: "EVENT",
-    description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: wieder in der Bambu-Cloud, aus dem Archiv zurueckgeholt statt neu angelegt`
+    description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: wieder in der Bambu-Cloud, aus dem Archiv zurückgeholt statt neu angelegt`
   });
   return true;
 }

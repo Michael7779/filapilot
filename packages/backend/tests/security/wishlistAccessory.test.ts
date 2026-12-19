@@ -57,7 +57,7 @@ describe("Wunschliste: Zubehoer und Ersatzteile - Negativ-Tests", () => {
 
   it("weist gefaehrliche oder unbrauchbare Links ab (400), auch beim Aendern", async () => {
     // Absichtlich gefaehrliche Eingaben: der Test belegt, dass sie abgewiesen werden.
-    /* eslint-disable sonarjs/code-eval, sonarjs/no-clear-text-protocols */
+    /* eslint-disable sonarjs/code-eval */
     const bad = [
       "javascript:alert(1)",
       "data:text/html,<script>alert(1)</script>",
@@ -66,7 +66,7 @@ describe("Wunschliste: Zubehoer und Ersatzteile - Negativ-Tests", () => {
       "eu.store.bambulab.com/de/products/x",
       `https://example.com/${"a".repeat(600)}`
     ];
-    /* eslint-enable sonarjs/code-eval, sonarjs/no-clear-text-protocols */
+    /* eslint-enable sonarjs/code-eval */
     const id = await createWish(alice, { kind: "ACCESSORY" });
     for (const shopUrl of bad) {
       assert.equal((await call("post", "/api/wishlist", alice, { title: "X", kind: "ACCESSORY", shopUrl })).status, 400, shopUrl);

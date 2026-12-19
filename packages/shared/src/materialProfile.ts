@@ -20,7 +20,7 @@ export const materialProfileTypeSchema = z
   .trim()
   .min(1)
   .max(60)
-  .regex(/^[\p{L}\p{N}][\p{L}\p{N} ()+._/-]*$/u, "Ungueltige Materialart");
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} ()+._/-]*$/u, "Ungültige Materialart");
 
 const valueShape = {
   printability: ratingSchema,
@@ -43,7 +43,7 @@ const valueShape = {
 
 type ProfileValues = { nozzleMinC: number; nozzleMaxC: number; bedMinC: number; bedMaxC: number };
 const rangesAreOrdered = (values: ProfileValues): boolean => values.nozzleMinC <= values.nozzleMaxC && values.bedMinC <= values.bedMaxC;
-const RANGE_MESSAGE = "Der kleinere Wert darf nicht groesser als der groessere sein.";
+const RANGE_MESSAGE = "Der kleinere Wert darf nicht größer als der größere sein.";
 
 export const materialProfileValuesSchema = z.object(valueShape).refine(rangesAreOrdered, RANGE_MESSAGE);
 export type MaterialProfileValues = z.infer<typeof materialProfileValuesSchema>;

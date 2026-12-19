@@ -174,7 +174,7 @@ async function stockGroup(context: GroupContext, items: readonly StockItem[]): P
     action: "EVENT",
     area: "WISHLIST",
     inventory: { id: context.inventory.id, name: context.inventory.name },
-    description: `${createdCount} Spulen aus der Bestellliste im Bestand angelegt (${claimed.length} Wuensche, Lager ${context.inventory.name})`
+    description: `${createdCount} Spulen aus der Bestellliste im Bestand angelegt (${claimed.length} Wünsche, Lager ${context.inventory.name})`
   });
   return { created: createdCount, claimedIds: new Set(claimedIds) };
 }
@@ -208,7 +208,7 @@ export async function stockFromWishlist(user: Actor, input: CreateWishlistStockI
 
   const totalSpools = [...ready.values()].flat().reduce((sum, item) => sum + item.quantity, 0);
   if (totalSpools > MAX_WISHLIST_STOCK_SPOOLS) {
-    throw new AppError("VALIDATION_ERROR", `Hoechstens ${MAX_WISHLIST_STOCK_SPOOLS} Spulen auf einmal.`);
+    throw new AppError("VALIDATION_ERROR", `Höchstens ${MAX_WISHLIST_STOCK_SPOOLS} Spulen auf einmal.`);
   }
 
   const inventories = await prisma.inventory.findMany({ where: { id: { in: inventoryIds } }, select: { id: true, name: true, defaultLocation: true } });

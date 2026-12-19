@@ -1,6 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../src/prismaClient.js";
 import { countPublicTables, ensureDatabaseSchema, pushSchemaWithCli } from "../../src/services/schemaBootstrap.js";
 
 // Echte Postgres-Instanz der Tests, aber je Test eine eigene, frisch angelegte Datenbank (nie die Test-Datenbank der anderen Tests).
@@ -18,13 +19,13 @@ describe("Schema beim Start auf einer echten, leeren Datenbank", () => {
   const clients: PrismaClient[] = [];
 
   function connect(database: string): PrismaClient {
-    const client = new PrismaClient({ datasourceUrl: urlFor(database) });
+    const client = createPrismaClient(urlFor(database));
     clients.push(client);
     return client;
   }
 
   before(async () => {
-    admin = new PrismaClient({ datasourceUrl: urlFor("postgres") });
+    admin = createPrismaClient(urlFor("postgres"));
     for (const name of [EMPTY_DB, FOREIGN_DB]) {
       await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       await admin.$executeRawUnsafe(`CREATE DATABASE ${name}`);

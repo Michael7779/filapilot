@@ -2,7 +2,7 @@ import type { BambuSyncDecisions, BambuSyncSummary } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
 import { BambuCloudError, getBambuCloudClient, logBambuFailure } from "./bambuCloudClient.js";
 import { deleteConnection, getStoredToken, markSyncFailed, markSynced } from "./bambuConnectionService.js";
-import { parseBambuHits, toAppError } from "./bambuImportService.js";
+import { parseBambuHits, toAppError } from "./bambuSpoolMapping.js";
 import { describeSync, syncInventoryFromCloud } from "./bambuSyncService.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { autoAssignAmsSlots } from "./amsAutoAssign.js";

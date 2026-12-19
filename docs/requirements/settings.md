@@ -109,3 +109,4 @@
   keine Anpassung noetig. Test: `tests/unit/backupCatalog.test.ts`.
 - **R13**: Ab 0.43.0: Der Ausfall des taeglichen Backup-Jobs wird gemerkt und gemeldet (`GET /api/settings/backups/last-failure`, nur Admin; Dashboard-Signal), siehe `dashboard.md` R6.
   Test: `tests/security/backupLastFailure.test.ts`, `tests/integration/backupJobFailure.test.ts`.
+- **R14**: Ab 0.75.0: Sicherungen hochladen, herunterladen und wiederherstellen sowie Mailserver und Sicherungsordner aendern darf nur der Super-Admin (ein normaler Admin bekommt 403); der Sicherungsordner muss innerhalb des eingebundenen Ordners liegen (sonst 400). Ersetzt fuer diese Aktionen "nur Admins" in R4, R9 und dem Upload. Test: `packages/backend/tests/security/superAdminOnly.test.ts`

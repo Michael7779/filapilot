@@ -4,7 +4,7 @@ import { formatEuro } from "../lib/formatEuro.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import type { StockChoices } from "../lib/wishlistStock.js";
 import { ColorDot } from "./SpoolViews.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 interface WishlistStockListProps {
   preview: WishlistStockPreview;

@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { Prisma, User } from "@prisma/client";
 import {
-  SUPER_ADMIN_ONLY_USER_FIELDS,
   createUserInputSchema,
   updateOwnPreferencesInputSchema,
   updateOwnThemeInputSchema,
@@ -11,12 +9,7 @@ import {
 import { prisma } from "../prisma.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData, AppError } from "../lib/apiResult.js";
-import {
-  requireAuth,
-  requirePasswordAlreadyChanged,
-  requireRole,
-  getAuthenticatedUser
-} from "../middleware/auth.js";
+import { requireAuth, requirePasswordAlreadyChanged, requireRole, getAuthenticatedUser } from "../middleware/auth.js";
 import { generateRandomPassword, hashPassword } from "../services/authService.js";
 import { sendNewAccountEmail, sendPasswordResetByAdminEmail } from "../services/mailService.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
@@ -25,43 +18,9 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { toPublicUser } from "../lib/mappers.js";
 import { assertUserOwnsNoInventoryAlone } from "../services/inventoryService.js";
 import { refreshSocketAccess } from "../socket.js";
+import { assertMaySetAccess, assertMayManage, removingSuperAdmin, findUserOrThrow, assertAnotherAdminExists } from "../services/userGuards.js";
 
 export const usersRouter = Router();
-
-// Freigaben und Super-Admin-Status setzt nur ein Super-Admin - ein normaler Admin koennte sich sonst selbst alles freigeben.
-function assertMaySetAccess(actor: User, input: Partial<Record<(typeof SUPER_ADMIN_ONLY_USER_FIELDS)[number], unknown>>): void {
-  if (!actor.isSuperAdmin && SUPER_ADMIN_ONLY_USER_FIELDS.some((field) => input[field] !== undefined)) {
-    throw new AppError("FORBIDDEN", "Freigaben und Super-Admin-Status kann nur ein Super-Admin aendern.");
-  }
-}
-
-// Ein Super-Admin-Konto (aendern, loeschen, Passwort zuruecksetzen) darf nur ein Super-Admin anfassen - sonst liesse es sich
-// ueber "Passwort zuruecksetzen" uebernehmen.
-function assertMayManage(actor: User, target: User): void {
-  if (target.isSuperAdmin && !actor.isSuperAdmin) {
-    throw new AppError("FORBIDDEN", "Ein Super-Admin-Konto kann nur ein Super-Admin verwalten.");
-  }
-}
-
-// Es muss immer mindestens ein Super-Admin bleiben; in der Transaktion, in der es entfernt wird, aufgerufen.
-async function assertAnotherSuperAdminExists(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-  const others = await tx.user.count({ where: { isSuperAdmin: true, NOT: { id: userId } } });
-  if (others === 0) {
-    throw new AppError("CONFLICT", "Es muss mindestens ein Super-Admin bestehen bleiben.");
-  }
-}
-
-// Fuehrt eine Aktion aus, die einen Super-Admin entfernt oder herabstuft, atomar mit der Pruefung "es bleibt einer" -
-// Serializable, damit zwei Super-Admins sich nicht gleichzeitig gegenseitig entfernen.
-async function removingSuperAdmin<T>(userId: string, action: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-  return prisma.$transaction(
-    async (tx) => {
-      await assertAnotherSuperAdminExists(tx, userId);
-      return action(tx);
-    },
-    { isolationLevel: "Serializable" }
-  );
-}
 
 // SCOPE: self
 usersRouter.get("/me", requireAuth, (req, res) => {
@@ -205,24 +164,8 @@ usersRouter.get(
 );
 
 const idParamSchema = z.string().uuid();
+
 const requireAdmin = [requireAuth, requirePasswordAlreadyChanged, requireRole("ADMIN")] as const;
-
-async function findUserOrThrow(id: string) {
-  const user = await prisma.user.findUnique({ where: { id } });
-  if (!user) {
-    throw new AppError("NOT_FOUND", "Benutzer wurde nicht gefunden.");
-  }
-  return user;
-}
-
-// Ein Admin darf nur entfernt/herabgestuft werden, wenn danach noch ein anderer Admin existiert -
-// sonst koennte sich die Instanz selbst aussperren.
-async function assertAnotherAdminExists(userId: string): Promise<void> {
-  const others = await prisma.user.count({ where: { role: "ADMIN", NOT: { id: userId } } });
-  if (others === 0) {
-    throw new AppError("CONFLICT", "Es muss mindestens ein Admin bestehen bleiben.");
-  }
-}
 
 // Threat-Model: Ein normaler Benutzer koennte versuchen, fremde Konten zu aendern, zu loeschen oder deren
 // Passwort zu setzen (Kontouebernahme); ein Admin koennte sich versehentlich aussperren. Serverseitig
@@ -293,7 +236,7 @@ usersRouter.delete(
   asyncHandler(async (req, res) => {
     const id = idParamSchema.parse(req.params.id);
     if (id === getAuthenticatedUser(req).id) {
-      throw new AppError("CONFLICT", "Das eigene Konto kann nicht geloescht werden.");
+      throw new AppError("CONFLICT", "Das eigene Konto kann nicht gelöscht werden.");
     }
     const target = await findUserOrThrow(id);
     assertMayManage(getAuthenticatedUser(req), target);
@@ -323,7 +266,7 @@ usersRouter.delete(
 usersRouter.post("/:id/reset-password", ...requireAdmin, asyncHandler(async (req, res) => {
   const id = idParamSchema.parse(req.params.id);
   if (id === getAuthenticatedUser(req).id) {
-    throw new AppError("CONFLICT", "Das eigene Passwort bitte ueber \"Passwort aendern\" setzen.");
+    throw new AppError("CONFLICT", "Das eigene Passwort bitte über \"Passwort ändern\" setzen.");
   }
   const target = await findUserOrThrow(id);
   assertMayManage(getAuthenticatedUser(req), target);
@@ -345,7 +288,7 @@ usersRouter.post("/:id/reset-password", ...requireAdmin, asyncHandler(async (req
     action: "EVENT",
     area: "USER",
     entityId: id,
-    description: `${target.username}: Passwort zurueckgesetzt`
+    description: `${target.username}: Passwort zurückgesetzt`
   });
   const emailSent = await sendPasswordResetByAdminEmail(target.email, target.username, temporaryPassword);
   sendData(res, { username: target.username, ...(emailSent ? {} : { temporaryPassword }) });

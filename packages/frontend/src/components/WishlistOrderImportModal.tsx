@@ -15,7 +15,7 @@ import {
 } from "../lib/orderImport.js";
 import { formatEuro } from "../lib/formatEuro.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { WishlistFileDrop } from "./WishlistFileDrop.js";
 import { WishlistOrderImportAccessories } from "./WishlistOrderImportAccessories.js";
 import { WishlistOrderImportList } from "./WishlistOrderImportList.js";

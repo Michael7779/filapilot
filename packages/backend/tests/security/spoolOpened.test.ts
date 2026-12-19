@@ -107,7 +107,7 @@ describe("Ungeoeffnete Spulen - Negativ-Tests und Ablauf", () => {
     const firstOpenedAt = res.body.data.openedAt;
 
     const history = await request(app).get(`/api/spools/${spool.id}/history`).set("Cookie", editor.cookie);
-    assert.ok(history.body.data.some((row: { action: string; description: string }) => row.action === "EVENT" && row.description.includes("geoeffnet")));
+    assert.ok(history.body.data.some((row: { action: string; description: string }) => row.action === "EVENT" && row.description.includes("geöffnet")));
 
     // Ein zweiter Aufruf aendert nichts mehr (bereits geoeffnet) und legt keinen weiteren Protokoll-Eintrag an
     const second = await request(app).post(`/api/spools/${spool.id}/mark-opened`).set("Cookie", editor.cookie);

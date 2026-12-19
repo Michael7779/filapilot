@@ -108,7 +108,7 @@ inventoriesRouter.delete(
     await requireInventoryRole(getAuthenticatedUser(req), id, "OWNER");
     const before = await getInventoryRow(id);
     if (input.confirmName !== before.name) {
-      throw new AppError("VALIDATION_ERROR", "Zur Bestaetigung muss der Name des Lagers genau eingegeben werden.");
+      throw new AppError("VALIDATION_ERROR", "Zur Bestätigung muss der Name des Lagers genau eingegeben werden.");
     }
     const summary = await deleteInventoryWithContents(id);
     await recordAudit({

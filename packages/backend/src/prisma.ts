@@ -1,3 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { env } from "./env.js";
+import { createPrismaClient } from "./prismaClient.js";
 
-export const prisma = new PrismaClient();
+export const prisma = createPrismaClient(env.DATABASE_URL);

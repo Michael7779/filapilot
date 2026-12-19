@@ -7,10 +7,10 @@ import { logger } from "../logger.js";
 // Fehler des Body-Parsers (zu grosse Datei, kaputtes JSON, nicht unterstuetzte Kodierung wie "br") sind
 // Fehler des Clients, kein Serverfehler - sie landen nicht im Fehler-Log.
 const CLIENT_BODY_ERRORS = new Map<string, string>([
-  ["entity.too.large", "Die Datei ist zu gross."],
-  ["entity.parse.failed", "Die Anfrage ist kein gueltiges JSON."],
-  ["encoding.unsupported", "Die Kodierung der Anfrage wird nicht unterstuetzt."],
-  ["charset.unsupported", "Der Zeichensatz der Anfrage wird nicht unterstuetzt."]
+  ["entity.too.large", "Die Datei ist zu groß."],
+  ["entity.parse.failed", "Die Anfrage ist kein gültiges JSON."],
+  ["encoding.unsupported", "Die Kodierung der Anfrage wird nicht unterstützt."],
+  ["charset.unsupported", "Der Zeichensatz der Anfrage wird nicht unterstützt."]
 ]);
 
 function clientBodyError(err: unknown): string | null {

@@ -1,73 +1,43 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   EMPTY_SPOOL_FILTER,
   LOW_STOCK_THRESHOLD_RATIO,
   filterSpools,
-  catalogColorFor,
   isSpoolOnWishlist,
   isFilterActive,
   sortSpools,
   sortSpoolsByColumn,
   type SpoolColumnSort,
   type SpoolFilter,
-  type SpoolPriceSuggestion,
   type SpoolSortColumn,
   type SpoolSortKey
 } from "@filapilot/shared";
-import type {
-  CreateManufacturerInput,
-  CreateMaterialInput,
-  CreateSpoolInput,
-  CustomFieldDefinition,
-  Manufacturer,
-  Material,
-  SpoolWithRelations,
-  WishlistDelivery
-} from "@filapilot/shared";
-import { apiRequest, ApiRequestError } from "../lib/api.js";
-import { downloadFile } from "../lib/download.js";
-import { SpoolFormModal } from "../components/SpoolFormModal.js";
-import { BulkSpoolModal } from "../components/BulkSpoolModal.js";
+import type { CreateSpoolInput, SpoolWithRelations } from "@filapilot/shared";
+import { apiRequest } from "../lib/api.js";
 import { SpoolFilterBar } from "../components/SpoolFilterBar.js";
 import { SpoolOpenedTabs, spoolTabPanelId } from "../components/SpoolOpenedTabs.js";
 import { useSpoolOpenedTabs } from "../hooks/useSpoolOpenedTabs.js";
-import { BambuSyncQuestionsModal } from "../components/BambuSyncQuestionsModal.js";
 import { BambuSyncStatus } from "../components/BambuSyncStatus.js";
-import { SpoolCleanup } from "../components/SpoolCleanup.js";
-import { SpoolBulkEdit } from "../components/SpoolBulkEdit.js";
 import { knownLocations } from "../lib/spoolFields.js";
 import { ListView } from "../components/SpoolListView.js";
 import { CompactView, StandardView, SwatchView } from "../components/SpoolViews.js";
-import { SpoolDensitySwitch, SpoolPager, SpoolPageSizeSelect, SpoolViewSwitch } from "../components/SpoolViewControls.js";
+import { SpoolPager, SpoolPageSizeSelect } from "../components/SpoolViewControls.js";
 import { useSpoolPreferences } from "../hooks/useSpoolPreferences.js";
 import { useSpoolDensity } from "../hooks/useSpoolDensity.js";
 import { useSpoolJump } from "../hooks/useSpoolJump.js";
 import { useWishlistItems } from "../hooks/useWishlistItems.js";
-import { SpoolLabelModal } from "../components/SpoolLabelModal.js";
-import { SpoolHistoryModal } from "../components/SpoolHistoryModal.js";
-import { SpoolDryingModal } from "../components/SpoolDryingModal.js";
-import { SpoolWeighModal } from "../components/SpoolWeighModal.js";
-import { BambuImportModal } from "../components/BambuImportModal.js";
-import { SpoolmanImportModal } from "../components/SpoolmanImportModal.js";
-import type { BambuConnectionInfo, BambuSyncQuestion, BambuSyncSummary } from "@filapilot/shared";
 import { useCurrentInventory } from "../hooks/useCurrentInventory.js";
 import { useInventoryStore } from "../stores/useInventoryStore.js";
-import {
-  fetchSpoolFormDefaults,
-  removeSpoolPhoto,
-  uploadSpoolPhoto,
-  type PhotoChange
-} from "../lib/spoolPhoto.js";
+import { type PhotoChange } from "../lib/spoolPhoto.js";
 
-// Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen (egal).
-function wishlistDeliveryOf(spool: SpoolWithRelations): WishlistDelivery {
-  if (spool.openedAt !== null) {
-    return "ANY";
-  }
-  return spool.isRefill ? "REFILL" : "SPOOL";
-}
+import { useSpoolPageData } from "../hooks/useSpoolPageData.js";
+import { useSpoolSync } from "../hooks/useSpoolSync.js";
+import { useSpoolActions } from "../hooks/useSpoolActions.js";
+import { SpoolPageHeader } from "../components/spools/SpoolPageHeader.js";
+import { SpoolViewToolbar } from "../components/spools/SpoolViewToolbar.js";
+import { SpoolPageDialogs } from "../components/spools/SpoolPageDialogs.js";
 
 export function SpoolsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -95,9 +65,6 @@ export function SpoolsPage(): React.JSX.Element {
     setColumnSort((current) => ({ column, direction: current?.column === column && current.direction === "asc" ? "desc" : "asc" }));
     setPage(1);
   };
-  const [spools, setSpools] = useState<SpoolWithRelations[]>([]);
-  const [materials, setMaterials] = useState<Material[]>([]);
-  const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
   const [editingSpool, setEditingSpool] = useState<SpoolWithRelations | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -106,151 +73,18 @@ export function SpoolsPage(): React.JSX.Element {
   const [dryingSpool, setDryingSpool] = useState<SpoolWithRelations | null>(null);
   const [weighSpool, setWeighSpool] = useState<SpoolWithRelations | null>(null);
   const [spoolmanImportOpen, setSpoolmanImportOpen] = useState(false);
-  const [customFieldDefinitions, setCustomFieldDefinitions] = useState<CustomFieldDefinition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const { selectedId, isAll, canEdit, isOwner, inventory } = useCurrentInventory();
-  const [connection, setConnection] = useState<BambuConnectionInfo | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
-  // Neue Cloud-Spulen, bei denen nachgefragt wird, ob sie zu einer ungeoeffneten Spule im Bestand gehoeren (mit dem Lager, zu dem sie gehoeren)
-  const [syncQuestions, setSyncQuestions] = useState<{ inventoryId: string; questions: BambuSyncQuestion[] } | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const inventories = useInventoryStore((state) => state.inventories);
   const editableInventories = inventories.filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR");
-  const [photoUploadEnabled, setPhotoUploadEnabled] = useState(false);
-  const [defaultManufacturerId, setDefaultManufacturerId] = useState<string | null>(null);
-  const [priceSuggestions, setPriceSuggestions] = useState<SpoolPriceSuggestion[]>([]);
-
-  // silent: im Hintergrund nachladen, ohne die Seite (und einen offenen Dialog) durch die Ladeanzeige zu ersetzen
-  const load = useCallback(async (silent = false) => {
-    if (!selectedId) {
-      return;
-    }
-    if (!silent) {
-      setLoading(true);
-    }
-    setLoadError(null);
-    try {
-      const [spoolsData, materialsData, manufacturersData, customFieldsData, formDefaults, suggestionsData] = await Promise.all([
-        apiRequest<SpoolWithRelations[]>(`/spools?inventoryId=${selectedId}&archived=${showArchived ? "include" : "exclude"}`),
-        apiRequest<Material[]>("/materials"),
-        apiRequest<Manufacturer[]>("/manufacturers"),
-        apiRequest<CustomFieldDefinition[]>("/custom-field-definitions"),
-        fetchSpoolFormDefaults(),
-        apiRequest<SpoolPriceSuggestion[]>("/spools/price-suggestions")
-      ]);
-      setPriceSuggestions(suggestionsData);
-      setPhotoUploadEnabled(formDefaults.photoUploadEnabled);
-      setDefaultManufacturerId(formDefaults.defaultManufacturerId);
-      setSpools(spoolsData);
-      setMaterials(materialsData);
-      setManufacturers(manufacturersData);
-      setCustomFieldDefinitions(customFieldsData);
-    } catch (err) {
-      setLoadError(err instanceof ApiRequestError ? err.message : t("spools.loadFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t, selectedId, showArchived]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const loadConnection = useCallback(async () => {
-    if (!selectedId || selectedId === "all") {
-      setConnection(null);
-      return;
-    }
-    try {
-      setConnection(await apiRequest<BambuConnectionInfo>(`/inventories/${selectedId}/bambu-import/connection`));
-    } catch {
-      setConnection(null);
-    }
-  }, [selectedId]);
-
-  useEffect(() => {
-    void loadConnection();
-  }, [loadConnection]);
-
-  async function handleExport(format: "csv" | "json" | "xlsx"): Promise<void> {
-    if (!selectedId) {
-      return;
-    }
-    setExporting(true);
-    setExportError(null);
-    try {
-      const archivedParam = showArchived ? "include" : "exclude";
-      await downloadFile(
-        `/spools/export?inventoryId=${selectedId}&archived=${archivedParam}&format=${format}`,
-        `filapilot-spulen.${format}`
-      );
-    } catch (err) {
-      setExportError(err instanceof Error ? err.message : t("spools.export.failed"));
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleAddToWishlist(spool: SpoolWithRelations): Promise<void> {
-    setActionNotice(null);
-    try {
-      // Gibt es die Farbe der Spule beim Hersteller unter anderem Namen (z.B. altes "Schwarz" = "Anthrazit"), kommt der Name aus dessen Liste
-      const catalogColor = catalogColorFor(spool.manufacturerName, spool.materialName, { name: spool.colorName, hex: spool.colorHex });
-      const colorName = catalogColor?.name ?? spool.colorName;
-      await apiRequest("/wishlist", {
-        method: "POST",
-        body: JSON.stringify({
-          title: `${spool.manufacturerName} ${spool.materialName} ${colorName}`,
-          manufacturerId: spool.manufacturerId,
-          materialId: spool.materialId,
-          colorName,
-          colorHex: catalogColor?.hex ?? spool.colorHex,
-          // Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen
-          delivery: wishlistDeliveryOf(spool)
-        })
-      });
-      setActionNotice(t("spools.addedToWishlist"));
-      await reloadWishlist();
-    } catch (err) {
-      setActionNotice(err instanceof ApiRequestError ? err.message : t("spools.addToWishlistFailed"));
-    }
-  }
-
-  // Ergebnis eines Abgleichs anzeigen; gibt es Rueckfragen, oeffnet sich der Dialog dazu (Antwort = erneuter Abgleich mit den Entscheidungen).
-  async function showSyncResult(inventoryId: string, result: BambuSyncSummary): Promise<void> {
-    setSyncQuestions(result.pending.length > 0 ? { inventoryId, questions: result.pending } : null);
-    setSyncNotice(
-      t("bambu.syncResult", { created: result.created, updated: result.updated, archived: result.archived, restored: result.restored }) +
-        (result.linked > 0 ? " " + t("bambu.linked", { count: result.linked }) : "") +
-        (result.pending.length > 0 ? " " + t("bambu.syncPending", { count: result.pending.length }) : "") +
-        (result.archiveBlocked ? " " + t("bambu.syncBlocked") : "")
-    );
-    await load(true);
-    await loadConnection();
-  }
-
-  async function handleSync(): Promise<void> {
-    if (!selectedId) {
-      return;
-    }
-    setSyncing(true);
-    setSyncNotice(null);
-    try {
-      await showSyncResult(selectedId, await apiRequest<BambuSyncSummary>(`/inventories/${selectedId}/bambu-import/sync`, { method: "POST" }));
-    } catch (err) {
-      setSyncNotice(err instanceof Error ? err.message : t("bambu.failed"));
-      await loadConnection();
-    } finally {
-      setSyncing(false);
-    }
-  }
+  const data = useSpoolPageData(selectedId, showArchived);
+  const { spools, materials, manufacturers, customFieldDefinitions, loading, loadError, connection, load } = data;
+  const sync = useSpoolSync(selectedId, load, data.loadConnection);
+  const { syncing, syncNotice, handleSync } = sync;
+  const actions = useSpoolActions({ selectedId, showArchived, load, reloadWishlist });
+  const { notice, setNotice, exporting, exportError, actionNotice, setActionNotice, handleExport, handleArchive } = actions;
+  const { handleAddToWishlist, applyPhotoChange, handleMarkOpened, handleDelete } = actions;
 
   function openCreate(): void {
     setEditingSpool(null);
@@ -260,37 +94,6 @@ export function SpoolsPage(): React.JSX.Element {
   function openEdit(spool: SpoolWithRelations): void {
     setEditingSpool(spool);
     setModalOpen(true);
-  }
-
-  async function handleCreateMaterial(input: CreateMaterialInput): Promise<Material> {
-    const created = await apiRequest<Material>("/materials", {
-      method: "POST",
-      body: JSON.stringify(input)
-    });
-    setMaterials((current) => [...current, created]);
-    return created;
-  }
-
-  async function handleCreateManufacturer(input: CreateManufacturerInput): Promise<Manufacturer> {
-    const created = await apiRequest<Manufacturer>("/manufacturers", {
-      method: "POST",
-      body: JSON.stringify(input)
-    });
-    setManufacturers((current) => [...current, created]);
-    return created;
-  }
-
-  async function applyPhotoChange(spoolId: string, photo: PhotoChange): Promise<void> {
-    try {
-      if (photo.kind === "set") {
-        await uploadSpoolPhoto(spoolId, photo.blob);
-      } else if (photo.kind === "remove") {
-        await removeSpoolPhoto(spoolId);
-      }
-    } catch (err) {
-      // Die Spule ist bereits gespeichert - deshalb kein Fehler im Dialog, sondern ein Hinweis auf der Seite.
-      setNotice(t("spools.photoFailed", { reason: err instanceof Error ? err.message : "" }));
-    }
   }
 
   async function handleSubmitSpool(input: CreateSpoolInput, photo: PhotoChange): Promise<void> {
@@ -308,28 +111,6 @@ export function SpoolsPage(): React.JSX.Element {
     }
     await applyPhotoChange(spoolId, photo);
     setModalOpen(false);
-    await load();
-  }
-
-  async function handleArchive(spool: SpoolWithRelations, archive: boolean): Promise<void> {
-    await apiRequest(`/spools/${spool.id}/${archive ? "archive" : "unarchive"}`, { method: "POST" });
-    await load(true);
-  }
-
-  async function handleMarkOpened(spool: SpoolWithRelations): Promise<void> {
-    try {
-      await apiRequest(`/spools/${spool.id}/mark-opened`, { method: "POST" });
-      await load(true);
-    } catch (err) {
-      setActionNotice(err instanceof ApiRequestError ? err.message : t("spools.markOpenedFailed"));
-    }
-  }
-
-  async function handleDelete(spool: SpoolWithRelations): Promise<void> {
-    if (!window.confirm(t("spools.confirmDelete"))) {
-      return;
-    }
-    await apiRequest(`/spools/${spool.id}`, { method: "DELETE" });
     await load();
   }
 
@@ -382,7 +163,6 @@ export function SpoolsPage(): React.JSX.Element {
   );
   const archivedCount = spools.filter((spool) => spool.archivedAt).length;
   const locations = knownLocations(spools.map((spool) => spool.location), i18n.language);
-  const ownedMaterialIds = new Set(spools.map((spool) => spool.materialId));
   const totalRemainingG = visibleSpools.reduce((sum, spool) => sum + spool.remainingWeightG, 0);
   const formatWeight = (grams: number): string =>
     grams >= 1000 ? `${(grams / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 2 })} kg` : `${grams.toLocaleString(i18n.language)} g`;
@@ -408,86 +188,34 @@ export function SpoolsPage(): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-bold">{t("spools.title")}</h2>
-        {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
-            {connection?.connected && (
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={() => void handleSync()}
-                className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium disabled:opacity-60"
-              >
-                {syncing ? t("bambu.syncing") : t("bambu.syncFromCloud")}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setImportOpen(true)}
-              className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium"
-            >
-              {t("bambu.open")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSpoolmanImportOpen(true)}
-              className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium"
-            >
-              {t("spoolman.open")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBulkOpen(true)}
-              className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium"
-            >
-              {t("spools.bulk.open")}
-            </button>
-            <SpoolBulkEdit inventoryId={selectedId ?? ""} spools={spools} manufacturers={manufacturers} onChanged={() => void load(true)} />
-            <SpoolCleanup inventoryId={selectedId ?? ""} onChanged={() => void load(true)} />
-            <button
-              type="button"
-              onClick={openCreate}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-white"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              {t("spools.addSpool")}
-            </button>
-          </div>
-        )}
-      </div>
+      <SpoolPageHeader
+        canEdit={canEdit}
+        connection={connection}
+        syncing={syncing}
+        selectedId={selectedId}
+        spools={spools}
+        manufacturers={manufacturers}
+        handleSync={handleSync}
+        setImportOpen={setImportOpen}
+        setSpoolmanImportOpen={setSpoolmanImportOpen}
+        setBulkOpen={setBulkOpen}
+        load={load}
+        openCreate={openCreate}
+      />
       {isAll && <p className="text-sm text-[var(--color-text-secondary)]">{t("spools.allHint")}</p>}
       {syncNotice && <p className="text-sm text-[var(--color-text-secondary)]">{syncNotice}</p>}
       {connection && <BambuSyncStatus info={connection} onAssignPending={() => void handleSync()} canAssign={canEdit} busy={syncing} />}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex w-fit items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-          <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
-          {t("spools.showArchived")}
-        </label>
-        <div className="flex items-center gap-3">
-          {selectedId && (
-            <span className="text-xs text-[var(--color-text-muted)]">
-              {t("spools.export.label")}{" "}
-              {(["xlsx", "csv", "json"] as const).map((format, index) => (
-                <span key={format}>
-                  {index > 0 && " · "}
-                  <button
-                    type="button"
-                    disabled={exporting}
-                    onClick={() => void handleExport(format)}
-                    className="font-medium disabled:opacity-60"
-                    style={{ color: "var(--accent)" }}
-                  >
-                    {t(`spools.export.${format}`)}
-                  </button>
-                </span>
-              ))}
-            </span>
-          )}
-          {view === "list" && <SpoolDensitySwitch density={density} onChange={setDensity} />}
-          <SpoolViewSwitch view={view} onChange={setView} />
-        </div>
-      </div>
+      <SpoolViewToolbar
+        showArchived={showArchived}
+        setShowArchived={setShowArchived}
+        selectedId={selectedId}
+        exporting={exporting}
+        handleExport={handleExport}
+        view={view}
+        setView={setView}
+        density={density}
+        setDensity={setDensity}
+      />
       {exportError && <p className="text-sm text-[var(--color-danger)]">{exportError}</p>}
       {actionNotice && <p className="text-sm text-[var(--color-text-secondary)]">{actionNotice}</p>}
 
@@ -538,92 +266,34 @@ export function SpoolsPage(): React.JSX.Element {
         </>
       )}
 
-      {bulkOpen && (
-        <BulkSpoolModal
-          materials={materials}
-          manufacturers={manufacturers}
-          inventories={editableInventories}
-          defaultInventoryId={selectedId ?? ""}
-          defaultManufacturerId={defaultManufacturerId}
-          priceSuggestions={priceSuggestions}
-          locations={locations}
-          ownedMaterialIds={ownedMaterialIds}
-          onClose={() => setBulkOpen(false)}
-          onCreated={(count) => {
-            setBulkOpen(false);
-            setActionNotice(t("spools.bulk.created", { count }));
-            void load(true);
-          }}
-        />
-      )}
-
-      {modalOpen && (
-        <SpoolFormModal
-          materials={materials}
-          manufacturers={manufacturers}
-          customFieldDefinitions={customFieldDefinitions}
-          initialSpool={editingSpool}
-          onClose={() => setModalOpen(false)}
-          onCreateMaterial={handleCreateMaterial}
-          onCreateManufacturer={handleCreateManufacturer}
-          photoUploadEnabled={photoUploadEnabled}
-          inventories={editableInventories}
-          defaultInventoryId={selectedId ?? ""}
-          defaultManufacturerId={defaultManufacturerId}
-          priceSuggestions={priceSuggestions}
-          locations={locations}
-          onSubmit={handleSubmitSpool}
-        />
-      )}
-
-      {syncQuestions && (
-        <BambuSyncQuestionsModal
-          inventoryId={syncQuestions.inventoryId}
-          questions={syncQuestions.questions}
-          onLater={() => setSyncQuestions(null)}
-          onDone={(result) => void showSyncResult(syncQuestions.inventoryId, result)}
-        />
-      )}
-
-      {importOpen && selectedId && inventory && (
-        <BambuImportModal
-          inventoryId={selectedId}
-          inventoryName={inventory.name}
-          isOwner={isOwner}
-          onConnectionChanged={() => void loadConnection()}
-          onClose={() => setImportOpen(false)}
-          onImported={() => void load(true)}
-        />
-      )}
-
-      {spoolmanImportOpen && selectedId && inventory && (
-        <SpoolmanImportModal
-          inventoryId={selectedId}
-          inventoryName={inventory.name}
-          onClose={() => setSpoolmanImportOpen(false)}
-          onImported={() => void load(true)}
-        />
-      )}
-
-      {labelSpool && <SpoolLabelModal spool={labelSpool} onClose={() => setLabelSpool(null)} />}
-      {historySpool && <SpoolHistoryModal spool={historySpool} onClose={() => setHistorySpool(null)} />}
-      {dryingSpool && (
-        <SpoolDryingModal
-          spool={dryingSpool}
-          onClose={() => setDryingSpool(null)}
-          onLogged={() => setActionNotice(t("spools.drying.logged"))}
-        />
-      )}
-      {weighSpool && (
-        <SpoolWeighModal
-          spool={weighSpool}
-          onClose={() => setWeighSpool(null)}
-          onWeighed={() => {
-            setActionNotice(t("spools.weigh.logged"));
-            void load(true);
-          }}
-        />
-      )}
+      <SpoolPageDialogs
+        data={data}
+        sync={sync}
+        selectedId={selectedId}
+        inventory={inventory}
+        isOwner={isOwner}
+        editableInventories={editableInventories}
+        locations={locations}
+        bulkOpen={bulkOpen}
+        setBulkOpen={setBulkOpen}
+        modalOpen={modalOpen}
+        setModalOpen={setModalOpen}
+        editingSpool={editingSpool}
+        handleSubmitSpool={handleSubmitSpool}
+        importOpen={importOpen}
+        setImportOpen={setImportOpen}
+        spoolmanImportOpen={spoolmanImportOpen}
+        setSpoolmanImportOpen={setSpoolmanImportOpen}
+        labelSpool={labelSpool}
+        setLabelSpool={setLabelSpool}
+        historySpool={historySpool}
+        setHistorySpool={setHistorySpool}
+        dryingSpool={dryingSpool}
+        setDryingSpool={setDryingSpool}
+        weighSpool={weighSpool}
+        setWeighSpool={setWeighSpool}
+        setActionNotice={setActionNotice}
+      />
     </div>
   );
 }

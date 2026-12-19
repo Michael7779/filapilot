@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/no-clear-text-protocols -- Testwerte: Es wird gerade geprueft, dass http-Adressen (Heimnetz) und ftp-Adressen richtig behandelt werden; es gibt keine echte Verbindung. */
+ 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { isSecureCookie } from "../../src/lib/sessionCookie.js";

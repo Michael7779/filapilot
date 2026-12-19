@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/middleware/sameOrigin.ts",
+    "src/middleware/requestEncoding.ts",
+    "src/middleware/loginRateLimit.ts",
+    "src/lib/printerSecret.ts"
+  ],
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --env-file=.env.test --import tsx --test tests/unit/sameOrigin.test.ts tests/unit/requestEncodingCheck.test.ts tests/unit/defaultEmptyBody.test.ts tests/unit/loginRateLimit.test.ts tests/unit/printerSecret.test.ts"
+  },
+  "coverageAnalysis": "off",
+  "concurrency": 6,
+  "tempDirName": ".stryker-tmp",
+  "reporters": ["clear-text", "progress"],
+  "thresholds": { "high": 95, "low": 90, "break": 90 }
+}

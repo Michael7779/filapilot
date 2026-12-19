@@ -1,3 +1,5 @@
+import { isRecordNotFound, isUniqueViolation } from "../lib/prismaErrors.js";
+import { protectAccessCode, revealAccessCode } from "../lib/printerSecret.js";
 import { Router } from "express";
 import { z } from "zod";
 import {
@@ -40,7 +42,7 @@ const listQuerySchema = z.object({ inventoryId: z.union([z.literal("all"), z.str
 const slotIndexParamSchema = z.coerce
   .number()
   .int()
-  .refine(isValidAmsSlotIndex, "Ungueltiger Slot");
+  .refine(isValidAmsSlotIndex, "Ungültiger Slot");
 
 // Beim Verschieben in ein anderes Lager werden die AMS-Zuordnungen im selben Schritt geleert: sie verweisen auf Spulen des alten
 // Lagers (die Pruefung "Spule im Lager des Druckers" wuerde sonst bei der Verbrauchserfassung ins Leere laufen).
@@ -197,9 +199,9 @@ printersRouter.post(
     const input = createPrinterInputSchema.parse(req.body);
     await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "OWNER");
     const created = await prisma.printer
-      .create({ data: input, include: { inventory: true } })
+      .create({ data: { ...input, accessCode: protectAccessCode(input.accessCode ?? null) }, include: { inventory: true } })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("Unique constraint")) {
+        if (isUniqueViolation(err)) {
           throw new AppError("CONFLICT", "Ein Drucker mit dieser Seriennummer existiert bereits.");
         }
         throw err;
@@ -230,7 +232,8 @@ printersRouter.patch(
     const before = await findPrinterOrThrow(id);
     const user = getAuthenticatedUser(req);
     await requireAccessToObjectInventory(user, before.inventoryId, "OWNER");
-    const connection = resolveConnectionFields(before, input);
+    const storedCode = revealAccessCode(before.accessCode);
+    const connection = resolveConnectionFields({ ...before, accessCode: storedCode }, input);
     const targetInventoryId = input.inventoryId;
     const moving = targetInventoryId !== undefined && targetInventoryId !== before.inventoryId;
     if (moving) {
@@ -241,9 +244,10 @@ printersRouter.patch(
       (input.connectionMode !== undefined && input.connectionMode !== before.connectionMode) ||
       (input.serialNumber !== undefined && input.serialNumber !== before.serialNumber);
     const target = moving ? targetInventoryId : null;
-    const updated = await updatePrinterRow(id, { ...input, ...connection }, target, restartHistory).catch(
+    const changes = { ...input, ...connection, accessCode: protectAccessCode(connection.accessCode) };
+    const updated = await updatePrinterRow(id, changes, target, restartHistory).catch(
       (err: unknown) => {
-        if (err instanceof Error && err.message.includes("Record to update not found")) {
+        if (isRecordNotFound(err)) {
           throw new AppError("NOT_FOUND", "Drucker wurde nicht gefunden.");
         }
         throw err;
@@ -255,7 +259,7 @@ printersRouter.patch(
       void refreshSocketAccess();
     }
     // Der Zugangscode ist ein Geheimnis: nie im Protokoll, nur dass er geaendert wurde.
-    const accessCodeChanged = connection.accessCode !== before.accessCode;
+    const accessCodeChanged = connection.accessCode !== storedCode;
     await recordUpdate({
       actor: actorFromRequest(req),
       area: "PRINTER",

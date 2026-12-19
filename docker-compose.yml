@@ -31,7 +31,11 @@ services:
       BACKUP_FOLDER_PATH: /data/backups
     volumes:
       - uploads-data:/data/uploads
-      - backups-data:/data/backups
+      # Sicherungen liegen in einem normalen Ordner auf dem Server (Standard: ./backups im Projektordner). Ein anderer Ort, z.B.
+      # ein Freigabeordner der NAS: BACKUP_HOST_DIR in der .env setzen.
+      - ${BACKUP_HOST_DIR:-./backups}:/data/backups
+      # Frueherer Ablageort: daraus zieht der Start vorhandene Sicherungen einmalig um.
+      - backups-data:/data/backups-alt
       - logs-data:/data/logs
 
   frontend:

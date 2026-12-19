@@ -25,7 +25,8 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
     __CHANGELOG__: JSON.stringify(changelog),
-    __CHANGELOG_EN__: JSON.stringify(changelogEn)
+    __CHANGELOG_EN__: JSON.stringify(changelogEn),
+    __CHANGELOG_LATEST__: JSON.stringify(changelog[0]?.version ?? null)
   },
   plugins: [
     react(),
@@ -43,7 +44,7 @@ export default defineConfig({
       manifest: {
         name: "FilaPilot",
         short_name: "FilaPilot",
-        description: "Filament-Verwaltung fuer 3D-Drucker",
+        description: "Filament-Verwaltung für 3D-Drucker",
         theme_color: "#2F6FED",
         background_color: "#FAFAF8",
         display: "standalone",

@@ -15,7 +15,7 @@ export const SPOOL_PAGE_SIZES = [12, 24, 48, 96, 0] as const;
 export const spoolPageSizeSchema = z
   .number()
   .int()
-  .refine((value) => (SPOOL_PAGE_SIZES as readonly number[]).includes(value), "Ungueltige Seitengroesse");
+  .refine((value) => (SPOOL_PAGE_SIZES as readonly number[]).includes(value), "Ungültige Seitengröße");
 export const DEFAULT_SPOOL_PAGE_SIZE = 24;
 
 export const userPublicSchema = z.object({

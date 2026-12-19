@@ -4,6 +4,7 @@ import { userAccess, type PrinterLiveStatus } from "@filapilot/shared";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
 import { SESSION_COOKIE_NAME } from "./middleware/auth.js";
+import { isForeignOrigin } from "./middleware/sameOrigin.js";
 import { findUserBySessionToken } from "./services/authService.js";
 import { accessibleInventoryIds } from "./services/inventoryAccess.js";
 
@@ -123,7 +124,9 @@ export async function refreshSocketAccess(): Promise<void> {
 
 export function attachSocketServer(httpServer: HttpServer): SocketIoServer {
   io = new SocketIoServer(httpServer, {
-    cors: { origin: env.FRONTEND_ORIGIN, credentials: true }
+    cors: { origin: env.FRONTEND_ORIGIN, credentials: true },
+    // Wie bei aendernden Anfragen (middleware/sameOrigin.ts): keine Live-Verbindung im Auftrag fremder Seiten.
+    allowRequest: (request, callback) => callback(null, !isForeignOrigin(request.headers))
   });
   const server = io;
   server.use((socket, next) => void authenticateSocket(socket, next));

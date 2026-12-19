@@ -6,7 +6,7 @@ import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { EuroField } from "./EuroField.js";
 import { PercentField } from "./PercentField.js";
 import { SizzleThumb } from "./SizzleThumb.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 export interface SizzleBulkPatch {
   status?: WishlistStatus;

@@ -1,0 +1,18 @@
+# Schlaegt neue Paketversionen als Pull Request vor (gesammelt, einmal im Monat). Sicherheitsluecken meldet GitHub sofort.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      kleine-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directories: [/packages/backend, /packages/frontend]
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

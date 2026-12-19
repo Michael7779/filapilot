@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { localizeChangelog } from "@filapilot/shared";
-import { ChangelogModal } from "./ChangelogModal.js";
 import { apiRequest } from "../lib/api.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+
+const ChangelogDialog = lazy(async () => ({ default: (await import("./ChangelogDialog.js")).ChangelogDialog }));
 
 // "i"-Knopf in der Kopfzeile. Blinkt rot, solange die neueste Version im Aenderungsverlauf noch nicht angesehen
 // wurde. Gemerkt wird das im Konto (nicht mehr im Browser) - so blinkt es nicht bei jedem neuen Geraet erneut.
 export function ChangelogButton(): React.JSX.Element {
-  const { t, i18n } = useTranslation();
-  const entries = localizeChangelog(__CHANGELOG__, __CHANGELOG_EN__, i18n.language);
-  const latestVersion = __CHANGELOG__[0]?.version ?? null;
+  const { t } = useTranslation();
+  const latestVersion = __CHANGELOG_LATEST__;
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const [open, setOpen] = useState(false);
@@ -53,7 +52,11 @@ export function ChangelogButton(): React.JSX.Element {
           <path d="M12 7.5h.01" />
         </svg>
       </button>
-      {open && <ChangelogModal entries={entries} onClose={() => setOpen(false)} />}
+      {open && (
+        <Suspense fallback={null}>
+          <ChangelogDialog onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

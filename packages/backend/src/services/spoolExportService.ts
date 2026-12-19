@@ -1,6 +1,6 @@
-import ExcelJS from "exceljs";
+import writeXlsxFile, { type Cell } from "write-excel-file/node";
 import type { SpoolWithRelations } from "@filapilot/shared";
-import { estimateRemainingLengthM } from "@filapilot/shared";
+import { csvText, estimateRemainingLengthM } from "@filapilot/shared";
 
 type CellValue = string | number | Date | null;
 
@@ -31,19 +31,21 @@ const COLUMNS: ExportColumn[] = [
   { header: "Zweite Farbe", width: 10, value: (spool) => spool.colorHex2 ?? null },
   { header: "Ursprungsgewicht (g)", width: 12, value: (spool) => spool.initialWeightG },
   { header: "Restgewicht (g)", width: 12, value: (spool) => spool.remainingWeightG },
-  { header: "Restlaenge (m, ungefaehr)", width: 14, value: remainingLengthM },
+  { header: "Restlänge (m, ungefähr)", width: 14, value: remainingLengthM },
   { header: "Lagerort", width: 14, value: (spool) => spool.location ?? null },
   { header: "Kaufpreis (EUR)", width: 12, value: (spool) => (spool.purchasePriceCents === null ? null : spool.purchasePriceCents / 100) },
   // Nur bei ungeoeffneten Spulen gefuellt (angebrochene Spulen: leer)
-  { header: "Nachfuellung", width: 12, value: refillCell },
+  { header: "Nachfüllung", width: 12, value: refillCell },
   { header: "Gekauft am", width: 12, value: (spool) => (spool.purchasedAt ? new Date(spool.purchasedAt) : null) },
-  { header: "Hinzugefuegt am", width: 14, value: (spool) => new Date(spool.createdAt) },
+  { header: "Hinzugefügt am", width: 14, value: (spool) => new Date(spool.createdAt) },
   { header: "Notiz", width: 24, value: (spool) => spool.note ?? null },
   { header: "Lager", width: 14, value: (spool) => spool.inventoryName ?? null },
   { header: "Archiviert", width: 10, value: (spool) => (spool.archivedAt ? "ja" : "nein") }
 ];
 
-function toCsvText(value: CellValue): string {
+// Text von Nutzern kann wie eine Formel aussehen ("=...") - csvText entschaerft das und setzt bei Bedarf Anfuehrungszeichen.
+// Zahlen und Daten kommen nicht vom Nutzer als Text und bleiben unveraendert.
+function toCsvField(value: CellValue): string {
   if (value === null) {
     return "";
   }
@@ -51,17 +53,12 @@ function toCsvText(value: CellValue): string {
     return value.toISOString().slice(0, 10);
   }
   // Deutsches Dezimaltrennzeichen (Komma), passend zum Semikolon-Trennzeichen der Datei.
-  return typeof value === "number" ? String(value).replace(".", ",") : value;
+  return typeof value === "number" ? String(value).replace(".", ",") : csvText(value);
 }
 
 // Semikolon statt Komma: Excel mit deutscher Spracheinstellung oeffnet eine per Doppelklick geladene CSV-Datei
 // sonst als eine einzige Spalte (der "Listentrennzeichen"-Systemwert ist unter Windows/Deutsch das Semikolon).
 const DELIMITER = ";";
-
-// Ein Feld mit Trennzeichen, Anfuehrungszeichen oder Zeilenumbruch wird in Anfuehrungszeichen gesetzt (RFC 4180).
-function csvField(value: string): string {
-  return new RegExp(`["${DELIMITER}\n]`).test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-}
 
 function rowValues(spool: SpoolWithRelations, diameterMm: number | null, densityGCm3: number | null): CellValue[] {
   return COLUMNS.map((column) => column.value(spool, diameterMm, densityGCm3));
@@ -69,32 +66,36 @@ function rowValues(spool: SpoolWithRelations, diameterMm: number | null, density
 
 // Kein CSV-Paket noetig: die Spalten sind fest bekannt und Werte enthalten keine komplexen Strukturen.
 export function spoolsToCsv(spools: readonly SpoolWithRelations[], densityByMaterialId: Map<string, number | null>, diameterByMaterialId: Map<string, number | null>): string {
-  const header = COLUMNS.map((column) => csvField(column.header)).join(DELIMITER);
+  const header = COLUMNS.map((column) => csvText(column.header)).join(DELIMITER);
   const rows = spools.map((spool) =>
     rowValues(spool, diameterByMaterialId.get(spool.materialId) ?? null, densityByMaterialId.get(spool.materialId) ?? null)
-      .map((value) => csvField(toCsvText(value)))
+      .map(toCsvField)
       .join(DELIMITER)
   );
   return [header, ...rows].join("\r\n");
 }
 
-// Echtes .xlsx (kein CSV mit anderer Endung) - Zahlen und Daten bleiben Zahl/Datum, damit Excel damit sortieren/rechnen
-// kann. Baut die Datei im Speicher auf (kein Datei-Schreibvorgang im Request-Handler).
+// Zelltyp ausdruecklich festlegen: Text bleibt Text (nie eine Formel), Zahlen und Daten bleiben Zahl/Datum.
+function toXlsxCell(value: CellValue): Cell {
+  if (value === null) {
+    return null;
+  }
+  if (value instanceof Date) {
+    return { type: Date, value, format: "yyyy-mm-dd" };
+  }
+  return typeof value === "number" ? { type: Number, value } : { type: String, value };
+}
+
+// Echtes .xlsx (kein CSV mit anderer Endung) - damit Excel sortieren/rechnen kann. Baut die Datei im Speicher auf (kein
+// Datei-Schreibvorgang im Request-Handler).
 export async function spoolsToXlsx(
   spools: readonly SpoolWithRelations[],
   densityByMaterialId: Map<string, number | null>,
   diameterByMaterialId: Map<string, number | null>
-): Promise<ExcelJS.Buffer> {
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("Spulen");
-  sheet.columns = COLUMNS.map((column) => ({ header: column.header, width: column.width }));
-  sheet.getRow(1).font = { bold: true };
-  for (const spool of spools) {
-    sheet.addRow(rowValues(spool, diameterByMaterialId.get(spool.materialId) ?? null, densityByMaterialId.get(spool.materialId) ?? null));
-  }
-  const dateColumns = COLUMNS.flatMap((column, index) => (column.header === "Gekauft am" || column.header === "Hinzugefuegt am" ? [index + 1] : []));
-  for (const columnIndex of dateColumns) {
-    sheet.getColumn(columnIndex).numFmt = "yyyy-mm-dd";
-  }
-  return workbook.xlsx.writeBuffer();
+): Promise<Buffer> {
+  const header: Cell[] = COLUMNS.map((column) => ({ type: String, value: column.header, fontWeight: "bold" }));
+  const rows = spools.map((spool) =>
+    rowValues(spool, diameterByMaterialId.get(spool.materialId) ?? null, densityByMaterialId.get(spool.materialId) ?? null).map(toXlsxCell)
+  );
+  return writeXlsxFile([header, ...rows], { sheet: "Spulen", columns: COLUMNS.map((column) => ({ width: column.width })) }).toBuffer();
 }

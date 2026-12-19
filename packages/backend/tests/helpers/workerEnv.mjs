@@ -31,8 +31,8 @@ if (process.env.FP_TEST_PARALLEL === "1" && workerId && process.env.DATABASE_URL
 // Jede Testdatei beginnt mit leeren Tabellen - sonst haengt ihr Ergebnis davon ab, welche Datei vorher im selben Prozessplatz
 // lief. Betrifft nur die eigene Testdatenbank "..._w<n>".
 async function emptyDatabase() {
-  const { PrismaClient } = await import("@prisma/client");
-  const database = new PrismaClient();
+  const { createPrismaClient } = await import("../../src/prismaClient.js");
+  const database = createPrismaClient(process.env.DATABASE_URL);
   try {
     const tables = await database.$queryRaw`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`;
     if (tables.length > 0) {

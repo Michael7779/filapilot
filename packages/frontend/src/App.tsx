@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -16,25 +16,36 @@ import { Sidebar } from "./components/Sidebar.js";
 import { BottomNav } from "./components/BottomNav.js";
 import { UpdateBanner } from "./components/UpdateBanner.js";
 import { InstalledAppTopStrip } from "./components/InstalledAppTopStrip.js";
-import { DashboardPage } from "./pages/DashboardPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
-import { SetupPage } from "./pages/SetupPage.js";
-import { ChangePasswordPage } from "./pages/ChangePasswordPage.js";
-import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js";
-import { ResetPasswordPage } from "./pages/ResetPasswordPage.js";
-import { SpoolsPage } from "./pages/SpoolsPage.js";
-import { SettingsPage } from "./pages/SettingsPage.js";
-import { PrintersPage } from "./pages/PrintersPage.js";
-import { StatsPage } from "./pages/StatsPage.js";
-import { WishlistPage } from "./pages/WishlistPage.js";
-import { ComparePage } from "./pages/ComparePage.js";
-import { SizzlePage } from "./pages/SizzlePage.js";
+import { lazyPage } from "./lib/lazyPage.js";
 import { useAccess } from "./hooks/useAccess.js";
 import { homePath } from "./lib/navItems.js";
 import { apiRequest } from "./lib/api.js";
 import { useAuthStore } from "./stores/useAuthStore.js";
 import { useThemeStore } from "./stores/useThemeStore.js";
 import { useInventoryStore } from "./stores/useInventoryStore.js";
+
+const DashboardPage = lazyPage(() => import("./pages/DashboardPage.js"), "DashboardPage");
+const SetupPage = lazyPage(() => import("./pages/SetupPage.js"), "SetupPage");
+const ChangePasswordPage = lazyPage(
+  () => import("./pages/ChangePasswordPage.js"),
+  "ChangePasswordPage"
+);
+const ForgotPasswordPage = lazyPage(
+  () => import("./pages/ForgotPasswordPage.js"),
+  "ForgotPasswordPage"
+);
+const ResetPasswordPage = lazyPage(
+  () => import("./pages/ResetPasswordPage.js"),
+  "ResetPasswordPage"
+);
+const SpoolsPage = lazyPage(() => import("./pages/SpoolsPage.js"), "SpoolsPage");
+const SettingsPage = lazyPage(() => import("./pages/SettingsPage.js"), "SettingsPage");
+const PrintersPage = lazyPage(() => import("./pages/PrintersPage.js"), "PrintersPage");
+const StatsPage = lazyPage(() => import("./pages/StatsPage.js"), "StatsPage");
+const WishlistPage = lazyPage(() => import("./pages/WishlistPage.js"), "WishlistPage");
+const ComparePage = lazyPage(() => import("./pages/ComparePage.js"), "ComparePage");
+const SizzlePage = lazyPage(() => import("./pages/SizzlePage.js"), "SizzlePage");
 
 const TITLE_BY_PATH: Record<string, string> = {
   "/": "nav.dashboard",
@@ -46,6 +57,11 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/sizzle": "nav.sizzle",
   "/settings": "nav.settings"
 };
+
+function Loading(): React.JSX.Element {
+  const { t } = useTranslation();
+  return <div>{t("common.loading")}</div>;
+}
 
 function TopBar(): React.JSX.Element {
   const { t } = useTranslation();
@@ -64,7 +80,9 @@ function TopBar(): React.JSX.Element {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <span className="hidden text-xs text-[var(--color-text-muted)] md:inline">v{__APP_VERSION__}</span>
+        <span className="hidden text-xs text-[var(--color-text-muted)] md:inline">
+          v{__APP_VERSION__}
+        </span>
         <ChangelogButton />
       </div>
     </header>
@@ -83,7 +101,12 @@ function AppContent(): React.JSX.Element {
     return <div>{t("common.loading")}</div>;
   }
   // Ohne Lager gibt es nichts zu zeigen - ausser den Einstellungen (dort laesst sich eines anlegen) und der Sizzle-Wunschliste.
-  if (access.filament && !hasInventories && !location.pathname.startsWith("/settings") && !location.pathname.startsWith("/sizzle")) {
+  if (
+    access.filament &&
+    !hasInventories &&
+    !location.pathname.startsWith("/settings") &&
+    !location.pathname.startsWith("/sizzle")
+  ) {
     return <NoInventory />;
   }
   // Nicht freigegebene Bereiche gibt es hier gar nicht (der Server verweigert sie ohnehin) - wer dort landet, kommt auf die Startseite.
@@ -118,7 +141,9 @@ function AppShell(): React.JSX.Element {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main className="min-w-0 flex-1 overflow-auto p-4 pb-24 md:p-7 md:pb-7">
-          <AppContent />
+          <Suspense fallback={<Loading />}>
+            <AppContent />
+          </Suspense>
         </main>
       </div>
       <BottomNav />
@@ -170,28 +195,30 @@ export default function App(): React.JSX.Element {
       <InstalledAppTopStrip />
       <UpdateBanner />
       <AuthBootstrap>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/einrichtung" element={<SetupPage />} />
-          <Route path="/passwort-vergessen" element={<ForgotPasswordPage />} />
-          <Route path="/passwort-zuruecksetzen" element={<ResetPasswordPage />} />
-          <Route
-            path="/passwort-aendern"
-            element={
-              <RequireAuth>
-                <ChangePasswordPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/*"
-            element={
-              <RequireAuth>
-                <AppShell />
-              </RequireAuth>
-            }
-          />
-        </Routes>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/einrichtung" element={<SetupPage />} />
+            <Route path="/passwort-vergessen" element={<ForgotPasswordPage />} />
+            <Route path="/passwort-zuruecksetzen" element={<ResetPasswordPage />} />
+            <Route
+              path="/passwort-aendern"
+              element={
+                <RequireAuth>
+                  <ChangePasswordPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/*"
+              element={
+                <RequireAuth>
+                  <AppShell />
+                </RequireAuth>
+              }
+            />
+          </Routes>
+        </Suspense>
       </AuthBootstrap>
     </BrowserRouter>
   );

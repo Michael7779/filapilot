@@ -7,6 +7,28 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.75.0] - 2026-12-19
+
+### Security
+- Signing in: after 15 wrong passwords, signing in with that user name is blocked for 15 minutes, no matter where the attempts come from.
+- A new password signs out all other devices.
+- Only the super admin may now download, upload and restore backups and change the mail server and the backup folder.
+- FilaPilot now accepts changes only from its own interface and is better protected against other sites and injected scripts.
+- Printer access codes are stored encrypted.
+- The password reset link no longer appears in the server log.
+- Exported Excel and CSV files can no longer run injected formulas.
+- Components with known security gaps have been replaced or updated.
+
+### Changed
+- The app now loads only about half as much when first opened and therefore starts faster.
+- The database is backed up automatically before every new version, and only released versions are installed.
+- The foundations of the app have been brought up to date.
+
+### Fixed
+- German messages now use proper umlauts everywhere.
+- Settings: the small scroll bar next to the tabs is gone.
+- Log files no longer grow without limit, and expired sessions are cleaned up.
+
 ## [0.74.0] - 2026-12-17
 
 ### Changed

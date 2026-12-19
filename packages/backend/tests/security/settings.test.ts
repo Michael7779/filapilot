@@ -26,7 +26,7 @@ describe("Settings - Negativ-Tests", () => {
         username: "settingsadmin",
         email: "settingsadmin@example.test",
         passwordHash: await testPasswordHash("correct-horse-battery-staple"),
-        role: "ADMIN",
+        role: "ADMIN", isSuperAdmin: true,
         mustChangePassword: false
       }
     });

@@ -1,206 +1,17 @@
-import {
-  bambuSpoolSchema,
-  importColorName,
-  normalizeHexColor,
-  type BambuImportInput,
-  type BambuImportSummary,
-  type BambuPreview,
-  type BambuPreviewRow,
-  type BambuSpool
-} from "@filapilot/shared";
+import { type BambuImportInput, type BambuImportSummary } from "@filapilot/shared";
 import type { Prisma } from "@prisma/client";
-import { AppError } from "../lib/apiResult.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { prisma } from "../prisma.js";
-import { BambuCloudError } from "./bambuCloudClient.js";
 import type { ImportSession } from "./bambuImportSessions.js";
-import { recordAudit, type AuditActor, type Snapshot } from "./auditService.js";
-import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
+import { recordAudit, type AuditActor } from "./auditService.js";
 import { defaultsForNewSpool } from "./spoolDefaults.js";
+import { type MappedSpool, mapBambuSpool, noteToAdopt, key } from "./bambuSpoolMapping.js";
+import { type SpoolAuditEvent, cloudSpoolSnapshot } from "./bambuImportPreview.js";
 
-const DEFAULT_TOTAL_G = 1000;
 const DEFAULT_TEMPS = { min: 190, max: 230, bed: 60 } as const;
-const UNKNOWN_VENDOR = "Unbekannt";
-
-// So viele Zeichen speichert FilaPilot pro Spulen-Notiz (shared/schemas/spool.ts).
-const MAX_NOTE_LENGTH = 500;
-
-export interface MappedSpool {
-  cloudId: string;
-  vendor: string;
-  materialName: string;
-  typeName: string;
-  colorHex: string | null;
-  colorName: string;
-  remainingG: number;
-  totalG: number;
-  status: number | null;
-  inPrinter: boolean;
-  deviceName: string | null;
-  note: string | null;
-}
-
-// Uebersetzt Fehler der Cloud in verstaendliche Meldungen - nie mit Text aus der Antwort der Cloud.
-function withDetail(message: string, err: BambuCloudError): string {
-  if (!err.detail) {
-    return message;
-  }
-  const status = err.detail.status ? `, HTTP ${err.detail.status}` : "";
-  return `${message} (Schritt: ${err.detail.step}${status})`;
-}
-
-export function toAppError(err: unknown): AppError {
-  if (!(err instanceof BambuCloudError)) {
-    throw err;
-  }
-  switch (err.kind) {
-    case "credentials":
-      return new AppError("VALIDATION_ERROR", withDetail("Die Anmeldung bei Bambu ist fehlgeschlagen. Bitte E-Mail, Passwort bzw. Code prüfen.", err));
-    case "unauthorized":
-      return new AppError("VALIDATION_ERROR", withDetail("Bambu hat den Zugang abgelehnt (abgelaufen?). Bitte neu anmelden.", err));
-    case "blocked":
-      return new AppError(
-        "UPSTREAM_ERROR",
-        withDetail("Bambu blockiert den automatischen Zugriff (Bot-Schutz). Nutze stattdessen den Weg über die JSON-Datei.", err)
-      );
-    case "network":
-      return new AppError("UPSTREAM_ERROR", withDetail("Bambu ist gerade nicht erreichbar. Bitte später erneut versuchen.", err));
-    default:
-      return new AppError(
-        "UPSTREAM_ERROR",
-        withDetail("Bambu hat unerwartet geantwortet. Die inoffizielle Schnittstelle hat sich evtl. geändert.", err)
-      );
-  }
-}
-
-// Prueft jede Spule einzeln: kaputte Eintraege werden gezaehlt und uebersprungen, ein ganzes Ergebnis wird nie blind uebernommen.
-// Ein Eintrag ganz ohne Materialangabe (weder Name noch Typ) ist ein leerer Platzhalter in Bambu Studio/Cloud, keine
-// echte Spule - er wuerde sonst als Material "Filament" im Bestand landen und wird uebersprungen.
-export function parseBambuHits(hits: readonly unknown[]): { spools: BambuSpool[]; skipped: number } {
-  const spools: BambuSpool[] = [];
-  const seen = new Set<string>();
-  let skipped = 0;
-  for (const hit of hits) {
-    const parsed = bambuSpoolSchema.safeParse(hit);
-    if (!parsed.success || seen.has(parsed.data.id) || !(clean(parsed.data.filamentName) || clean(parsed.data.filamentType))) {
-      skipped += 1;
-      continue;
-    }
-    seen.add(parsed.data.id);
-    spools.push(parsed.data);
-  }
-  return { spools, skipped };
-}
-
-function clean(value: string | null | undefined): string {
-  return (value ?? "").trim();
-}
-
-export function mapBambuSpool(spool: BambuSpool): MappedSpool {
-  const typeName = clean(spool.filamentType);
-  const materialName = clean(spool.filamentName) || typeName || "Filament";
-  const total = spool.totalNetWeight && spool.totalNetWeight > 0 ? Math.round(spool.totalNetWeight) : DEFAULT_TOTAL_G;
-  const remaining = Math.min(total, Math.max(0, Math.round(spool.netWeight ?? total)));
-  const colorHex = normalizeHexColor(spool.color);
-  return {
-    cloudId: spool.id,
-    vendor: clean(spool.filamentVendor) || UNKNOWN_VENDOR,
-    materialName,
-    typeName: typeName || materialName,
-    colorHex,
-    colorName: importColorName(colorHex, clean(spool.filamentVendor), materialName),
-    remainingG: remaining,
-    totalG: total,
-    status: spool.status ?? null,
-    inPrinter: spool.inPrinter === true,
-    deviceName: clean(spool.deviceName) || null,
-    note: clean(spool.note).slice(0, MAX_NOTE_LENGTH) || null
-  };
-}
-
-// Die Notiz aus Bambu fuellt nur ein leeres Notizfeld - eine vorhandene Notiz in FilaPilot wird nie ueberschrieben.
-export function noteToAdopt(current: string | null, cloudNote: string | null): string | null {
-  return clean(current) ? null : cloudNote;
-}
-
-function key(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-// Ein Protokoll-Eintrag fuer EINE Spule, gesammelt waehrend der Transaktion und erst danach geschrieben (siehe unten) -
-// so bleibt "alles in einer Transaktion" auch fuers Protokoll wahr: schlaegt die Transaktion fehl, gibt es keinen verwaisten Eintrag.
-export interface SpoolAuditEvent {
-  spoolId: string;
-  action: "CREATE" | "UPDATE" | "EVENT";
-  description: string;
-  before?: Snapshot;
-  after?: Snapshot;
-}
-
-// Gleiche Feldauswahl wie das manuelle Anlegen/Aendern (spoolSnapshot), aus den beim Cloud-Import/-Abgleich bereits
-// bekannten Werten - ohne Nachladen der Spule mit allen Relationen.
-export function cloudSpoolSnapshot(inventoryName: string, spool: MappedSpool, materialName: string, remainingWeightG: number): Snapshot {
-  return {
-    inventoryName,
-    manufacturerName: spool.vendor,
-    materialName,
-    colorName: spool.colorName,
-    colorHex: spool.colorHex,
-    colorHex2: null,
-    initialWeightG: spool.totalG,
-    remainingWeightG,
-    location: spool.inPrinter ? spool.deviceName : null,
-    note: spool.note,
-    purchasePriceCents: null
-  };
-}
-
-export async function buildPreview(inventoryId: string, session: ImportSession): Promise<BambuPreview> {
-  const spools = session.spools ?? [];
-  const [imported, manufacturers, materials] = await Promise.all([
-    prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null } }, select: { bambuCloudId: true } }),
-    prisma.manufacturer.findMany({ select: { id: true, name: true } }),
-    prisma.material.findMany({ select: { id: true, name: true, manufacturerId: true } })
-  ]);
-  const importedIds = new Set(imported.map((spool) => spool.bambuCloudId));
-  const manufacturerByName = new Map(manufacturers.map((manufacturer) => [key(manufacturer.name), manufacturer.id]));
-
-  const rows: BambuPreviewRow[] = await Promise.all(
-    spools.map(async (spool) => {
-      const mapped = mapBambuSpool(spool);
-      const manufacturerId = manufacturerByName.get(key(mapped.vendor)) ?? null;
-      const material = materials.find(
-        (entry) =>
-          key(entry.name) === key(mapped.materialName) &&
-          (entry.manufacturerId === null || (manufacturerId !== null && entry.manufacturerId === manufacturerId))
-      );
-      const alreadyImported = importedIds.has(mapped.cloudId);
-      const match =
-        !alreadyImported && manufacturerId && material
-          ? await findUnopenedMatch(prisma, inventoryId, manufacturerId, material.id, mapped.colorHex)
-          : null;
-      return {
-        cloudId: mapped.cloudId,
-        vendor: mapped.vendor,
-        materialName: mapped.materialName,
-        colorHex: mapped.colorHex,
-        colorName: mapped.colorName,
-        remainingG: mapped.remainingG,
-        totalG: mapped.totalG,
-        status: mapped.status,
-        inPrinter: mapped.inPrinter,
-        deviceName: mapped.deviceName,
-        alreadyImported,
-        manufacturerExists: manufacturerId !== null,
-        materialExists: material !== undefined,
-        suggestedMatch: match ? { spoolId: match.id, label: `${mapped.vendor} ${mapped.materialName} ${mapped.colorName}` } : null
-      };
-    })
-  );
-  return { rows, skipped: session.skipped };
-}
 
 export type Tx = Prisma.TransactionClient;
+
 export interface CatalogMaterial {
   id: string;
   name: string;
@@ -209,6 +20,7 @@ export interface CatalogMaterial {
   printTempMaxC: number;
   bedTempC: number | null;
 }
+
 export interface ImportContext {
   tx: Tx;
   inventoryId: string;
@@ -332,7 +144,7 @@ export async function linkExistingUnopenedSpool(context: ImportContext, spool: M
   context.auditEvents.push({
     spoolId: target.id,
     action: "EVENT",
-    description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: mit Bambu-Cloud-Spule verknuepft statt neu angelegt`
+    description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: mit Bambu-Cloud-Spule verknüpft statt neu angelegt`
   });
   context.summary.linked += 1;
   return "linked";

@@ -35,7 +35,7 @@ export async function requireInventoryRole(
     throw new AppError("NOT_FOUND", "Lager wurde nicht gefunden.");
   }
   if (!roleAtLeast(role, minimum)) {
-    throw new AppError("FORBIDDEN", "Dafuer fehlt die Berechtigung in diesem Lager.");
+    throw new AppError("FORBIDDEN", "Dafür fehlt die Berechtigung in diesem Lager.");
   }
   return role;
 }

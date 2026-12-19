@@ -55,10 +55,8 @@ export async function sendPasswordResetEmail(toEmail: string, rawToken: string):
   const resetLink = `${env.FRONTEND_ORIGIN}/passwort-zuruecksetzen?token=${rawToken}`;
 
   if (!transport || !settings.smtp) {
-    logger.warn("Kein SMTP konfiguriert - Passwort-Reset-Link wird nur geloggt.", {
-      toEmail,
-      resetLink
-    });
+    // Der Link ist so viel wert wie das Passwort und kommt deshalb nie ins Protokoll.
+    logger.warn("Kein SMTP konfiguriert - Passwort-Reset-Mail kann nicht gesendet werden.", { toEmail });
     return;
   }
 
@@ -66,12 +64,12 @@ export async function sendPasswordResetEmail(toEmail: string, rawToken: string):
     await transport.sendMail({
       from: settings.smtp.fromAddress,
       to: toEmail,
-      subject: "FilaPilot - Passwort zuruecksetzen",
-      text: `Klicke auf diesen Link, um dein Passwort zurueckzusetzen: ${resetLink}\n\nDer Link ist 1 Stunde gueltig.`
+      subject: "FilaPilot - Passwort zurücksetzen",
+      text: `Klicke auf diesen Link, um dein Passwort zurückzusetzen: ${resetLink}\n\nDer Link ist 1 Stunde gültig.`
     });
   } catch (err) {
     // Kein 500: sonst wuerde die Antwort verraten, ob die E-Mail-Adresse existiert.
-    logger.error("Passwort-Reset-Mail konnte nicht gesendet werden", { toEmail, resetLink, err });
+    logger.error("Passwort-Reset-Mail konnte nicht gesendet werden", { toEmail, err });
   }
 }
 
@@ -137,8 +135,8 @@ export function sendPasswordResetByAdminEmail(
     toEmail,
     username,
     temporaryPassword,
-    "FilaPilot - Dein Passwort wurde zurueckgesetzt",
-    "Ein Administrator hat dein Passwort zurueckgesetzt. Du musst beim naechsten Anmelden ein neues vergeben."
+    "FilaPilot - Dein Passwort wurde zurückgesetzt",
+    "Ein Administrator hat dein Passwort zurückgesetzt. Du musst beim nächsten Anmelden ein neues vergeben."
   );
 }
 

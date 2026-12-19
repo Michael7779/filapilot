@@ -4,6 +4,8 @@ import { attachSocketServer } from "./socket.js";
 import { startDailyBackupScheduler } from "./services/backupScheduler.js";
 import { startBambuAutoSync } from "./services/bambuAutoSync.js";
 import { connectAllPrinters } from "./services/printerRuntime.js";
+import { startSessionCleanup } from "./services/sessionCleanup.js";
+import { ensureAccessCodesEncrypted } from "./services/accessCodeBackfill.js";
 import { ensureDefaultInventory } from "./services/inventoryService.js";
 import { ensureOpenedAtBackfilled } from "./services/openedAtBackfill.js";
 import { ensureSuperAdmin } from "./services/superAdminService.js";
@@ -11,6 +13,7 @@ import { startSizzleCatalogScheduler } from "./services/sizzleCatalogScheduler.j
 import { startShopWatchScheduler } from "./services/shopWatchScheduler.js";
 import { runWithStartupRetry } from "./lib/startupRetry.js";
 import { countPublicTables, ensureDatabaseSchema, pushSchemaWithCli } from "./services/schemaBootstrap.js";
+import { writeInstalledVersion } from "./lib/installedVersion.js";
 import { prisma } from "./prisma.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
@@ -36,7 +39,12 @@ runWithStartupRetry(
     await ensureDefaultInventory();
     await ensureOpenedAtBackfilled();
     await ensureSuperAdmin();
+    await ensureAccessCodesEncrypted();
+    // Erst nach dem Schema: auf einer frischen Installation gibt es die Tabelle vorher nicht.
+    startSessionCleanup();
     await connectAllPrinters();
+    // Erst jetzt gilt die Version als installiert: vorher sichert der Start-Schritt des Containers die Datenbank noch einmal.
+    await writeInstalledVersion(env.LOG_FILE_PATH);
   },
   {
     attempts: STARTUP_ATTEMPTS,

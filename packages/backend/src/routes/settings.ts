@@ -1,9 +1,11 @@
 import { Router } from "express";
-import { updateSettingsInputSchema } from "@filapilot/shared";
+import path from "node:path";
+import { updateSettingsInputSchema, type UpdateSettingsInput } from "@filapilot/shared";
+import { env } from "../env.js";
 import { prisma } from "../prisma.js";
 import { sendData, AppError } from "../lib/apiResult.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
-import { requireAuth, requirePasswordAlreadyChanged, requireRole } from "../middleware/auth.js";
+import { assertSuperAdmin, requireAuth, requirePasswordAlreadyChanged, requireRole } from "../middleware/auth.js";
 import { getSettings, updateSettings } from "../services/settingsService.js";
 import { createBackup } from "../services/backupService.js";
 import { clearBackupFailure } from "../services/backupStatusService.js";
@@ -26,6 +28,27 @@ async function assertManufacturerExists(manufacturerId: string | null | undefine
   }
 }
 
+// Diese Felder darf nur ein Super-Admin aendern: ueber den Mailserver liesse sich sein Reset-Link abfangen, ueber die
+// Sicherungs-Einstellungen liessen sich Sicherungen abschalten oder wegraeumen.
+const SUPER_ADMIN_SETTINGS = ["smtp", "backupEnabled", "backupRetentionCount", "backupFolderPath"] as const;
+
+// Nur der eingebundene Sicherungsordner (und Unterordner davon) ueberlebt ein Update - alles andere laege im Container.
+function assertFolderIsMounted(folder: string): void {
+  const relative = path.relative(path.resolve(env.BACKUP_FOLDER_PATH), path.resolve(folder));
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new AppError("VALIDATION_ERROR", `Der Sicherungsordner muss ${env.BACKUP_FOLDER_PATH} oder ein Unterordner davon sein.`);
+  }
+}
+
+function assertMayChange(req: Parameters<typeof assertSuperAdmin>[0], input: UpdateSettingsInput): void {
+  if (SUPER_ADMIN_SETTINGS.some((field) => input[field] !== undefined)) {
+    assertSuperAdmin(req);
+  }
+  if (input.backupFolderPath !== undefined) {
+    assertFolderIsMounted(input.backupFolderPath);
+  }
+}
+
 // SCOPE: global
 settingsRouter.get(
   "/",
@@ -43,6 +66,7 @@ settingsRouter.get(
 settingsRouter.patch("/", ...requireAdmin, async (req, res, next) => {
   try {
     const input = updateSettingsInputSchema.parse(req.body);
+    assertMayChange(req, input);
     await assertManufacturerExists(input.defaultManufacturerId);
     const before = await getSettings();
     const updated = await updateSettings(input);

@@ -9,65 +9,13 @@ import { SpoolColorFields } from "./SpoolColorFields.js";
 import { SpoolCustomFieldsFields } from "./SpoolCustomFieldsFields.js";
 import { SpoolPackagingField } from "./SpoolPackagingField.js";
 import { SpoolStorageFields } from "./SpoolStorageFields.js";
-import { tareEnabledFor, tareToSave } from "../lib/tareWeight.js";
-import { purchaseDateToSave, toDateInput } from "../lib/spoolFields.js";
-import type {
-  CreateManufacturerInput,
-  CreateMaterialInput,
-  CreateSpoolInput,
-  CustomFieldDefinition,
-  CustomFieldValues,
-  Inventory,
-  Manufacturer,
-  Material,
-  SpoolPriceSuggestion,
-  SpoolWithRelations
-} from "@filapilot/shared";
-
-const LABEL_CLASS = "flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]";
-const SELECT_CLASS =
-  "rounded-lg border border-[var(--color-border)] px-3 py-2 text-[var(--color-text-primary)]";
-const SMALL_INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm";
-
-interface SpoolFormModalProps {
-  materials: Material[];
-  manufacturers: Manufacturer[];
-  customFieldDefinitions: CustomFieldDefinition[];
-  initialSpool: SpoolWithRelations | null;
-  onClose: () => void;
-  onCreateMaterial: (input: CreateMaterialInput) => Promise<Material>;
-  onCreateManufacturer: (input: CreateManufacturerInput) => Promise<Manufacturer>;
-  photoUploadEnabled: boolean;
-  // Lager, in denen der Benutzer Spulen anlegen/aendern darf, und das vorbelegte Lager
-  inventories: Inventory[];
-  defaultInventoryId: string;
-  // Vom Admin in den Einstellungen hinterlegter Standard-Hersteller; nur bei einer neuen Spule vorbelegt,
-  // eine bestehende Spule behaelt immer ihren eigenen Hersteller.
-  defaultManufacturerId: string | null;
-  // Zuletzt eingetragene Preise je Hersteller + Material + Lieferform - Vorbelegung des Preises bei einer neuen Spule.
-  priceSuggestions: SpoolPriceSuggestion[];
-  // Schon benutzte Lagerorte zum Auswaehlen
-  locations: string[];
-  onSubmit: (input: CreateSpoolInput, photo: PhotoChange) => Promise<void>;
-}
-
-function toFormState(spool: SpoolWithRelations | null, defaultManufacturerId: string | null) {
-  return {
-    materialId: spool?.materialId ?? "",
-    manufacturerId: spool?.manufacturerId ?? defaultManufacturerId ?? "",
-    colorName: spool?.colorName ?? "",
-    colorHex: spool?.colorHex ?? "",
-    colorHex2: spool?.colorHex2 ?? "",
-    initialWeightG: spool ? String(spool.initialWeightG) : "1000",
-    remainingWeightG: spool ? String(spool.remainingWeightG) : "1000",
-    // null = noch nicht angefasst: eine neue Spule zeigt dann den Standardwert von Hersteller bzw. Lager
-    tareWeightG: spool ? String(spool.tareWeightG ?? "") : (null as string | null),
-    location: spool ? (spool.location ?? "") : (null as string | null),
-    purchasedAt: toDateInput(spool?.purchasedAt),
-    note: spool?.note ?? "",
-    purchasePriceEuro: spool?.purchasePriceCents != null ? String(spool.purchasePriceCents / 100) : ""
-  };
-}
+import { tareEnabledFor } from "../lib/tareWeight.js";
+import { useNewCatalogEntries } from "../hooks/useNewCatalogEntries.js";
+import { CatalogFields } from "./spoolForm/CatalogFields.js";
+import { toFormState, toSpoolInput } from "./spoolForm/spoolFormState.js";
+import { LABEL_CLASS, SELECT_CLASS } from "./spoolForm/formClasses.js";
+import type { CustomFieldValues } from "@filapilot/shared";
+import { type SpoolFormModalProps } from "./spoolForm/types.js";
 
 export function SpoolFormModal({
   materials,
@@ -88,15 +36,6 @@ export function SpoolFormModal({
   const { t, i18n } = useTranslation();
   const [form, setForm] = useState(toFormState(initialSpool, defaultManufacturerId));
   const [customFields, setCustomFields] = useState<CustomFieldValues>(initialSpool?.customFields ?? {});
-  const [showNewMaterial, setShowNewMaterial] = useState(false);
-  const [newMaterial, setNewMaterial] = useState({
-    name: "",
-    printTempMinC: "",
-    printTempMaxC: "",
-    bedTempC: ""
-  });
-  const [showNewManufacturer, setShowNewManufacturer] = useState(false);
-  const [newManufacturerName, setNewManufacturerName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [photo, setPhoto] = useState<PhotoChange>({ kind: "none" });
@@ -106,6 +45,8 @@ export function SpoolFormModal({
   const [isRefill, setIsRefill] = useState(initialSpool?.isRefill ?? false);
   // Sobald der Preis von Hand angefasst wurde (oder bei einer bestehenden Spule), wird er nicht mehr vorbelegt.
   const [priceTouched, setPriceTouched] = useState(initialSpool !== null);
+  const entries = useNewCatalogEntries({ setError, onCreateManufacturer, onCreateMaterial });
+  const { showNewMaterial, showNewManufacturer, resolveManufacturerId, resolveMaterialId } = entries;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -167,50 +108,13 @@ export function SpoolFormModal({
     setForm({ ...form, materialId, ...colorFieldsAfterChange(form.manufacturerId, materialId) });
   }
 
-  // null = Validierung fehlgeschlagen, Fehlermeldung ist bereits gesetzt.
-  async function resolveManufacturerId(): Promise<string | null> {
-    if (!showNewManufacturer) {
-      return form.manufacturerId;
-    }
-    if (!newManufacturerName.trim()) {
-      setError(t("spools.newManufacturerName"));
-      return null;
-    }
-    const created = await onCreateManufacturer({ name: newManufacturerName.trim() });
-    return created.id;
-  }
-
-  async function resolveMaterialId(manufacturerId: string): Promise<string | null> {
-    if (!showNewMaterial) {
-      return form.materialId;
-    }
-    if (!newMaterial.name.trim()) {
-      setError(t("spools.newMaterialName"));
-      return null;
-    }
-    const created = await onCreateMaterial({
-      name: newMaterial.name.trim(),
-      manufacturerId,
-      printTempMinC: Number(newMaterial.printTempMinC) || 0,
-      printTempMaxC: Number(newMaterial.printTempMaxC) || 0,
-      bedTempC: newMaterial.bedTempC.trim() ? Number(newMaterial.bedTempC) : null,
-      bedTempMaxC: null,
-      // Dichte/Durchmesser gibt es hier nicht direkt ein - laesst sich unter Einstellungen -> Stammdaten nachtragen.
-      densityGCm3: null,
-      filamentDiameterMm: 1.75,
-      priceRefillCents: null,
-      priceWithSpoolCents: null
-    });
-    return created.id;
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const manufacturerId = await resolveManufacturerId();
-      const materialId = manufacturerId ? await resolveMaterialId(manufacturerId) : null;
+      const manufacturerId = await resolveManufacturerId(form.manufacturerId);
+      const materialId = manufacturerId ? await resolveMaterialId(manufacturerId, form.materialId) : null;
 
       if (!materialId || !manufacturerId || !form.colorName.trim()) {
         setError((prev) => prev ?? "Bitte alle Pflichtfelder ausfüllen.");
@@ -219,26 +123,20 @@ export function SpoolFormModal({
       }
 
       await onSubmit(
-        {
+        toSpoolInput({
+          form,
           materialId,
           manufacturerId,
           inventoryId,
-          colorName: form.colorName.trim(),
-          colorHex: form.colorHex.trim() ? form.colorHex.trim() : null,
-          colorHex2: form.colorHex2.trim() ? form.colorHex2.trim() : null,
-          initialWeightG: Number(form.initialWeightG),
-          remainingWeightG: Number(form.remainingWeightG),
-          tareWeightG: tareToSave(showTare, tareValue, initialSpool?.tareWeightG),
-          purchasePriceCents: form.purchasePriceEuro.trim()
-            ? Math.round(Number(form.purchasePriceEuro) * 100)
-            : null,
-          purchasedAt: purchaseDateToSave(form.purchasedAt, initialSpool?.purchasedAt),
-          location: locationValue.trim() || null,
-          note: form.note.trim() ? form.note.trim() : null,
-          isRefill: isUnopened ? isRefill : (initialSpool?.isRefill ?? false),
+          showTare,
+          tareValue,
+          locationValue,
+          isUnopened,
+          isRefill,
+          initialSpool,
           customFields,
           alreadyOpened
-        },
+        }),
         photo
       );
     } catch (err) {
@@ -270,119 +168,18 @@ export function SpoolFormModal({
             </select>
           </label>
         )}
-
-        <label className={LABEL_CLASS}>
-          {t("spools.manufacturer")}
-          <select
-            value={form.manufacturerId}
-            onChange={(event) => handleManufacturerChange(event.target.value)}
-            disabled={showNewManufacturer}
-            className={SELECT_CLASS}
-          >
-            <option value="">{t("spools.selectManufacturer")}</option>
-            {sortAlphabetically(manufacturers, (m) => m.name, i18n.language).map((manufacturer) => (
-              <option key={manufacturer.id} value={manufacturer.id}>
-                {manufacturer.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="button"
-          onClick={() => setShowNewManufacturer((value) => !value)}
-          className="self-start text-xs font-medium text-[var(--accent)]"
-        >
-          {t("spools.newManufacturerToggle")}
-        </button>
-
-        {showNewManufacturer && (
-          <input
-            type="text"
-            placeholder={t("spools.newManufacturerName")}
-            value={newManufacturerName}
-            onChange={(event) => setNewManufacturerName(event.target.value)}
-            className={SMALL_INPUT_CLASS}
-          />
-        )}
-
-        <label className={LABEL_CLASS}>
-          {t("spools.material")}
-          <select
-            value={form.materialId}
-            onChange={(event) => handleMaterialChange(event.target.value)}
-            disabled={showNewMaterial || (!chosenManufacturerId && !showNewManufacturer)}
-            className={SELECT_CLASS}
-          >
-            <option value="">
-              {chosenManufacturerId || showNewManufacturer
-                ? t("spools.selectMaterial")
-                : t("spools.selectManufacturerFirst")}
-            </option>
-            {sortAlphabetically(availableMaterials, (m) => m.name, i18n.language).map((material) => (
-              <option key={material.id} value={material.id}>
-                {material.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {selectedMaterial && !showNewMaterial && (
-          <p className="-mt-1 text-xs text-[var(--color-text-muted)]">
-            {t("spools.tempHint", {
-              min: selectedMaterial.printTempMinC,
-              max: selectedMaterial.printTempMaxC
-            })}
-            {selectedBedTemp && ` · ${selectedBedTemp}`}
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setShowNewMaterial((value) => !value)}
-          className="self-start text-xs font-medium text-[var(--accent)]"
-        >
-          {t("spools.newMaterialToggle")}
-        </button>
-
-        {showNewMaterial && (
-          <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] p-3">
-            <input
-              type="text"
-              placeholder={t("spools.newMaterialName")}
-              value={newMaterial.name}
-              onChange={(event) => setNewMaterial({ ...newMaterial, name: event.target.value })}
-              className={SMALL_INPUT_CLASS}
-            />
-            <div className="flex gap-2">
-              <input
-                type="number"
-                placeholder={t("spools.newMaterialMinTemp")}
-                value={newMaterial.printTempMinC}
-                onChange={(event) =>
-                  setNewMaterial({ ...newMaterial, printTempMinC: event.target.value })
-                }
-                className={`w-1/3 ${SMALL_INPUT_CLASS}`}
-              />
-              <input
-                type="number"
-                placeholder={t("spools.newMaterialMaxTemp")}
-                value={newMaterial.printTempMaxC}
-                onChange={(event) =>
-                  setNewMaterial({ ...newMaterial, printTempMaxC: event.target.value })
-                }
-                className={`w-1/3 ${SMALL_INPUT_CLASS}`}
-              />
-              <input
-                type="number"
-                placeholder={t("spools.newMaterialBedTemp")}
-                value={newMaterial.bedTempC}
-                onChange={(event) => setNewMaterial({ ...newMaterial, bedTempC: event.target.value })}
-                className={`w-1/3 ${SMALL_INPUT_CLASS}`}
-              />
-            </div>
-          </div>
-        )}
+        <CatalogFields
+          entries={entries}
+          manufacturerId={form.manufacturerId}
+          materialId={form.materialId}
+          chosenManufacturerId={chosenManufacturerId}
+          manufacturers={manufacturers}
+          availableMaterials={availableMaterials}
+          selectedMaterial={selectedMaterial}
+          selectedBedTemp={selectedBedTemp}
+          handleManufacturerChange={handleManufacturerChange}
+          handleMaterialChange={handleMaterialChange}
+        />
 
         <SpoolColorFields
           value={{ colorName: form.colorName, colorHex: form.colorHex, colorHex2: form.colorHex2 }}

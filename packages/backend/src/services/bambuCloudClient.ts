@@ -1,6 +1,7 @@
 import type { BambuRegion } from "@filapilot/shared";
-import { BAMBU_MAX_SPOOLS, normalizeHexColor } from "@filapilot/shared";
+import { BAMBU_MAX_SPOOLS } from "@filapilot/shared";
 import { logger } from "../logger.js";
+import { asRecord, describeHitFields } from "./bambuCloudDiagnostics.js";
 
 // Zugriff auf die inoffizielle Bambu-Cloud-Schnittstelle (dieselbe, die Bambu Studio nutzt). Die Ziel-Adressen sind fest
 // (nie vom Client) - es gibt nur die Auswahl global/china. Antwort-Inhalte, Passwort und Token werden nie geloggt.
@@ -9,8 +10,11 @@ const BASE_URL: Record<BambuRegion, string> = {
   global: "https://api.bambulab.com",
   china: "https://api.bambulab.cn"
 };
+
 const TIMEOUT_MS = 15_000;
+
 const PAGE_SIZE = 100;
+
 const USER_AGENT = "bambu_network_agent/01.09.05.01";
 
 export type BambuErrorKind = "credentials" | "unauthorized" | "blocked" | "network" | "invalid_response";
@@ -50,10 +54,6 @@ export interface BambuCloudClient {
 interface RawResponse {
   status: number;
   json: Record<string, unknown>;
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 interface RequestOptions {
@@ -104,73 +104,6 @@ function invalid(step: string, status: number, json: Record<string, unknown>): B
 
 function tokenFrom(json: Record<string, unknown>): string | null {
   return typeof json.accessToken === "string" && json.accessToken.length > 0 ? json.accessToken : null;
-}
-
-const MAX_UNREADABLE_COLORS = 20;
-
-// Eine Spule, deren Farbe FilaPilot nicht als #RRGGBB lesen konnte (sie bekommt dann den Farbnamen "Unbekannt").
-export interface UnreadableColor {
-  id: string;
-  name: string | null;
-  color: string | null;
-}
-
-// Werte der Cloud kommen von aussen: nur Buchstaben, Ziffern und wenige Zeichen bleiben, alles andere (Zeilenumbruch,
-// Steuerzeichen) wird zu "?", und die Laenge ist begrenzt - so kann ein Wert das Protokoll nie verfaelschen.
-function protocolText(value: string, maxLength: number): string {
-  return value.replace(/[^\p{L}\p{N} #._+-]/gu, "?").slice(0, maxLength);
-}
-
-function unreadableColorOf(record: Record<string, unknown>): UnreadableColor | null {
-  const raw = record.color;
-  if (typeof raw === "string" && normalizeHexColor(raw) !== null) {
-    return null;
-  }
-  const idValue = record.id;
-  const rawName = typeof record.filamentName === "string" ? record.filamentName.trim() : "";
-  let color: string | null = null;
-  if (typeof raw === "string") {
-    color = protocolText(raw, 20);
-  } else if (raw !== null && raw !== undefined) {
-    color = `(${typeof raw})`;
-  }
-  return {
-    id: protocolText(typeof idValue === "string" || typeof idValue === "number" ? String(idValue) : "", 64),
-    name: rawName === "" ? null : protocolText(rawName, 60),
-    color
-  };
-}
-
-// Welche Felder die (inoffizielle, undokumentierte) Spulenliste wirklich liefert, und welche Notiz-artigen davon Text enthalten -
-// nur die Namen, nie Werte. Hilft herauszufinden, unter welchem Namen z.B. die Notiz kommt. Nur schlichte Feldnamen werden genannt.
-// Einzige Ausnahme: bei Spulen ohne lesbare Farbe (hoechstens 20) stehen Kennung, Name und der Rohwert der Farbe dabei - eine
-// Farbangabe ist kein Geheimnis, und ohne sie laesst sich nicht klaeren, warum die Cloud-Farbe nicht ankommt.
-export function describeHitFields(hits: readonly unknown[]): {
-  fields: string[];
-  noteLikeWithText: string[];
-  unreadableColors: UnreadableColor[];
-} {
-  const fields = new Set<string>();
-  const noteLikeWithText = new Set<string>();
-  const unreadableColors: UnreadableColor[] = [];
-  for (const hit of hits) {
-    const record = asRecord(hit);
-    for (const [name, value] of Object.entries(record)) {
-      if (!/^\w{1,40}$/.test(name)) {
-        continue;
-      }
-      fields.add(name);
-      if (/note|remark|comment|memo|desc/i.test(name) && typeof value === "string" && value.trim() !== "") {
-        noteLikeWithText.add(name);
-      }
-    }
-    const unreadable = Object.keys(record).length > 0 ? unreadableColorOf(record) : null;
-    if (unreadable && unreadableColors.length < MAX_UNREADABLE_COLORS) {
-      unreadableColors.push(unreadable);
-    }
-  }
-  const sorted = (names: Set<string>): string[] => [...names].sort((a, b) => a.localeCompare(b)).slice(0, 60);
-  return { fields: sorted(fields), noteLikeWithText: sorted(noteLikeWithText), unreadableColors };
 }
 
 export const httpBambuCloudClient: BambuCloudClient = {

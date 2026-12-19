@@ -71,7 +71,7 @@ async function findWishOrThrow(id: string): Promise<WishRow> {
 async function findActiveProductOrThrow(productId: string): Promise<PrismaSizzleProduct> {
   const product = await prisma.sizzleProduct.findUnique({ where: { id: productId } });
   if (!product?.active) {
-    throw new AppError("VALIDATION_ERROR", "Unbekanntes oder nicht mehr erhaeltliches Produkt.");
+    throw new AppError("VALIDATION_ERROR", "Unbekanntes oder nicht mehr erhältliches Produkt.");
   }
   return product;
 }
@@ -139,7 +139,7 @@ sizzleWishesRouter.delete(
       if ((await prisma.sizzleWish.count({ where: { inOrder: true } })) === 0) {
         await prisma.sizzleOrderCost.deleteMany();
       }
-      await recordAudit({ actor: actorFromRequest(req), action: "EVENT", area: "SIZZLE", description: `${result.count} erledigte Wuensche entfernt` });
+      await recordAudit({ actor: actorFromRequest(req), action: "EVENT", area: "SIZZLE", description: `${result.count} erledigte Wünsche entfernt` });
     }
     sendData(res, { deleted: result.count });
   })
@@ -164,7 +164,7 @@ sizzleWishesRouter.patch(
       if (input.unitPriceCents !== undefined) {
         changes.push("Preis");
       }
-      await recordAudit({ actor: actorFromRequest(req), action: "EVENT", area: "SIZZLE", description: `${updated} Wuensche geaendert (${changes.join(", ")})` });
+      await recordAudit({ actor: actorFromRequest(req), action: "EVENT", area: "SIZZLE", description: `${updated} Wünsche geändert (${changes.join(", ")})` });
     }
     sendData(res, { updated });
   })
@@ -181,12 +181,12 @@ sizzleWishesRouter.patch(
     const before = await findWishOrThrow(id);
 
     if (SIZZLE_CONTENT_FIELDS.some((field) => input[field] !== undefined) && user.role !== "ADMIN" && user.id !== before.addedByUserId) {
-      throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefuegt hat oder ein Admin darf ihn aendern.");
+      throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn ändern.");
     }
     const product = input.productId ? await findActiveProductOrThrow(input.productId) : before.product;
     const finalInOrder = input.inOrder ?? before.inOrder;
     if (input.unitPriceCents !== undefined && input.unitPriceCents !== null && !finalInOrder) {
-      throw new AppError("VALIDATION_ERROR", "Einen Preis gibt es nur fuer Wuensche in der Bestellliste.");
+      throw new AppError("VALIDATION_ERROR", "Einen Preis gibt es nur für Wünsche in der Bestellliste.");
     }
     // Ausserhalb der Bestellliste gilt der Shop-Preis (null); in der Bestellliste wird er beim Aufnehmen, bei einem anderen
     // Produkt oder nach dem Leeren des Feldes mit dem aktuellen Shop-Preis eingefroren.
@@ -217,7 +217,7 @@ sizzleWishesRouter.delete(
     const user = getAuthenticatedUser(req);
     const before = await findWishOrThrow(id);
     if (user.role !== "ADMIN" && user.id !== before.addedByUserId) {
-      throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefuegt hat oder ein Admin darf ihn loeschen.");
+      throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn löschen.");
     }
     await prisma.sizzleWish.delete({ where: { id } });
     await recordAudit({ actor: actorFromRequest(req), action: "DELETE", area: "SIZZLE", entityId: id, description: describeWish(before), before: snapshot(before) });

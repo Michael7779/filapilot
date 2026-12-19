@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/no-hardcoded-ip -- Test-Fixture-Adresse im privaten Bereich, wird nie erreicht (Verbindungsversuch scheitert bewusst). */
+ 
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -39,7 +39,7 @@ describe("Aenderungsprotokoll - Negativ-Tests und Aufzeichnung", () => {
     await prisma.inventory.deleteMany();
     await prisma.user.deleteMany();
     await prisma.user.create({
-      data: { username: "auditadmin", email: "auditadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", mustChangePassword: false }
+      data: { username: "auditadmin", email: "auditadmin@example.test", passwordHash: await testPasswordHash(pw), role: "ADMIN", isSuperAdmin: true, mustChangePassword: false }
     });
     const auditUser = await prisma.user.create({
       data: { username: "audituser", email: "audituser@example.test", passwordHash: await testPasswordHash(pw), role: "USER", mustChangePassword: false }

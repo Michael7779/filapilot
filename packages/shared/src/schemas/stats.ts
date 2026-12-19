@@ -7,9 +7,9 @@ export const consumptionQuerySchema = z
     period: z.enum(STATS_PERIODS),
     from: z.string().datetime().optional(),
     to: z.string().datetime().optional(),
-    timeZone: z.string().max(64).refine(isValidTimeZone, "Ungueltige Zeitzone").default("UTC")
+    timeZone: z.string().max(64).refine(isValidTimeZone, "Ungültige Zeitzone").default("UTC")
   })
-  .refine((value) => !value.from || !value.to || new Date(value.from) < new Date(value.to), "Der Zeitraum ist ungueltig (von muss vor bis liegen).");
+  .refine((value) => !value.from || !value.to || new Date(value.from) < new Date(value.to), "Der Zeitraum ist ungültig (von muss vor bis liegen).");
 export type ConsumptionQuery = z.infer<typeof consumptionQuerySchema>;
 
 export interface ConsumptionBucket {

@@ -65,7 +65,7 @@ async function claimWish(context: AccessoryContext, itemId: string, input: Order
     data: { inOrder: true, status: "ORDERED", unitPriceCents: input.unitPriceCents, orderRef: orderNumber, orderedAt, updatedByUserId: actor.id, updatedByName: actor.username }
   });
   if (claimed.count !== 1) {
-    throw new AppError("VALIDATION_ERROR", "Ein gewaehlter Zubehoer-Wunsch passt nicht (mehr) zur Bestellung.");
+    throw new AppError("VALIDATION_ERROR", "Ein gewählter Zubehör-Wunsch passt nicht (mehr) zur Bestellung.");
   }
   // In der Abrechnung nach Hersteller gruppiert: ein Wunsch ohne Hersteller gehoert jetzt zu Bambu Lab
   await tx.wishlistItem.updateMany({ where: { id: itemId, manufacturerId: null }, data: { manufacturerId } });

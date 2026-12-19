@@ -5,7 +5,7 @@ let busy = false;
 // Verhindert, dass Sicherung und Wiederherstellung (oder zwei Wiederherstellungen) gleichzeitig laufen.
 export function acquireBackupLock(): () => void {
   if (busy) {
-    throw new AppError("CONFLICT", "Es laeuft bereits eine Sicherung oder Wiederherstellung.");
+    throw new AppError("CONFLICT", "Es läuft bereits eine Sicherung oder Wiederherstellung.");
   }
   busy = true;
   return () => {

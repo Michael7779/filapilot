@@ -53,10 +53,10 @@ export interface WishlistKindSubject {
 // Was an einem Wunsch nicht zu seiner Art passt (null = alles in Ordnung). Gilt fuer den Stand NACH einer Aenderung.
 export function wishlistKindViolation(wish: WishlistKindSubject): string | null {
   if (wish.kind === "FILAMENT") {
-    return wish.shopUrl === null ? null : "Einen Shop-Link gibt es nur bei Zubehoer.";
+    return wish.shopUrl === null ? null : "Einen Shop-Link gibt es nur bei Zubehör.";
   }
   if (wish.materialId !== null || wish.colorName !== null || wish.colorHex !== null) {
-    return "Zubehoer hat weder Material noch Farbe.";
+    return "Zubehör hat weder Material noch Farbe.";
   }
-  return wish.delivery === "ANY" ? null : "Zubehoer hat keine Lieferform (Spule oder Nachfuellung).";
+  return wish.delivery === "ANY" ? null : "Zubehör hat keine Lieferform (Spule oder Nachfüllung).";
 }

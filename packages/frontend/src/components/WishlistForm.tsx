@@ -8,7 +8,6 @@ import {
   type Manufacturer,
   type Material,
   type WishlistDelivery,
-  type WishlistItem,
   type WishlistKind,
   type WishlistPerson
 } from "@filapilot/shared";
@@ -21,20 +20,7 @@ import { WishlistPersonSelect } from "./WishlistPersonSelect.js";
 import { WishlistColorSelect, colorOptionsFor, type WishlistColor } from "./WishlistColorSelect.js";
 import { WishlistKindSwitch } from "./WishlistKindSwitch.js";
 import { WishlistMaterialSelect, materialAfterManufacturerChange } from "./WishlistMaterialSelect.js";
-
-export const WISHLIST_INPUT_CLASS = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text-primary)]";
-
-const DELIVERY_OPTIONS: readonly WishlistDelivery[] = ["ANY", "SPOOL", "REFILL"];
-
-function toDelivery(value: string): WishlistDelivery {
-  return DELIVERY_OPTIONS.find((option) => option === value) ?? "ANY";
-}
-
-interface WishlistFormProps {
-  editing: WishlistItem | null;
-  onSaved: () => Promise<void>;
-  onClose: () => void;
-}
+import { WISHLIST_INPUT_CLASS, DELIVERY_OPTIONS, toDelivery, type WishlistFormProps } from "./wishlistFormParts.js";
 
 // Dialog zum Hinzufuegen bzw. (wenn `editing` gesetzt ist) Aendern eines Wunsches. Wird nur eingehaengt, solange er offen ist;
 // ESC und "Abbrechen" schliessen ihn ohne zu speichern.

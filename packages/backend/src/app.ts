@@ -19,6 +19,7 @@ import { bambuImportRouter } from "./routes/bambuImport.js";
 import { bambuConnectionRouter } from "./routes/bambuConnection.js";
 import { statsRouter } from "./routes/stats.js";
 import { spoolsRouter } from "./routes/spools.js";
+import { spoolLifecycleRouter } from "./routes/spoolLifecycle.js";
 import { spoolPhotosRouter } from "./routes/spoolPhotos.js";
 import { spoolDryingRouter } from "./routes/spoolDrying.js";
 import { spoolWeighRouter } from "./routes/spoolWeigh.js";
@@ -42,6 +43,9 @@ import { sizzleWishesRouter } from "./routes/sizzleWishes.js";
 import { sizzleCostsRouter } from "./routes/sizzleCosts.js";
 import { requireFilamentAccess } from "./middleware/access.js";
 import { sendData } from "./lib/apiResult.js";
+import { APP_VERSION } from "./lib/appVersion.js";
+import { requireSameOrigin } from "./middleware/sameOrigin.js";
+import { defaultEmptyBody, rejectUnusualEncoding } from "./middleware/requestEncoding.js";
 
 export function createApp() {
   const app = express();
@@ -51,12 +55,15 @@ export function createApp() {
   // Sicherheits-Middleware zuerst, dann Routen (siehe CLAUDE.md).
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }));
+  app.use(rejectUnusualEncoding);
   app.use(express.json({ limit: "2mb" }));
+  app.use(defaultEmptyBody);
   app.use(cookieParser());
   app.use(apiRateLimiter);
+  app.use(requireSameOrigin);
 
   app.get("/api/health", (_req, res) => {
-    sendData(res, { status: "ok", version: process.env.npm_package_version ?? "0.0.1" });
+    sendData(res, { status: "ok", version: APP_VERSION });
   });
 
   app.use("/api/auth", authRateLimiter, authRouter);
@@ -81,6 +88,7 @@ export function createApp() {
   app.use("/api/spools", ...filament, spoolDryingRouter);
   app.use("/api/spools", ...filament, spoolWeighRouter);
   app.use("/api/spools", ...filament, spoolsBulkRouter);
+  app.use("/api/spools", ...filament, spoolLifecycleRouter);
   app.use("/api/spools", ...filament, spoolsRouter);
   app.use("/api/printers", ...filament, printerCameraRouter, printerLightRouter, printersRouter);
   app.use("/api/print-jobs", ...filament, printJobsRouter);

@@ -210,7 +210,7 @@ export async function assertUserOwnsNoInventoryAlone(userId: string): Promise<vo
   if (names.length > 0) {
     throw new AppError(
       "CONFLICT",
-      `Der Benutzer ist der einzige Besitzer von: ${names.join(", ")}. Bitte zuerst einen anderen Besitzer festlegen oder das Lager loeschen.`
+      `Der Benutzer ist der einzige Besitzer von: ${names.join(", ")}. Bitte zuerst einen anderen Besitzer festlegen oder das Lager löschen.`
     );
   }
 }

@@ -34,7 +34,7 @@ describe("Bambu-Shop: Handle und Variante aus einem Zubehoer-Link", () => {
 
   it("lehnt fremde Rechner, Tricks mit der Adresse und alles andere als eine Produktseite ab", () => {
     // Absichtlich auch die unverschluesselte Adresse: sie muss abgewiesen werden.
-    /* eslint-disable sonarjs/no-clear-text-protocols */
+     
     for (const url of [
       "",
       "https://example.com/de/products/silicone-tube",
@@ -49,7 +49,7 @@ describe("Bambu-Shop: Handle und Variante aus einem Zubehoer-Link", () => {
     ]) {
       assert.equal(bambuShopHandleFromUrl(url), null, url);
     }
-    /* eslint-enable sonarjs/no-clear-text-protocols */
+     
   });
 
   it("liest die Variantennummer nur als Ziffern", () => {

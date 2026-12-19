@@ -5,7 +5,7 @@ import { AppError } from "../lib/apiResult.js";
 // Der Verlauf zieht mit um, damit die Statistik des Ziel-Lagers stimmt und die des Quell-Lagers nicht doppelt zaehlt.
 export async function moveAllSpools(sourceId: string, targetId: string): Promise<number> {
   if (sourceId === targetId) {
-    throw new AppError("VALIDATION_ERROR", "Quell- und Ziel-Lager muessen verschieden sein.");
+    throw new AppError("VALIDATION_ERROR", "Quell- und Ziel-Lager müssen verschieden sein.");
   }
   return prisma.$transaction(async (tx) => {
     const moved = await tx.spool.updateMany({ where: { inventoryId: sourceId }, data: { inventoryId: targetId } });

@@ -55,6 +55,10 @@ export async function revokeSession(rawToken: string): Promise<void> {
   await prisma.session.deleteMany({ where: { tokenHash: hashToken(rawToken) } });
 }
 
+export async function revokeOtherSessionsForUser(userId: string, keepRawToken: string): Promise<void> {
+  await prisma.session.deleteMany({ where: { userId, NOT: { tokenHash: hashToken(keepRawToken) } } });
+}
+
 export async function revokeAllSessionsForUser(userId: string): Promise<void> {
   await prisma.session.deleteMany({ where: { userId } });
 }

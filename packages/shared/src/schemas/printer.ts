@@ -101,7 +101,7 @@ export function isValidAmsSlotIndex(value: number): boolean {
 }
 
 export const amsSlotStatusSchema = z.object({
-  slotIndex: z.number().int().refine(isValidAmsSlotIndex, "Ungueltiger Slot"),
+  slotIndex: z.number().int().refine(isValidAmsSlotIndex, "Ungültiger Slot"),
   // Rohangaben des Druckers zu dieser Kammer (nicht die FilaPilot-Spule) - nur zur Anzeige/zum Abgleich beim Zuordnen.
   reportedMaterial: z.string().nullable(),
   reportedColorHex: z.string().nullable(),

@@ -36,3 +36,8 @@
   Threat-Model: keine Route, keine Eingabe von aussen; Missbrauch braeuchte Zugriff auf Umgebung/Container (und damit mehr als dieser Weg hergibt).
   Test: `tests/unit/schemaBootstrap.test.ts` (Logik mit Fake-Abhaengigkeiten, verbotene Flags, Shell-Zeichen),
   `tests/integration/schemaBootstrap.test.ts` (echte leere Datenbank wird mit allen Tabellen angelegt, zweiter Start ohne Wirkung, fremde Tabellen werden nicht angefasst).
+- **R5**: Ab 0.75.0: Vor der ersten Aenderung an einer vorhandenen Datenbank sichert die neue Version sie selbst; schlaegt das fehl, wird nichts geaendert und der Befehl bricht ab. Aeltere Sicherungen aus dem frueheren Docker-Volume werden einmalig uebernommen. Test: `scripts/test-entrypoint.sh`, `packages/backend/tests/unit/installedVersion.test.ts`
+- **R6**: Ab 0.75.0: Das Update-Skript spielt nur Versionsmarken `v*` ein. Genau ein Ordner `FilaPilot_Backup` eines Administrators im Benutzerordner wird als Sicherungsordner eingetragen. Test: `scripts/test-update-script.sh`
+- **R7**: Ab 0.75.0: Der Server laeuft im Container ohne Root-Rechte (unter dem Besitzer des Sicherungsordners bzw. `node`); nur wenn der Ordner dann nicht beschreibbar ist, mit Warnung als root. Test: `scripts/test-entrypoint.sh`
+- **R8**: Ab 0.75.0: Die Oberflaeche wird mit Schutz-Kopfzeilen ausgeliefert (Skripte nur von der eigenen Adresse, kein Einbetten, keine Referrer-Weitergabe). Test: `packages/frontend/tests/unit/securityHeaders.test.ts`
+- **R9**: Ab 0.75.0: Die Logdatei ist auf 5 x 5 MB begrenzt, `/api/health` nennt die installierte Version, alte Images werden nach einem Update entfernt. Test: `packages/backend/tests/unit/operations.test.ts`

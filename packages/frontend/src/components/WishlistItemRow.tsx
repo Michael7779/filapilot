@@ -4,7 +4,7 @@ import { isColorOfferedByCatalog, type WishlistItem, type WishlistShopInfo, type
 import { formatEuro } from "../lib/formatEuro.js";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { WishlistAvailabilityBadge } from "./WishlistAvailabilityBadge.js";
 import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 import { WishlistAccessoryTag } from "./WishlistAccessoryTag.js";

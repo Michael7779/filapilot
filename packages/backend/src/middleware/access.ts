@@ -17,5 +17,5 @@ function requireArea(area: keyof UserAccess, message: string) {
   return [requireAuth, requirePasswordAlreadyChanged, check] as const;
 }
 
-export const requireFilamentAccess = requireArea("filament", "Die Filamentverwaltung ist fuer dieses Konto nicht freigegeben.");
-export const requireSizzleAccess = requireArea("sizzle", "Die SizzleBrothers-Wunschliste ist fuer dieses Konto nicht freigegeben.");
+export const requireFilamentAccess = requireArea("filament", "Die Filamentverwaltung ist für dieses Konto nicht freigegeben.");
+export const requireSizzleAccess = requireArea("sizzle", "Die SizzleBrothers-Wunschliste ist für dieses Konto nicht freigegeben.");

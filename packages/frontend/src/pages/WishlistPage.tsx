@@ -1,3 +1,4 @@
+import { WishlistTabBar, type WishlistTab } from "../components/WishlistTabBar.js";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -25,7 +26,6 @@ import { WishlistOrderImportModal } from "../components/WishlistOrderImportModal
 import { WishlistOrderView, type BulkPatch } from "../components/WishlistOrderView.js";
 import { WishlistSettlementView } from "../components/WishlistSettlementView.js";
 
-type WishlistTab = "list" | "order" | "settlement";
 
 // Ersetzt die Nebenkosten eines Herstellers in der Liste (oder fuegt sie hinzu)
 function withCost(costs: readonly WishlistOrderCost[], saved: WishlistOrderCost): WishlistOrderCost[] {
@@ -192,19 +192,6 @@ export function WishlistPage(): React.JSX.Element {
   const orderCount = items ? items.filter((item) => item.inOrder).length : 0;
   const deliverable = items ? deliverableWishes(items, shop) : { ready: [], undecided: 0 };
 
-  const tabButton = (value: WishlistTab, label: string): React.JSX.Element => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === value}
-      onClick={() => setTab(value)}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium md:px-4 ${tab === value ? "text-white" : "text-[var(--color-text-secondary)]"}`}
-      style={tab === value ? { backgroundColor: "var(--accent)" } : undefined}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -212,27 +199,7 @@ export function WishlistPage(): React.JSX.Element {
         <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.hint")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex gap-1 rounded-xl border border-[var(--color-border)] bg-white p-1">
-          {tabButton("list", t("wishlist.tabs.list"))}
-          {tabButton("order", t("wishlist.tabs.order", { count: orderCount }))}
-          {tabButton("settlement", t("wishlist.tabs.settlement"))}
-        </div>
-        {tab !== "settlement" && (
-          <button
-            type="button"
-            onClick={startAdd}
-            aria-label={t("wishlist.addTitle")}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white md:px-4"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M10 4v12M4 10h12" />
-            </svg>
-            <span className="hidden md:inline">{t("wishlist.addTitle")}</span>
-          </button>
-        )}
-      </div>
+      <WishlistTabBar tab={tab} setTab={setTab} orderCount={orderCount} startAdd={startAdd} />
 
       {formOpen && <WishlistForm editing={editing} onSaved={async () => { closeForm(); await load(); }} onClose={closeForm} />}
 

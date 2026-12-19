@@ -42,10 +42,12 @@ async function prepare(workerId) {
   const url = workerDatabaseUrl(databaseUrl, workerId);
   const name = new URL(url).pathname.slice(1);
   const env = { ...process.env, DATABASE_URL: url };
-  const pushed = await run([prismaCli, "db", "push", "--skip-generate", "--accept-data-loss"], { env, quiet: true });
+  // Bewusst ohne Freigabe fuer Datenverlust: passt eine alte Testdatenbank nicht mehr zum Schema, bricht der Lauf ab, statt
+  // etwas zu loeschen (dann die Testdatenbanken "..._w<n>" von Hand neu anlegen).
+  const pushed = await run([prismaCli, "db", "push"], { env, quiet: true });
   const tuned =
     pushed.code === 0
-      ? await run([prismaCli, "db", "execute", "--url", url, "--stdin"], { env, quiet: true, input: `ALTER DATABASE "${name}" SET synchronous_commit = off;` })
+      ? await run([prismaCli, "db", "execute", "--stdin"], { env, quiet: true, input: `ALTER DATABASE "${name}" SET synchronous_commit = off;` })
       : pushed;
   if (tuned.code !== 0) {
     throw new Error(`Testdatenbank ${name} liess sich nicht vorbereiten:\n${tuned.output}`);

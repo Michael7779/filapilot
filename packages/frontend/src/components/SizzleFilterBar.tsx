@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { SizzleWishFilter } from "../lib/sizzleWishFilter.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 interface SizzleFilterBarProps {
   filter: SizzleWishFilter;

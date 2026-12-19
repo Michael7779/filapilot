@@ -1,15 +1,8 @@
 import type { BambuSpool, BambuSyncDecisions, BambuSyncSummary } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
-import {
-  buildImportContext,
-  createSpoolFromCloud,
-  flushAuditEvents,
-  mapBambuSpool,
-  noteToAdopt,
-  type ImportContext,
-  type MappedSpool,
-  type SpoolAuditEvent
-} from "./bambuImportService.js";
+import { buildImportContext, createSpoolFromCloud, flushAuditEvents, type ImportContext } from "./bambuImportService.js";
+import { mapBambuSpool, noteToAdopt, type MappedSpool } from "./bambuSpoolMapping.js";
+import { type SpoolAuditEvent } from "./bambuImportPreview.js";
 import { applyDecision, questionForNewSpool } from "./bambuSyncQuestions.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import type { AuditActor } from "./auditService.js";
@@ -232,13 +225,13 @@ export async function syncInventoryFromCloud(
 export function describeSync(summary: BambuSyncSummary): string {
   const parts = [`${summary.created} neu`, `${summary.updated} aktualisiert`, `${summary.archived} archiviert`];
   if (summary.linked > 0) {
-    parts.push(`${summary.linked} mit vorhandener ungeoeffneter Spule verknuepft`);
+    parts.push(`${summary.linked} mit vorhandener ungeöffneter Spule verknüpft`);
   }
   if (summary.restored > 0) {
     parts.push(`${summary.restored} wiederhergestellt`);
   }
   if (summary.pending.length > 0) {
-    parts.push(`${summary.pending.length} warten auf Zuordnung zu einer ungeoeffneten Spule`);
+    parts.push(`${summary.pending.length} warten auf Zuordnung zu einer ungeöffneten Spule`);
   }
   if (summary.archiveBlocked) {
     parts.push("Archivieren übersprungen (ungewöhnlich viele fehlen in der Cloud)");

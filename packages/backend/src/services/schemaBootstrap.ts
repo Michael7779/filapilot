@@ -18,7 +18,7 @@ export interface SchemaBootstrapDependencies {
 export function buildPushCommand(): { command: string; args: string[] } {
   // Das Prisma-Programm direkt ueber Node starten (nicht ueber node_modules/.bin): funktioniert auf Linux und Windows ohne Shell.
   const prismaCli = createRequire(import.meta.url).resolve("prisma/build/index.js");
-  return { command: process.execPath, args: [prismaCli, "db", "push", "--schema=prisma/schema.prisma", "--skip-generate"] };
+  return { command: process.execPath, args: [prismaCli, "db", "push", "--schema=prisma/schema.prisma"] };
 }
 
 export async function pushSchemaWithCli(databaseUrl: string | undefined = process.env.DATABASE_URL): Promise<void> {

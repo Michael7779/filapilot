@@ -82,3 +82,9 @@ wirklich verschickt wurde).
   Kodierung) oder mit nicht unterstuetztem Zeichensatz liefert 400 `VALIDATION_ERROR` ohne Stack-Trace und ohne
   Eintrag im Fehler-Log (vorher: 500 `INTERNAL_ERROR` samt Log-Eintrag, anonym ausloesbar); `gzip` und `deflate`
   werden weiter dekodiert. Test: `packages/backend/tests/security/requestEncoding.test.ts`
+- **R17**: Fehlversuche werden zusaetzlich je Benutzername gezaehlt (15 in 15 Minuten, danach 429), egal von welcher Adresse; erfolgreiche Anmeldungen zaehlen nicht. Hinter nginx zaehlt nur die vom Proxy gesetzte Absenderadresse (`TRUST_PROXY_HOPS`). Test: `packages/backend/tests/unit/loginRateLimit.test.ts`
+- **R18**: Passwort aendern beendet alle anderen Sitzungen und verwirft einen offenen Ruecksetz-Link; Ruecksetzen per Link beendet alle Sitzungen. Test: `packages/backend/tests/security/sessionRevocation.test.ts`
+- **R19**: Der Ruecksetz-Link steht nie im Log. Ohne E-Mail setzt `node dist/scripts/resetPassword.js [name]` (ohne Angabe: Super-Admin) ein Start-Passwort mit Zwangswechsel und beendet alle Sitzungen. Test: `packages/backend/tests/security/resetLinkNotLogged.test.ts`
+- **R20**: Aendernde Anfragen und der Aufbau der Live-Verbindung werden nur von der eigenen Oberflaeche angenommen (403 bei fremder Herkunft, auch anderer Port desselben Servers). Test: `packages/backend/tests/security/originCheck.test.ts`, `packages/backend/tests/unit/sameOrigin.test.ts`
+- **R21**: Abgelaufene Sitzungen werden beim Start und danach taeglich geloescht. Test: `packages/backend/tests/integration/sessionCleanup.test.ts`
+- **R22**: Anfragen mit anderer Kodierung als identity/gzip/deflate werden vor dem Lesen abgewiesen (400); eine Anfrage ohne Inhalt gilt als leeres Objekt. Test: `packages/backend/tests/security/requestEncoding.test.ts`, `packages/backend/tests/unit/requestEncodingCheck.test.ts`, `packages/backend/tests/unit/defaultEmptyBody.test.ts`

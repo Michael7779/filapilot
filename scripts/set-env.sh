@@ -33,8 +33,14 @@ case "$KEY" in
       exit 1
     fi
     ;;
+  BACKUP_HOST_DIR)
+    if [ ! -d "$VALUE" ] || [ "${VALUE#/}" = "$VALUE" ]; then
+      echo "FEHLER: Der Sicherungsordner muss ein vorhandener Ordner mit vollstaendigem Pfad sein." >&2
+      exit 1
+    fi
+    ;;
   *)
-    echo "FEHLER: Erlaubt sind nur FRONTEND_ORIGIN und FRONTEND_PORT (bekommen: '$KEY')." >&2
+    echo "FEHLER: Erlaubt sind nur FRONTEND_ORIGIN, FRONTEND_PORT und BACKUP_HOST_DIR (bekommen: '$KEY')." >&2
     exit 1
     ;;
 esac

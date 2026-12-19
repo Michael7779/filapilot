@@ -3,7 +3,7 @@ import { sizzleProductLabel, sizzleWishPriceCents, type SizzleWish, type Wishlis
 import { formatEuro } from "../lib/formatEuro.js";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { SizzleThumb } from "./SizzleThumb.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 interface SizzleWishRowProps {
   wish: SizzleWish;

@@ -1,12 +1,6 @@
 import type { BambuSyncQuestion } from "@filapilot/shared";
-import {
-  createSpoolFromCloud,
-  findCatalogMaterial,
-  findManufacturerId,
-  linkExistingUnopenedSpool,
-  type ImportContext,
-  type MappedSpool
-} from "./bambuImportService.js";
+import { createSpoolFromCloud, findCatalogMaterial, findManufacturerId, linkExistingUnopenedSpool, type ImportContext } from "./bambuImportService.js";
+import { type MappedSpool } from "./bambuSpoolMapping.js";
 import { findArchivedCloudCandidates, isFullSpool, restoreArchivedSpool } from "./archivedSpoolRestore.js";
 import { findUnopenedCandidates, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
 

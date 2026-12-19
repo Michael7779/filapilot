@@ -4,7 +4,7 @@ import type { WishlistStockPreview, WishlistStockResult } from "@filapilot/share
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { todayInput } from "../lib/spoolFields.js";
 import { defaultStockChoices, selectedStockEntries, stockSummary, suggestedPurchaseDate, type StockChoices } from "../lib/wishlistStock.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { WishlistStockList } from "./WishlistStockList.js";
 
 interface WishlistStockModalProps {

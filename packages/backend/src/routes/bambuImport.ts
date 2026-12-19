@@ -14,7 +14,9 @@ import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from
 import { bambuRateLimiter } from "../middleware/rateLimit.js";
 import { actorFromRequest, recordAudit } from "../services/auditService.js";
 import { getBambuCloudClient, logBambuFailure } from "../services/bambuCloudClient.js";
-import { buildPreview, importSelected, parseBambuHits, toAppError } from "../services/bambuImportService.js";
+import { buildPreview } from "../services/bambuImportPreview.js";
+import { importSelected } from "../services/bambuImportService.js";
+import { parseBambuHits, toAppError } from "../services/bambuSpoolMapping.js";
 import {
   RESEND_COOLDOWN_MS,
   createSession,

@@ -1,5 +1,5 @@
 // Die IP-Adressen sind Testdaten; die Verbindung ist nachgebaut, dorthin wird nichts aufgebaut.
-/* eslint-disable sonarjs/no-hardcoded-ip */
+ 
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

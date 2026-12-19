@@ -17,7 +17,7 @@ Vier Stationen bringen dich zur fertigen App:
 1. **Grundinstallation** (Teil A–E) — Pakete installieren, App-Dateien von GitHub laden, Konfiguration erzeugen,
    Container bauen lassen und den ersten Administrator anlegen. Danach ist FilaPilot in deinem WLAN nutzbar.
 2. **Updates einrichten** — Eine Aufgabe im Aufgabenplaner holt neue Versionen automatisch. Deine Daten bleiben dabei
-   unberührt.
+   erhalten, und vor jedem Update wird die Datenbank gesichert.
 3. **Externer Zugriff** (Teil F, *optional*) — Nur nötig, wenn du auch unterwegs auf FilaPilot zugreifen willst:
    eigene Adresse (DDNS), Zertifikat, Reverse-Proxy und Portfreigabe im Router.
 4. **Feinschliff** — E-Mail-Versand einrichten und Sicherungen verstehen.
@@ -211,8 +211,9 @@ cd /volume1/docker/filapilot
 bash scripts/update-synology.sh
 ```
 
-Was das Skript tut: Es prüft, ob auf GitHub etwas Neues liegt. Wenn nicht, passiert nichts. Wenn ja, lädt es die
-Änderungen, baut die Container neu, startet sie und gleicht die Datenbank-Struktur automatisch ab.
+Was das Skript tut: Es prüft, ob auf GitHub eine neue, freigegebene Version liegt. Wenn nicht, passiert nichts. Wenn
+ja, lädt es sie, baut die Container neu, sichert die Datenbank, gleicht die Datenbank-Struktur ab und startet die neue
+Version. Klappt die Sicherung nicht, bricht das Update ab und die bisherige Version läuft weiter.
 
 **Zeitplan:** Am besten gleich einen Zeitplan einstellen, z. B. **wöchentlich nachts** (Reiter **Zeitplan** →
 **Täglich/Wöchentlich**, Uhrzeit z. B. 03:30). Du kannst die Aufgabe jederzeit auch von Hand starten
@@ -398,13 +399,33 @@ jederzeit aufhören zu funktionieren. Klappt die Anmeldung nicht, gibt es unten 
 ### Sicherungen
 
 FilaPilot legt jede Nacht automatisch eine Sicherung an (Datenbank und Fotos) und behält die letzten 14 (einstellbar
-unter **Einstellungen → System**). Diese Sicherungen liegen **auf der NAS im FilaPilot-Container**. Sie schützen dich
-vor Bedienfehlern, aber nicht, wenn die NAS selbst ausfällt.
+unter **Einstellungen → System**). Zusätzlich sichert jede neue Version vor dem Umbau die Datenbank. Die Dateien liegen
+auf der NAS im Ordner `docker/filapilot/backups`.
 
-> **Lade Sicherungen regelmäßig herunter**
+#### Sicherungen in deinen Benutzerordner legen (empfohlen)
+
+So kann Hyper Backup sie mitsichern und du siehst sie in der File Station:
+
+1. Falls noch nicht aktiv: **Systemsteuerung → Benutzer & Gruppe → Erweitert → Benutzer-Home → Benutzer-Home-Dienst
+   aktivieren**.
+2. In der File Station in deinem Benutzerordner `home` einen Ordner mit genau dem Namen `FilaPilot_Backup` anlegen.
+3. Beim nächsten Lauf der Update-Aufgabe (oder von Hand über **Ausführen**) verwendet FilaPilot diesen Ordner und
+   kopiert die vorhandenen Sicherungen dorthin.
+
+Das klappt, wenn es genau **einen** Ordner mit diesem Namen gibt und er einem Administrator der NAS gehört. Soll es ein
+anderer Ordner sein, lege ihn selbst fest (und kopiere vorhandene Sicherungen von Hand dorthin):
+
+```bash
+cd /volume1/docker/filapilot
+bash scripts/set-env.sh BACKUP_HOST_DIR /volume1/<Freigabeordner>/<Ordner>
+docker compose up -d
+```
+
+> **Eine Sicherung außerhalb der NAS gehört dazu**
 >
-> Klicke unter **Einstellungen → System** bei einer Sicherung auf **Herunterladen** und bewahre die Datei außerhalb der
-> NAS auf (PC, Cloud-Speicher, USB-Stick). Sie enthält alle Daten inklusive Passwort-Hashes — sicher aufbewahren.
+> Sichere den Ordner mit Hyper Backup auf ein anderes Gerät oder lade unter **Einstellungen → System** regelmäßig eine
+> Sicherung herunter (nur der Super-Admin, also der erste Benutzer, darf das). Die Dateien enthalten alle Daten
+> inklusive Passwort-Hashes — sicher aufbewahren.
 
 **Sicherung wiederherstellen** (z. B. nach einem Umzug oder Fehler): **Einstellungen → System → Vorhandene Sicherungen
 → Wiederherstellen**. Vorher legt FilaPilot automatisch eine Sicherung des aktuellen Stands an, und bei einem Fehler
@@ -417,7 +438,8 @@ bleibt alles unverändert.
    vorläufige Zugang wird gleich ersetzt).
 3. Unter **Einstellungen → System → Sicherung hochladen** die `.tar`-Datei hochladen, dann bei der Sicherung auf
    **Wiederherstellen** klicken und mit den Zugangsdaten der **alten** Installation anmelden.
-4. Das E-Mail-Passwort einmal neu eintragen (es ist mit einem Schlüssel der alten Installation verschlüsselt).
+4. Das E-Mail-Passwort, die Zugangscodes der lokal angebundenen Drucker und eine gemerkte Bambu-Cloud-Verbindung einmal
+   neu eintragen (sie sind mit einem Schlüssel der alten Installation verschlüsselt).
 
 ---
 
@@ -475,8 +497,18 @@ klicken — der Browser hebt sich alte Seiten auf.
 
 Prüfe unter **Einstellungen → System → E-Mail (SMTP)** die Angaben mit **Test-E-Mail an mich senden**. Kommt die
 E-Mail an, aber der Link führt zu einer falschen Adresse, stimmt `FRONTEND_ORIGIN` nicht — siehe Teil F, Schritt 6.
-Ohne E-Mail-Server steht der Passwort-Reset-Link im **Protokoll des Backend-Containers** (Container Manager →
-Container → `backend` → Protokoll).
+Ohne E-Mail-Server gibt es keinen Link: Ein Administrator setzt das Passwort unter **Einstellungen → Benutzer** zurück
+(siehe auch „Ich habe mein Administrator-Passwort vergessen“).
+
+### Beim Anmelden oder Speichern steht „Diese Anfrage kommt nicht von der FilaPilot-Oberfläche“.
+
+FilaPilot nimmt Änderungen nur von seiner eigenen Adresse an. Meist verändert ein vorgeschalteter Reverse-Proxy die
+Adresse. Trage die Adresse, die im Browser steht, als `FRONTEND_ORIGIN` ein (Teil F, Schritt 6).
+
+### Ich bin nach zu vielen falschen Passwörtern gesperrt.
+
+Nach 15 Fehlversuchen für denselben Benutzernamen ist die Anmeldung für diesen Namen 15 Minuten gesperrt. Danach geht
+es wieder.
 
 ### Ein neuer Benutzer sieht keine Spulen und keine Drucker.
 
@@ -487,6 +519,18 @@ Mitglieder** hinzu, oder der Benutzer legt selbst ein Lager an.
 
 Solange der E-Mail-Versand eingerichtet ist, geht es über **Passwort vergessen** auf der Anmeldeseite. Sonst kann ein
 anderer Administrator dein Passwort unter **Einstellungen → Benutzer** zurücksetzen.
+
+Geht beides nicht, hilft der Notfall-Befehl auf dem Server. Auf der Synology am einfachsten über **Systemsteuerung →
+Aufgabenplaner → Erstellen → Geplante Aufgabe → Benutzerdefiniertes Skript** (Benutzer `root`, einmal mit **Ausführen**
+starten, danach die Aufgabe wieder löschen):
+
+```bash
+cd /volume1/docker/filapilot && docker compose exec -T backend node dist/scripts/resetPassword.js > passwort-neu.txt 2>&1
+```
+
+In der File Station liegt danach im Projektordner die Datei `passwort-neu.txt` mit Benutzername und Start-Passwort.
+Anmelden, eigenes Passwort vergeben und die Datei **löschen**. Ohne weitere Angabe trifft der Befehl den Super-Admin;
+für ein anderes Konto den Benutzernamen an den Befehl hängen (vor das `>`).
 
 ### Foto- oder Sicherungs-Upload klappt im WLAN, aber nicht von unterwegs.
 

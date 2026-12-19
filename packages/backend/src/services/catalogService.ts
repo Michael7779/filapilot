@@ -60,7 +60,7 @@ async function seedCatalog(): Promise<void> {
       actor: SYSTEM_ACTOR,
       action: "EVENT",
       area: "MATERIAL",
-      description: `Mitgelieferte Vorlagen eingespielt: ${missing.length} Materialien ergaenzt`
+      description: `Mitgelieferte Vorlagen eingespielt: ${missing.length} Materialien ergänzt`
     });
   }
 
@@ -82,7 +82,7 @@ async function seedCatalog(): Promise<void> {
       actor: SYSTEM_ACTOR,
       action: "EVENT",
       area: "MATERIAL",
-      description: `Dichte aus Vorlage nachgetragen: ${toBackfill.length} Materialien ergaenzt`
+      description: `Dichte aus Vorlage nachgetragen: ${toBackfill.length} Materialien ergänzt`
     });
   }
   const pricesToBackfill = existing.flatMap((material) => {
@@ -100,7 +100,7 @@ async function seedCatalog(): Promise<void> {
       actor: SYSTEM_ACTOR,
       action: "EVENT",
       area: "MATERIAL",
-      description: `Richtpreise aus Vorlage nachgetragen: ${pricesToBackfill.length} Materialien ergaenzt`
+      description: `Richtpreise aus Vorlage nachgetragen: ${pricesToBackfill.length} Materialien ergänzt`
     });
   }
   // Bei jeder neuen Katalog-Version (0.28.0, 0.73.0): aeltere Cloud-Importe bekommen den Shop-Farbnamen (nur automatisch vergebene Namen).

@@ -1,9 +1,9 @@
 # FilaPilot
 
 Selbst-gehostete Filament-Verwaltung für 3D-Drucker: manuelle Spulen-Pflege plus automatisches
-Auslesen von Bambu-Lab-Druckern (AMS-Füllstand, Druckstatus) über die lokale MQTT-Schnittstelle
-des Druckers — kein Cloud-Umweg. Für kleine Teams (2-5 Nutzer), gedacht zum Betrieb auf einer
-eigenen Synology (oder jedem anderen Docker-Host).
+Auslesen von Bambu-Lab-Druckern (AMS-Füllstand, Druckstatus) — je Drucker entweder direkt im
+eigenen Netz (MQTT) oder über die Bambu-Cloud. Für kleine Teams (2-5 Nutzer), gedacht zum Betrieb
+auf einer eigenen Synology (oder jedem anderen Docker-Host).
 
 Jede Installation ist eine unabhängige Instanz — es gibt keinen zentralen Server. Wer FilaPilot
 nutzen will, installiert es auf seiner eigenen Hardware.
@@ -19,7 +19,8 @@ nutzen will, installiert es auf seiner eigenen Hardware.
 - Statistik-Dashboard (Verbrauch, Kosten, Material-Verteilung)
 - QR-Label-Druck pro Spule
 - Pro Konto anpassbare Akzentfarbe
-- Mehrsprachig (Deutsch/Englisch)
+- Wunschliste für Sammelbestellungen, Filament-Vergleich mit Beratung, Import aus Spoolman, Export als Excel/CSV/JSON
+- Oberfläche auf Deutsch (englische Texte sind vorbereitet, ein Umschalter fehlt noch)
 - Als PWA installierbar (Desktop + Smartphone-Homescreen)
 - Tägliches automatisches Backup + manuelles Backup/Restore für den Umzug auf eine neue Instanz
 
@@ -73,8 +74,11 @@ und das SMTP-Passwort werden nie protokolliert. Wie lange Einträge aufbewahrt w
 
 ## Backup und Wiederherstellung
 
-Unter **Einstellungen → System** legt FilaPilot täglich automatisch eine Sicherung an (Datenbank + hochgeladene
-Dateien) und listet alle vorhandenen Sicherungen. Mit **Wiederherstellen** wird der Stand einer Sicherung
+FilaPilot legt täglich automatisch eine Sicherung an (Datenbank + hochgeladene Dateien). Sie liegt auf dem Server im
+Ordner `backups` des Projekts oder in dem Ordner, den `BACKUP_HOST_DIR` in der `.env` nennt. Auf der Synology genügt
+ein Ordner `FilaPilot_Backup` im eigenen Benutzerordner eines Administrators: Das Update-Skript verwendet ihn dann
+von selbst, und Hyper Backup kann ihn mitsichern. Herunterladen, Hochladen und Wiederherstellen darf nur der
+Super-Admin (erster Benutzer). Unter **Einstellungen → System** stehen alle vorhandenen Sicherungen. Mit **Wiederherstellen** wird der Stand einer Sicherung
 eingespielt: Vorher wird automatisch eine Sicherung des aktuellen Stands angelegt, das Einspielen läuft in einer
 Transaktion (bei einem Fehler bleibt alles unverändert), und danach gelten Benutzer und Passwörter aus der
 Sicherung.
@@ -104,10 +108,10 @@ Auf der Synology per Aufgabenplanung regelmäßig ausführen lassen (siehe
 ./scripts/update-synology.sh
 ```
 
-Prüft, ob es einen neueren Stand auf `main` gibt, baut das Image bei Bedarf neu und gleicht danach
-automatisch das Datenbank-Schema ab (`prisma db push`, mit dem frisch gebauten Image gegen die
-laufende Datenbank — der bisherige Backend-Container läuft dabei unverändert weiter), bevor die
-Container neu gestartet werden. So läuft der neue Programmcode nie gegen eine noch nicht
+Installiert wird nur eine **freigegebene Version** (Versionsmarke `vX.Y.Z` auf GitHub), nicht jeder Zwischenstand
+auf `main`. Gibt es eine neuere, baut das Skript die Images neu; die neue Version sichert zuerst die Datenbank und
+gleicht dann das Datenbank-Schema ab (`prisma db push`, während der bisherige Backend-Container unverändert
+weiterläuft), bevor die Container neu gestartet werden. So läuft der neue Programmcode nie gegen eine noch nicht
 abgeglichene Datenbank. Rein additive Schema-Änderungen (neue Tabelle/Spalte) laufen dabei ohne
 Rückfrage durch. Bricht das Skript mit einem Fehler zu einer "nicht ausführbaren" Schema-Änderung
 ab (z.B. eine neue Pflichtspalte auf einer Tabelle mit bestehenden Zeilen), bleibt die bisherige
@@ -122,10 +126,13 @@ Details zu Tech-Stack, Architektur-Regeln und Sicherheits-Disziplin stehen in
 
 ```bash
 pnpm install
-pnpm --filter @filapilot/backend exec prisma db push   # gegen eine lokale Postgres
+pnpm --filter @filapilot/backend exec prisma db push   # gegen eine lokale Postgres (DATABASE_URL gesetzt)
 pnpm dev:backend
 pnpm dev:frontend
 ```
+
+Voraussetzung: Node.js 24 und pnpm. Prüfungen (laufen auch automatisch auf GitHub): `pnpm typecheck`, `pnpm lint`,
+`pnpm test`, `pnpm --filter @filapilot/backend test:mutation`, `bash scripts/test-update-script.sh`.
 
 ## Lizenz
 

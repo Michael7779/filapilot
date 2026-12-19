@@ -1,3 +1,4 @@
+import { isUniqueViolation } from "../lib/prismaErrors.js";
 import { Router } from "express";
 import { z } from "zod";
 import { createCustomFieldDefinitionInputSchema, type CustomFieldDefinition } from "@filapilot/shared";
@@ -39,7 +40,7 @@ customFieldDefinitionsRouter.post(
   asyncHandler(async (req, res) => {
     const input = createCustomFieldDefinitionInputSchema.parse(req.body);
     const created = await prisma.customFieldDefinition.create({ data: input }).catch((err: unknown) => {
-      if (err instanceof Error && err.message.includes("Unique constraint")) {
+      if (isUniqueViolation(err)) {
         throw new AppError("CONFLICT", "Ein Zusatzfeld mit diesem Namen existiert bereits.");
       }
       throw err;

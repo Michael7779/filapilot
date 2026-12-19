@@ -5,7 +5,7 @@ import { toDeliveryChoice, type ImportChoices, type LineChoice } from "../lib/or
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { ColorDot } from "./SpoolViews.js";
 import { WishlistGiftTag } from "./WishlistGiftTag.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 
 interface WishlistOrderImportListProps {
   preview: OrderImportPreview;

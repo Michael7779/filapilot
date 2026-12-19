@@ -74,7 +74,7 @@ describe("parseShopifyProducts", () => {
 
   it("nimmt nur https-Bilder (kein javascript:, kein http:)", () => {
     // Bewusst unsichere Adressen als Testeingaben: genau sie muessen abgelehnt werden.
-    // eslint-disable-next-line sonarjs/code-eval, sonarjs/no-clear-text-protocols
+    // eslint-disable-next-line sonarjs/code-eval
     for (const src of ["javascript:alert(1)", "http://cdn.shopify.com/x.webp", "data:image/png;base64,AAAA", "kein url"]) {
       const { variants } = parseShopifyProducts({ products: [shopProduct({ images: [{ src }] })] });
       assert.equal(variants[0]?.imageUrl, null, src);

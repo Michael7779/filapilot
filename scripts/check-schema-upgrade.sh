@@ -20,10 +20,14 @@ cat > "$WORK/run.sh" <<'INNER'
 set -uo pipefail
 export PGPASSWORD=filapilot
 apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq postgresql-client openssl >/dev/null 2>&1
-mkdir -p /tmp/p && cd /tmp/p && npm init -y >/dev/null 2>&1 && npm i prisma@6 >/dev/null 2>&1
+mkdir -p /tmp/p && cd /tmp/p && npm init -y >/dev/null 2>&1 && npm i prisma@7 >/dev/null 2>&1
+# Ab Prisma 7 steht die Adresse in der Konfiguration, nicht mehr im Schema (aeltere Staende haben noch eine "url"-Zeile).
+printf 'module.exports = { datasource: { url: process.env.DATABASE_URL } };\n' > prisma.config.js
+sed '/^[[:space:]]*url[[:space:]]*=/d' /w/old.prisma > old.prisma
+sed '/^[[:space:]]*url[[:space:]]*=/d' /w/new.prisma > new.prisma
 psql -h filapilot-test-db -U filapilot -d postgres -q -c "DROP DATABASE IF EXISTS fp_upgrade_check" -c "CREATE DATABASE fp_upgrade_check"
 export DATABASE_URL=postgresql://filapilot:filapilot@filapilot-test-db:5432/fp_upgrade_check
-npx prisma db push --schema=/w/old.prisma --skip-generate >/dev/null 2>&1 || { echo "FEHLER: altes Schema liess sich nicht einspielen"; exit 2; }
+npx prisma db push --schema=old.prisma >/dev/null 2>&1 || { echo "FEHLER: altes Schema liess sich nicht einspielen"; exit 2; }
 # Beispieldaten in den Tabellen, die es im alten Stand sicher gibt (Benutzer, Hersteller, Material, Spule, Drucker). Ab dem
 # Stand mit Lagern gehoeren Spulen und Drucker immer zu einem Lager - dann werden sie gleich mit Lager angelegt. Jeder Fehler
 # bricht ab: ohne Zeilen in den Tabellen wuerde das Gate "OK" melden, ohne etwas geprueft zu haben.
@@ -52,7 +56,7 @@ DO \$\$ BEGIN
   END IF;
 END \$\$;
 SQL
-OUT="$(npx prisma db push --schema=/w/new.prisma --skip-generate 2>&1)"
+OUT="$(npx prisma db push --schema=new.prisma 2>&1)"
 psql -h filapilot-test-db -U filapilot -d postgres -q -c "DROP DATABASE IF EXISTS fp_upgrade_check"
 if echo "$OUT" | grep -q "in sync"; then
   echo "OK: Das neue Schema laesst sich ohne --accept-data-loss auf eine gefuellte Datenbank einspielen."
@@ -61,4 +65,4 @@ else
 fi
 INNER
 
-MSYS_NO_PATHCONV=1 docker run --rm --network filapilot-test-net -v "$(cd "$WORK" && pwd -W 2>/dev/null || pwd):/w:ro" node:22-slim bash /w/run.sh
+MSYS_NO_PATHCONV=1 docker run --rm --network filapilot-test-net -v "$(cd "$WORK" && pwd -W 2>/dev/null || pwd):/w:ro" node:24-bookworm-slim bash /w/run.sh

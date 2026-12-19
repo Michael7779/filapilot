@@ -19,14 +19,14 @@ export const BAMBU_AUTO_SYNC_OPTIONS = [0, 60, 180, 360, 720, 1440] as const;
 export const bambuAutoSyncMinutesSchema = z
   .number()
   .int()
-  .refine((value) => (BAMBU_AUTO_SYNC_OPTIONS as readonly number[]).includes(value), "Ungueltiges Intervall");
+  .refine((value) => (BAMBU_AUTO_SYNC_OPTIONS as readonly number[]).includes(value), "Ungültiges Intervall");
 
 // Wie lange eine Anmeldung gueltig bleibt (Tage), bevor sich der Nutzer neu anmelden muss.
 export const SESSION_EXPIRY_DAY_OPTIONS = [7, 14, 30, 60, 90] as const;
 export const sessionExpiryDaysSchema = z
   .number()
   .int()
-  .refine((value) => (SESSION_EXPIRY_DAY_OPTIONS as readonly number[]).includes(value), "Ungueltige Dauer");
+  .refine((value) => (SESSION_EXPIRY_DAY_OPTIONS as readonly number[]).includes(value), "Ungültige Dauer");
 
 export const settingsSchema = z.object({
   photoUploadEnabled: z.boolean(),

@@ -31,7 +31,7 @@ wishlistClearRouter.delete(
         actor: actorFromRequest(req),
         action: "DELETE",
         area: "WISHLIST",
-        description: `Wunschliste geleert (${removed.length} Eintraege)`,
+        description: `Wunschliste geleert (${removed.length} Einträge)`,
         before: Object.fromEntries(removed.map((item, index) => [`#${index + 1}`, `${item.quantity}x ${item.title} (${item.addedByName})`]))
       });
     }
@@ -68,7 +68,7 @@ wishlistClearRouter.post(
         actor: actorFromRequest(req),
         action: "DELETE",
         area: "WISHLIST",
-        description: `Bestellung erledigt (${removed.length} Eintraege geloescht)`,
+        description: `Bestellung erledigt (${removed.length} Einträge gelöscht)`,
         before: Object.fromEntries(removed.map((item, index) => [`#${index + 1}`, `${item.quantity}x ${item.title} (${item.addedByName})`]))
       });
     }

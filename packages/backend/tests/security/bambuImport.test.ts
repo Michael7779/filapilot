@@ -3,11 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import {
-  BambuCloudError,
-  setBambuCloudClientForTests,
-  type BambuCloudClient
-} from "../../src/services/bambuCloudClient.js";
+import { BambuCloudError, setBambuCloudClientForTests, type BambuCloudClient } from "../../src/services/bambuCloudClient.js";
 import {
   clearSessionsForTests,
   RESEND_COOLDOWN_MS,

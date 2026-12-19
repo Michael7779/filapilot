@@ -1,24 +1,20 @@
+import { isRecordNotFound } from "../lib/prismaErrors.js";
 import { Router } from "express";
 import { z } from "zod";
 import {
   createSpoolInputSchema,
-  CustomFieldValidationError,
   spoolArchiveFilterSchema,
   updateSpoolInputSchema,
-  validateCustomFieldValues,
-  type CustomFieldValues,
-  type RawCustomFieldValues,
   type SpoolArchiveFilter
 } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData, AppError } from "../lib/apiResult.js";
-import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
+import { getAuthenticatedUser } from "../middleware/auth.js";
 import { toPublicSpool, toPublicSpoolWithRelations } from "../lib/mappers.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { actorFromRequest, recordAudit, recordUpdate, listEntityHistory } from "../services/auditService.js";
-import { deletePhoto } from "../services/spoolPhotoService.js";
 import { recordWeightChange } from "../services/spoolWeightLog.js";
 import { spoolsToCsv, spoolsToXlsx } from "../services/spoolExportService.js";
 import {
@@ -26,73 +22,21 @@ import {
   requireAccessToObjectInventory,
   requireInventoryRole
 } from "../services/inventoryAccess.js";
+import { requireActiveUser, idParamSchema, SPOOL_INCLUDE, inventoryOf, findSpoolOrThrow } from "./spoolShared.js";
+import { assertMaterialExists, assertMaterialMatchesManufacturer, assertManufacturerExists, resolveCustomFields } from "../services/spoolValidation.js";
 
 export const spoolsRouter = Router();
 
-const requireActiveUser = [requireAuth, requirePasswordAlreadyChanged] as const;
-const idParamSchema = z.string().uuid();
 const listQuerySchema = z.object({
   inventoryId: z.union([z.literal("all"), z.string().uuid()]),
   archived: spoolArchiveFilterSchema.default("exclude")
 });
+
 function archiveWhere(filter: SpoolArchiveFilter): { archivedAt?: null | { not: null } } {
   if (filter === "exclude") {
     return { archivedAt: null };
   }
   return filter === "only" ? { archivedAt: { not: null } } : {};
-}
-
-const SPOOL_INCLUDE = { material: true, manufacturer: true, inventory: true } as const;
-
-async function assertMaterialExists(materialId: string): Promise<void> {
-  const material = await prisma.material.findUnique({ where: { id: materialId } });
-  if (!material) {
-    throw new AppError("VALIDATION_ERROR", "Unbekanntes Material.");
-  }
-}
-
-// Ein herstellerspezifisches Material darf nur mit seinem eigenen Hersteller kombiniert werden;
-// allgemeine Materialien (ohne Hersteller) passen zu jedem.
-async function assertMaterialMatchesManufacturer(
-  materialId: string,
-  manufacturerId: string
-): Promise<void> {
-  const material = await prisma.material.findUnique({ where: { id: materialId } });
-  if (material?.manufacturerId && material.manufacturerId !== manufacturerId) {
-    throw new AppError("VALIDATION_ERROR", "Das Material gehoert zu einem anderen Hersteller.");
-  }
-}
-
-async function assertManufacturerExists(manufacturerId: string): Promise<void> {
-  const manufacturer = await prisma.manufacturer.findUnique({ where: { id: manufacturerId } });
-  if (!manufacturer) {
-    throw new AppError("VALIDATION_ERROR", "Unbekannter Hersteller.");
-  }
-}
-
-function inventoryOf(spool: { inventory: { id: string; name: string } | null }): { id: string; name: string } | null {
-  return spool.inventory ? { id: spool.inventory.id, name: spool.inventory.name } : null;
-}
-
-// Gegen die bekannten Zusatzfeld-Definitionen validieren (Whitelist der Schluessel + Typ je Definition).
-async function resolveCustomFields(raw: RawCustomFieldValues): Promise<CustomFieldValues> {
-  const definitions = await prisma.customFieldDefinition.findMany({ select: { id: true, kind: true, name: true, required: true } });
-  try {
-    return validateCustomFieldValues(definitions, raw);
-  } catch (err) {
-    if (err instanceof CustomFieldValidationError) {
-      throw new AppError("VALIDATION_ERROR", err.message);
-    }
-    throw err;
-  }
-}
-
-async function findSpoolOrThrow(id: string) {
-  const spool = await prisma.spool.findUnique({ where: { id }, include: SPOOL_INCLUDE });
-  if (!spool) {
-    throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
-  }
-  return spool;
 }
 
 // Threat-Model: Ein anonymer Request koennte den Filament-Bestand einsehen oder aendern; ein angemeldeter Benutzer ohne
@@ -297,7 +241,7 @@ spoolsRouter.patch(
     const updated = await prisma.spool
       .update({ where: { id }, data: omitUndefined({ ...input, customFields, lastModifiedAt: new Date() }), include: SPOOL_INCLUDE })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("Record to update not found")) {
+        if (isRecordNotFound(err)) {
           throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
         }
         throw err;
@@ -324,121 +268,5 @@ spoolsRouter.patch(
       after: spoolSnapshot(updated)
     });
     sendData(res, toPublicSpool(openedAt ? { ...updated, openedAt } : updated));
-  })
-);
-
-// Archivieren: die Spule verschwindet aus dem Bestand, ihr Verbrauch bleibt in der Statistik.
-// SCOPE: user
-spoolsRouter.post(
-  "/:id/archive",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const spool = await findSpoolOrThrow(idParamSchema.parse(req.params.id));
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
-    const updated = spool.archivedAt
-      ? spool
-      : await prisma.spool.update({
-          where: { id: spool.id },
-          data: { archivedAt: new Date(), archiveReason: "MANUAL", lastModifiedAt: new Date() },
-          include: SPOOL_INCLUDE
-        });
-    if (!spool.archivedAt) {
-      await recordAudit({
-        actor: actorFromRequest(req),
-        action: "EVENT",
-        area: "SPOOL",
-        entityId: spool.id,
-        inventory: inventoryOf(updated),
-        description: `${describeSpool(updated)}: archiviert`
-      });
-    }
-    sendData(res, toPublicSpool(updated));
-  })
-);
-
-// SCOPE: user
-spoolsRouter.post(
-  "/:id/unarchive",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const spool = await findSpoolOrThrow(idParamSchema.parse(req.params.id));
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
-    const updated = spool.archivedAt
-      ? await prisma.spool.update({
-          where: { id: spool.id },
-          data: { archivedAt: null, archiveReason: null, lastModifiedAt: new Date() },
-          include: SPOOL_INCLUDE
-        })
-      : spool;
-    if (spool.archivedAt) {
-      await recordAudit({
-        actor: actorFromRequest(req),
-        action: "EVENT",
-        area: "SPOOL",
-        entityId: spool.id,
-        inventory: inventoryOf(updated),
-        description: `${describeSpool(updated)}: wiederhergestellt`
-      });
-    }
-    sendData(res, toPublicSpool(updated));
-  })
-);
-
-// Manuelles Umschalten auf "geoeffnet" (z.B. wenn die automatische Erkennung - Gewichtsaenderung/AMS-Zuordnung -
-// noch nicht gegriffen hat, die Spule aber schon angebrochen ist). Kein Weg zurueck auf "ungeoeffnet" - das waere
-// nur ueber ein Bearbeiten der Rohdaten sinnvoll, nicht als eigene Aktion.
-// SCOPE: user
-spoolsRouter.post(
-  "/:id/mark-opened",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const spool = await findSpoolOrThrow(idParamSchema.parse(req.params.id));
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
-    const updated = spool.openedAt
-      ? spool
-      : await prisma.spool.update({
-          where: { id: spool.id },
-          data: { openedAt: new Date(), lastModifiedAt: new Date() },
-          include: SPOOL_INCLUDE
-        });
-    if (!spool.openedAt) {
-      await recordAudit({
-        actor: actorFromRequest(req),
-        action: "EVENT",
-        area: "SPOOL",
-        entityId: spool.id,
-        inventory: inventoryOf(updated),
-        description: `${describeSpool(updated)}: als geoeffnet markiert`
-      });
-    }
-    sendData(res, toPublicSpool(updated));
-  })
-);
-
-// SCOPE: user
-spoolsRouter.delete(
-  "/:id",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const id = idParamSchema.parse(req.params.id);
-    const before = await findSpoolOrThrow(id);
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), before.inventoryId, "EDITOR");
-    await prisma.spool.delete({ where: { id } }).catch((err: unknown) => {
-      if (err instanceof Error && err.message.includes("Record to delete does not exist")) {
-        throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
-      }
-      throw err;
-    });
-    await deletePhoto(id);
-    await recordAudit({
-      actor: actorFromRequest(req),
-      action: "DELETE",
-      area: "SPOOL",
-      entityId: id,
-      inventory: inventoryOf(before),
-      description: describeSpool(before),
-      before: spoolSnapshot(before)
-    });
-    sendData(res, { deleted: true });
   })
 );

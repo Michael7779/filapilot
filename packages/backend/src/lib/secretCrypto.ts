@@ -18,7 +18,7 @@ export function encryptSecret(plain: string): string {
 export function decryptSecret(stored: string): string {
   const [ivB64, tagB64, dataB64] = stored.split(".");
   if (!ivB64 || !tagB64 || !dataB64) {
-    throw new Error("Ungueltiges verschluesseltes Secret-Format.");
+    throw new Error("Ungültiges verschlüsseltes Secret-Format.");
   }
   const decipher = crypto.createDecipheriv(ALGORITHM, deriveKey(), Buffer.from(ivB64, "base64"));
   decipher.setAuthTag(Buffer.from(tagB64, "base64"));

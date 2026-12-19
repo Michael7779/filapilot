@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { filterSizzleGroups, groupSizzleProducts, sizzleProductTypes, NO_PRODUCT_TYPE_FILTER, type SizzleProduct } from "@filapilot/shared";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { SizzleProductRow } from "./SizzleProductRow.js";
 
 interface SizzleCatalogModalProps {

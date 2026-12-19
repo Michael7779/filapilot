@@ -7,7 +7,7 @@ import { backupTimestampSchema, restoreBackupInputSchema } from "@filapilot/shar
 import { sendData, AppError } from "../lib/apiResult.js";
 import { logger } from "../logger.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
-import { requireAuth, requirePasswordAlreadyChanged, requireRole } from "../middleware/auth.js";
+import { requireAuth, requirePasswordAlreadyChanged, requireRole, requireSuperAdmin } from "../middleware/auth.js";
 import { getSettings } from "../services/settingsService.js";
 import { backupFileNames, listBackups } from "../services/backupCatalog.js";
 import { getRestoreStatus, startRestore } from "../services/restoreService.js";
@@ -18,6 +18,8 @@ import { actorFromRequest, recordAudit } from "../services/auditService.js";
 export const backupsRouter = Router();
 
 const requireAdmin = [requireAuth, requirePasswordAlreadyChanged, requireRole("ADMIN")] as const;
+// Sicherung herunterladen/hochladen/einspielen: wer das darf, kann sich jedes Recht verschaffen - deshalb nur Super-Admins.
+const requireOwner = [...requireAdmin, requireSuperAdmin] as const;
 
 // Threat-Model: Die Wiederherstellung ueberschreibt die komplette Datenbank - ein normaler Benutzer (oder
 // ein gestohlenes Benutzer-Konto) koennte versuchen, damit Daten zu vernichten oder alte Zugangsdaten
@@ -70,7 +72,7 @@ backupsRouter.get(
 // SCOPE: global
 backupsRouter.post(
   "/upload",
-  ...requireAdmin,
+  ...requireOwner,
   asyncHandler(async (req, res) => {
     if (!req.is("application/x-tar")) {
       throw new AppError("VALIDATION_ERROR", "Bitte eine tar-Datei einer FilaPilot-Sicherung hochladen.");
@@ -90,7 +92,7 @@ backupsRouter.post(
 // SCOPE: global
 backupsRouter.post(
   "/:timestamp/restore",
-  ...requireAdmin,
+  ...requireOwner,
   asyncHandler(async (req, res) => {
     const timestamp = z.string().pipe(backupTimestampSchema).parse(req.params.timestamp);
     restoreBackupInputSchema.parse(req.body);
@@ -109,7 +111,7 @@ backupsRouter.post(
 // SCOPE: global
 backupsRouter.get(
   "/:timestamp/download",
-  ...requireAdmin,
+  ...requireOwner,
   asyncHandler(async (req, res) => {
     const timestamp = z.string().pipe(backupTimestampSchema).parse(req.params.timestamp);
     const folder = (await getSettings()).backupFolderPath;

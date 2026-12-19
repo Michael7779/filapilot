@@ -4,7 +4,7 @@ import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import type { WishlistChosenDelivery, WishlistItem, WishlistOrderLine, WishlistStatus } from "@filapilot/shared";
 import { STATUS_ORDER, STATUS_STYLE } from "../lib/wishlistStatus.js";
 import { ColorDot } from "./SpoolViews.js";
-import { WISHLIST_INPUT_CLASS } from "./WishlistForm.js";
+import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 import { WishlistPriceField } from "./WishlistPriceField.js";
 import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 import { WishlistAccessoryTag } from "./WishlistAccessoryTag.js";
