@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 WORKDIR /app
 RUN corepack enable
 # Schon beim Installieren noetig: sonst haelt Prisma das System fuer eines mit altem OpenSSL, laedt das falsche Werkzeug und
