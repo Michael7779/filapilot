@@ -12,6 +12,10 @@ updates:
     directories: [/packages/backend, /packages/frontend]
     schedule:
       interval: monthly
+    ignore:
+      # Node nur in Langzeitversionen und bewusst wechseln (nicht automatisch von 24 auf 25).
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
