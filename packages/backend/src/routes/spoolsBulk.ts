@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { bulkCreateSpoolsInputSchema, bulkEditSpoolsInputSchema } from "@filapilot/shared";
+import { bulkCreateSpoolsInputSchema, bulkEditSpoolsInputSchema, moveSelectedSpoolsInputSchema } from "@filapilot/shared";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
@@ -7,6 +7,7 @@ import { actorFromRequest } from "../services/auditService.js";
 import { requireInventoryRole } from "../services/inventoryAccess.js";
 import { bulkEditSpools } from "../services/spoolBulkEditService.js";
 import { createSpoolsBulk } from "../services/spoolBulkService.js";
+import { moveSelectedSpools } from "../services/spoolMoveService.js";
 
 // Gemountet unter /api/spools (wie spoolWeigh.ts) - definiert selbst den vollen Unterpfad.
 export const spoolsBulkRouter = Router();
@@ -49,5 +50,24 @@ spoolsBulkRouter.patch(
     const input = bulkEditSpoolsInputSchema.parse(req.body);
     await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "EDITOR");
     sendData(res, { updated: await bulkEditSpools(input, actorFromRequest(req)) });
+  })
+);
+
+// Ausgewaehlte Spulen in ein anderes Lager verschieben.
+// Threat-Model: Ein anonymer Request, ein Betrachter oder ein Fremder koennte Spulen aus einem Lager wegnehmen oder in ein
+// fremdes schieben, auch indem er fremde Spulen-IDs unter ein eigenes Lager mischt. Serverseitig erzwungen: requireAuth +
+// requirePasswordAlreadyChanged, Rolle EDITOR im Quell- UND im Ziel-Lager aus der Datenbank (ohne Zugriff 404), jede Spule muss
+// zum Quell-Lager gehoeren (sonst 404 und nichts verschoben), Zod mit Obergrenze, alles in einer Transaktion.
+// Negativ-Tests: tests/security/spoolMoveSelected.test.ts.
+// SCOPE: user
+spoolsBulkRouter.post(
+  "/move",
+  ...requireActiveUser,
+  asyncHandler(async (req, res) => {
+    const input = moveSelectedSpoolsInputSchema.parse(req.body);
+    const user = getAuthenticatedUser(req);
+    await requireInventoryRole(user, input.inventoryId, "EDITOR");
+    await requireInventoryRole(user, input.targetInventoryId, "EDITOR");
+    sendData(res, { moved: await moveSelectedSpools(input, actorFromRequest(req)) });
   })
 );

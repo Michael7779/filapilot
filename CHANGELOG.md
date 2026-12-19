@@ -8,6 +8,18 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.77.0] - 2026-12-19
+
+### Hinzugefuegt
+- Spulen lassen sich in ein anderes Lager verschieben, ob ungeöffnet oder benutzt: über das Menü mit den drei Punkten an der Spule, oder mehrere auf einmal unter „Mehrere ändern“.
+
+### Behoben
+- Beim Verschieben einer Spule wird ihr AMS-Fach im bisherigen Lager geleert.
+- Eine verschobene Spule aus der Bambu-Cloud wird beim nächsten Abgleich nicht mehr im alten Lager neu angelegt und im neuen Lager nicht mehr fälschlich archiviert.
+
+### Hinweis zum Update
+- Die Datenbank bekommt eine zusätzliche Spalte; das erledigt das Update-Skript wie gewohnt.
+
 ## [0.76.0] - 2026-12-19
 
 ### Hinzugefuegt

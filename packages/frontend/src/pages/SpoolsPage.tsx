@@ -38,6 +38,7 @@ import { useSpoolActions } from "../hooks/useSpoolActions.js";
 import { SpoolPageHeader } from "../components/spools/SpoolPageHeader.js";
 import { SpoolViewToolbar } from "../components/spools/SpoolViewToolbar.js";
 import { SpoolPageDialogs } from "../components/spools/SpoolPageDialogs.js";
+import { useSpoolMove } from "../hooks/useSpoolMove.js";
 
 export function SpoolsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -85,6 +86,11 @@ export function SpoolsPage(): React.JSX.Element {
   const actions = useSpoolActions({ selectedId, showArchived, load, reloadWishlist });
   const { notice, setNotice, exporting, exportError, actionNotice, setActionNotice, handleExport, handleArchive } = actions;
   const { handleAddToWishlist, applyPhotoChange, handleMarkOpened, handleDelete } = actions;
+
+  const move = useSpoolMove((message) => {
+    setActionNotice(message);
+    void load(true);
+  });
 
   function openCreate(): void {
     setEditingSpool(null);
@@ -151,6 +157,7 @@ export function SpoolsPage(): React.JSX.Element {
       onDrying={setDryingSpool}
       onWeigh={setWeighSpool}
       onMarkOpened={(spool) => void handleMarkOpened(spool)}
+      onMove={move.open}
       onAddToWishlist={(spool) => void handleAddToWishlist(spool)}
       wishlistedIds={wishlistedIds}
       density={density}
@@ -294,6 +301,7 @@ export function SpoolsPage(): React.JSX.Element {
         setWeighSpool={setWeighSpool}
         setActionNotice={setActionNotice}
       />
+      {move.dialog}
     </div>
   );
 }

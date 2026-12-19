@@ -26,6 +26,16 @@ export const bulkEditSpoolsInputSchema = z.object({
 });
 export type BulkEditSpoolsInput = z.infer<typeof bulkEditSpoolsInputSchema>;
 
+// Ausgewaehlte Spulen (ungeoeffnet oder benutzt) in ein anderes Lager verschieben.
+export const moveSelectedSpoolsInputSchema = z
+  .object({
+    inventoryId: z.string().uuid(),
+    targetInventoryId: z.string().uuid(),
+    spoolIds: bulkEditSpoolsInputSchema.shape.spoolIds
+  })
+  .refine((input) => input.inventoryId !== input.targetInventoryId, { message: "Quell- und Ziel-Lager müssen verschieden sein." });
+export type MoveSelectedSpoolsInput = z.infer<typeof moveSelectedSpoolsInputSchema>;
+
 export interface BulkEditSpoolsResult {
   updated: number;
 }

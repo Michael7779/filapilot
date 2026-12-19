@@ -25,6 +25,8 @@ import {
 import { requireActiveUser, idParamSchema, SPOOL_INCLUDE, inventoryOf, findSpoolOrThrow } from "./spoolShared.js";
 import { assertMaterialExists, assertMaterialMatchesManufacturer, assertManufacturerExists, resolveCustomFields } from "../services/spoolValidation.js";
 
+import { relocateSpools } from "../services/spoolMoveService.js";
+
 export const spoolsRouter = Router();
 
 const listQuerySchema = z.object({
@@ -246,9 +248,10 @@ spoolsRouter.patch(
         }
         throw err;
       });
-    // Beim Verschieben zieht der Gewichtsverlauf der Spule mit ins neue Lager (Statistik)
-    if (input.inventoryId && input.inventoryId !== before.inventoryId) {
-      await prisma.spoolWeightLog.updateMany({ where: { spoolId: id }, data: { inventoryId: input.inventoryId } });
+    // Verschieben: Gewichtsverlauf zieht mit, das AMS-Fach im alten Lager wird geleert
+    const targetId = input.inventoryId;
+    if (targetId && targetId !== before.inventoryId) {
+      await prisma.$transaction((tx) => relocateSpools(tx, [id], before.inventoryId, targetId));
     }
     // Aenderung des Restgewichts fuer die Zeit-Statistik festhalten (nur bei echter Aenderung)
     const openedAt = await recordWeightChange({

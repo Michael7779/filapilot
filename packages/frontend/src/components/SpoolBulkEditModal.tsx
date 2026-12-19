@@ -8,6 +8,8 @@ import { filterForBulkEdit, NO_BULK_EDIT_FILTER, SpoolBulkEditFilters } from "./
 import { SpoolBulkEditList } from "./SpoolBulkEditList.js";
 import { SpoolBulkEditValues } from "./SpoolBulkEditValues.js";
 import { useTareWeightEnabled } from "../hooks/useTareWeightEnabled.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
+import { SpoolMoveModal } from "./SpoolMoveModal.js";
 
 export interface SpoolBulkEditModalProps {
   inventoryId: string;
@@ -30,16 +32,19 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+  const inventories = useInventoryStore((state) => state.inventories);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !busy) {
+      // Liegt der Verschiebe-Dialog darueber, schliesst ESC nur diesen
+      if (event.key === "Escape" && !busy && !moving) {
         onClose();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [busy, onClose]);
+  }, [busy, moving, onClose]);
 
   const showTare = useTareWeightEnabled(inventoryId);
   const shown = filterForBulkEdit(spools, filter, showTare);
@@ -100,6 +105,9 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
           <button type="button" disabled={selected.size === 0} onClick={() => setSelected(new Set())} className={secondary}>
             {t("massEdit.clear")}
           </button>
+          <button type="button" disabled={busy || tooMany || chosen.length === 0} onClick={() => setMoving(true)} className={secondary}>
+            {t("spools.move.selected")}
+          </button>
         </div>
         {shown.length === 0 ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t("massEdit.empty")}</p>
@@ -137,6 +145,20 @@ export function SpoolBulkEditModal({ inventoryId, spools, manufacturers, onClose
           </button>
         </div>
       </div>
+      {moving && (
+        <SpoolMoveModal
+          spools={chosen}
+          sourceId={inventoryId}
+          inventories={inventories}
+          onClose={() => setMoving(false)}
+          onMoved={(count, name) => {
+            setMoving(false);
+            setSelected(new Set());
+            setMessage(t("spools.move.done", { count, name }));
+            onChanged();
+          }}
+        />
+      )}
     </div>
   );
 }

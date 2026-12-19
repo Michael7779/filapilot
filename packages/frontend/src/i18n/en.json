@@ -873,6 +873,17 @@
     "close": "Close"
   },
   "spools": {
+    "move": {
+      "action": "To another storage …",
+      "selected": "Move to another storage …",
+      "title": "Move to another storage",
+      "hint_one": "1 spool will be moved.",
+      "hint_other": "{{count}} spools will be moved.",
+      "amsNote": "An AMS slot that is in use gets emptied.",
+      "done_one": "1 spool moved to “{{name}}”.",
+      "done_other": "{{count}} spools moved to “{{name}}”.",
+      "failed": "The spools couldn't be moved."
+    },
     "hint": { "bought": "bought {{date}}" },
     "purchasedAt": "Purchase date",
     "title": "Filament inventory",

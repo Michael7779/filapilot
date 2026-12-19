@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { SpoolWithRelations } from "@filapilot/shared";
 import { WishlistQuickButton } from "./WishlistQuickButton.js";
 import { useTareWeightEnabled } from "../hooks/useTareWeightEnabled.js";
+import { moveTargets } from "../lib/moveTargets.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 
 export interface SpoolHandlers {
   canEdit: boolean;
@@ -18,6 +20,7 @@ export interface SpoolHandlers {
   onDrying: (spool: SpoolWithRelations) => void;
   onWeigh: (spool: SpoolWithRelations) => void;
   onMarkOpened: (spool: SpoolWithRelations) => void;
+  onMove: (spool: SpoolWithRelations) => void;
 }
 
 interface SpoolActionsProps extends SpoolHandlers {
@@ -49,10 +52,12 @@ export function SpoolActions({
   labelledReorder = false,
   onDrying,
   onWeigh,
-  onMarkOpened
+  onMarkOpened,
+  onMove
 }: SpoolActionsProps): React.JSX.Element {
   const { t } = useTranslation();
   const canWeigh = useTareWeightEnabled(spool.inventoryId);
+  const inventories = useInventoryStore((state) => state.inventories);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
@@ -112,6 +117,10 @@ export function SpoolActions({
       label: spool.archivedAt ? t("spools.unarchive") : t("spools.archive"),
       run: () => onArchive(spool, !spool.archivedAt)
     });
+  }
+  // Nur anbieten, wenn es ein anderes Lager mit Schreibrecht gibt
+  if (canEdit && moveTargets(inventories, spool.inventoryId ?? "", "de").length > 0) {
+    items.push({ key: "move", label: t("spools.move.action"), run: () => onMove(spool) });
   }
   items.push({ key: "label", label: t("spools.qrLabel"), run: () => onLabel(spool) });
   items.push({ key: "history", label: t("spools.history.action"), run: () => onHistory(spool) });

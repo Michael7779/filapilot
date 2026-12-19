@@ -1,5 +1,6 @@
 import { type BambuImportInput, type BambuImportSummary } from "@filapilot/shared";
 import type { Prisma } from "@prisma/client";
+import { cloudIdsMovedAway } from "./spoolMoveService.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { prisma } from "../prisma.js";
 import type { ImportSession } from "./bambuImportSessions.js";
@@ -248,7 +249,13 @@ export async function importSelected(
         summary,
         existing: new Map(existing.map((spool) => [spool.bambuCloudId, spool]))
       });
+      const movedAway = await cloudIdsMovedAway(tx, inventoryId);
       for (const spool of selected) {
+        // In ein anderes Lager verschoben: nicht noch einmal anlegen
+        if (!context.existing.has(spool.cloudId) && movedAway.has(spool.cloudId)) {
+          summary.skipped += 1;
+          continue;
+        }
         await importOne(context, spool);
       }
       auditEvents = context.auditEvents;

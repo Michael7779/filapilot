@@ -56,7 +56,13 @@ Design: `docs/design/lager.md` (abgestimmt 2026-09-26). Umgesetzt in Version 0.1
   manuell per Browser mit zwei Benutzern geprueft (2026-09-26).
 - **R12** ✅ Ab 0.15.0: `POST /api/inventories/:id/move-spools` verschiebt alle Spulen (auch archivierte) samt Gewichtsverlauf: `OWNER` in der Quelle, `EDITOR` im Ziel,
   Quelle = Ziel 400, Fremde 404, anonym 401; wird protokolliert. Beim Verschieben einer einzelnen Spule zieht deren Verlauf mit. Test: `tests/security/moveSpools.test.ts`
-  Offen (OP-L3): Cloud-verknuepfte Spulen behalten ihre Bambu-ID; ein Abgleich im Ziel-Lager mit einem anderen Bambu-Konto wuerde sie als "in der Cloud entfernt" archivieren.
+  OP-L3 ✅ (ab 0.77.0 behoben, siehe R56): Cloud-verknuepfte Spulen wurden nach dem Verschieben neu angelegt bzw. im Ziel als "in der Cloud entfernt" archiviert.
+- **R56** ✅ Ab 0.77.0: Ausgewaehlte Spulen (ungeoeffnet oder benutzt) lassen sich verschieben: im Menue einer Spule ("In anderes Lager …") oder mehrere unter "Mehrere ändern".
+  `POST /api/spools/move` (SCOPE user): `EDITOR` in Quelle UND Ziel, ohne Zugriff 404, anonym 401, jede Spule muss zur Quelle gehoeren (sonst 404, nichts verschoben),
+  Quelle = Ziel, leere oder doppelte Auswahl 400; wird je Spule protokolliert. Fuer jedes Verschieben (auch "Bearbeiten" und R12): Gewichtsverlauf zieht mit,
+  die AMS-Zuordnung zu Druckern anderer Lager wird geloescht. `Spool.bambuAccountInventoryId` merkt sich das Lager, dessen Bambu-Konto die Spule kennt:
+  dort legen Abgleich und Import sie nicht neu an; ein anderes Konto im Ziel archiviert sie nicht (kennt es die Spule selbst, aktualisiert es sie).
+  Test: `tests/security/spoolMoveSelected.test.ts`, `tests/integration/bambuSyncMovedSpool.test.ts`, `packages/frontend/tests/unit/spoolMove.test.tsx`
 - **R13** ✅ Ab 0.21.3: Protokoll eines einzelnen Lagers fuer dessen Besitzer (nicht nur Admins): `GET /api/inventories/:id/audit-log`,
   Rolle `OWNER` (Fremde 404, Bearbeiter/Betrachter 403); Filter (Bereich/Aktion/Zeitraum/Suche) wie beim admin-weiten
   Protokoll, aber `inventoryId` ist serverseitig fest gesetzt. Oberflaeche: "Verlauf"-Knopf bei Einstellungen -> Lager

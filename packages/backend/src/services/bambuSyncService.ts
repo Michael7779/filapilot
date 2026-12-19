@@ -5,6 +5,7 @@ import { mapBambuSpool, noteToAdopt, type MappedSpool } from "./bambuSpoolMappin
 import { type SpoolAuditEvent } from "./bambuImportPreview.js";
 import { applyDecision, questionForNewSpool } from "./bambuSyncQuestions.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
+import { cloudIdsMovedAway } from "./spoolMoveService.js";
 import type { AuditActor } from "./auditService.js";
 
 interface LinkedSpool {
@@ -186,7 +187,12 @@ export async function syncInventoryFromCloud(
   await prisma.$transaction(
     async (tx) => {
       const linked = await tx.spool.findMany({
-        where: { inventoryId, bambuCloudId: { not: null } },
+        // Hierher verschobene Spulen eines anderen Bambu-Kontos bleiben unberuehrt, ausser dieses Konto kennt sie auch
+        where: {
+          inventoryId,
+          bambuCloudId: { not: null },
+          OR: [{ bambuAccountInventoryId: null }, { bambuAccountInventoryId: inventoryId }, { bambuCloudId: { in: [...cloudIds] } }]
+        },
         select: {
           id: true,
           bambuCloudId: true,
@@ -208,8 +214,14 @@ export async function syncInventoryFromCloud(
         summary: { created: 0, updated: 0, skipped: 0, manufacturersCreated: 0, materialsCreated: 0, linked: 0 },
         existing: new Map()
       });
+      const movedAway = await cloudIdsMovedAway(tx, inventoryId);
       for (const spool of mapped) {
-        await syncOne(context, byCloudId.get(spool.cloudId), spool, summary, answers);
+        const existing = byCloudId.get(spool.cloudId);
+        if (!existing && movedAway.has(spool.cloudId)) {
+          summary.skipped += 1;
+          continue;
+        }
+        await syncOne(context, existing, spool, summary, answers);
       }
       await archiveMissing(context, linked, cloudIds, summary);
       summary.manufacturersCreated = context.summary.manufacturersCreated;

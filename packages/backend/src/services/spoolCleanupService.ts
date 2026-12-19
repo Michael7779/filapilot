@@ -66,6 +66,7 @@ function mergedData(cloud: SpoolWithNames, target: SpoolWithNames): Prisma.Spool
   const note = noteToAdopt(target.note, cloud.note);
   return {
     bambuCloudId: cloud.bambuCloudId,
+    bambuAccountInventoryId: cloud.bambuAccountInventoryId,
     remainingWeightG: Math.min(cloud.remainingWeightG, target.initialWeightG),
     openedAt: cloud.openedAt ?? new Date(),
     lastModifiedAt: new Date(),

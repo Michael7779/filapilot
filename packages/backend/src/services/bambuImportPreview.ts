@@ -1,5 +1,6 @@
 import { type BambuPreview, type BambuPreviewRow } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
+import { cloudIdsMovedAway } from "./spoolMoveService.js";
 import type { ImportSession } from "./bambuImportSessions.js";
 import { type Snapshot } from "./auditService.js";
 import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
@@ -35,12 +36,14 @@ export function cloudSpoolSnapshot(inventoryName: string, spool: MappedSpool, ma
 
 export async function buildPreview(inventoryId: string, session: ImportSession): Promise<BambuPreview> {
   const spools = session.spools ?? [];
-  const [imported, manufacturers, materials] = await Promise.all([
+  const [imported, movedAway, manufacturers, materials] = await Promise.all([
     prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null } }, select: { bambuCloudId: true } }),
+    cloudIdsMovedAway(prisma, inventoryId),
     prisma.manufacturer.findMany({ select: { id: true, name: true } }),
     prisma.material.findMany({ select: { id: true, name: true, manufacturerId: true } })
   ]);
-  const importedIds = new Set(imported.map((spool) => spool.bambuCloudId));
+  // Verschobene Spulen zaehlen als vorhanden
+  const importedIds = new Set([...imported.map((spool) => spool.bambuCloudId), ...movedAway]);
   const manufacturerByName = new Map(manufacturers.map((manufacturer) => [key(manufacturer.name), manufacturer.id]));
 
   const rows: BambuPreviewRow[] = await Promise.all(

@@ -449,6 +449,9 @@ model Spool {
   // gefuellten Tabelle eine Freigabe (--accept-data-loss), und das Update-Skript bricht dann ab. Die Eindeutigkeit stellt der
   // Import im Code sicher (Pruefung innerhalb der Transaktion).
   bambuCloudId       String?
+  // Lager, dessen Bambu-Konto diese Spule kennt, wenn sie von dort woanders hin verschoben wurde; null = das eigene.
+  // Bewusst ohne Fremdschluessel: nach dem Loeschen jenes Lagers bleibt der Wert ohne Wirkung.
+  bambuAccountInventoryId String?
   // Spulen-ID aus Spoolman beim Import (erkennt schon importierte Spulen je Lager, wie bambuCloudId). Bewusst
   // KEINE Datenbank-Eindeutigkeit, aus demselben Grund wie bei bambuCloudId (siehe dort).
   spoolmanId         String?

@@ -873,6 +873,17 @@
     "close": "Schließen"
   },
   "spools": {
+    "move": {
+      "action": "In anderes Lager …",
+      "selected": "In anderes Lager verschieben …",
+      "title": "In anderes Lager verschieben",
+      "hint_one": "1 Spule wird verschoben.",
+      "hint_other": "{{count}} Spulen werden verschoben.",
+      "amsNote": "Ein belegtes AMS-Fach wird dabei geleert.",
+      "done_one": "1 Spule nach „{{name}}“ verschoben.",
+      "done_other": "{{count}} Spulen nach „{{name}}“ verschoben.",
+      "failed": "Die Spulen konnten nicht verschoben werden."
+    },
     "hint": { "bought": "gekauft {{date}}" },
     "purchasedAt": "Kaufdatum",
     "title": "Filament-Bestand",

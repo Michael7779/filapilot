@@ -7,6 +7,15 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.77.0] - 2026-12-19
+
+### Added
+- Spools can be moved to another storage, unopened or used: via the three-dot menu of a spool, or several at once under the multi-edit dialog.
+
+### Fixed
+- Moving a spool empties its AMS slot in the previous storage.
+- A moved Bambu Cloud spool is no longer created again in the old storage at the next sync, nor wrongly archived in the new one.
+
 ## [0.76.0] - 2026-12-19
 
 ### Added
