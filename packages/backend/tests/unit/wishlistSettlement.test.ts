@@ -24,6 +24,8 @@ function item(over: Partial<Item>): Item {
     manufacturerId: "m1",
     manufacturerName: "Bambu Lab",
     inOrder: true,
+    kind: "FILAMENT",
+    delivery: "SPOOL",
     ...over
   };
 }
@@ -38,7 +40,12 @@ const LABELS: SettlementLabels = {
   extras: "Versand/Rabatt",
   total: "Summe",
   noManufacturer: "Ohne Hersteller",
-  missingPrice: "Preis fehlt"
+  missingPrice: "Preis fehlt",
+  gift: "Geschenk",
+  delivery: "Lieferform",
+  withSpool: "Filament mit Spule",
+  refill: "Nachfüllung",
+  deliveryOpen: "noch offen"
 };
 
 describe("parseEuroInput", () => {
@@ -183,10 +190,10 @@ describe("Abrechnung als CSV und Text", () => {
   it("schreibt CSV mit Semikolon und Dezimalkomma, Kopfzeile und Summenzeilen je Person", () => {
     const csv = buildSettlementCsv(settlement, LABELS);
     const lines = csv.split("\r\n");
-    assert.equal(lines[0], "Person;Hersteller;Artikel;Menge;Einzelpreis;Betrag");
-    assert.ok(lines.includes("anna;Bambu Lab;PLA Schwarz;2;20,00;40,00"));
-    assert.ok(lines.some((line) => line.startsWith("anna;Bambu Lab;Versand/Rabatt;;;")));
-    assert.ok(lines.includes("anna;;Summe;;;44,00"));
+    assert.equal(lines[0], "Person;Hersteller;Artikel;Lieferform;Menge;Einzelpreis;Betrag");
+    assert.ok(lines.includes("anna;Bambu Lab;PLA Schwarz;Filament mit Spule;2;20,00;40,00"));
+    assert.ok(lines.some((line) => line.startsWith("anna;Bambu Lab;Versand/Rabatt;;;;")));
+    assert.ok(lines.includes("anna;;Summe;;;;44,00"));
   });
 
   it("entschaerft Formeln (Zellen, die mit = + - @ beginnen) und markiert fehlende Preise", () => {
@@ -209,5 +216,39 @@ describe("Abrechnung als CSV und Text", () => {
     assert.ok(text.includes("anna: 44,00 €"));
     assert.ok(text.includes("2x PLA Schwarz"));
     assert.ok(text.includes("ben:"));
+  });
+});
+
+describe("Abrechnung: mit oder ohne Spule", () => {
+  const settlement = computeSettlement(
+    [
+      item({ title: "A Spule", delivery: "SPOOL" }),
+      item({ title: "B Nachfuellung", delivery: "REFILL" }),
+      item({ title: "C offen", delivery: "ANY" }),
+      item({ title: "D Zubehoer", kind: "ACCESSORY", delivery: "ANY" }),
+      item({ title: "E Geschenk", delivery: "REFILL", unitPriceCents: 0 })
+    ],
+    [],
+    "de"
+  );
+
+  it("merkt sich die Lieferform je Position; Zubehoer hat keine", () => {
+    assert.deepEqual(settlement.persons[0]?.lines.map((line) => line.delivery), ["SPOOL", "REFILL", "ANY", null, "REFILL"]);
+  });
+
+  it("nennt sie in der CSV-Datei in einer eigenen Spalte, bei Zubehoer leer", () => {
+    const lines = buildSettlementCsv(settlement, LABELS).split("\r\n");
+    for (const expected of ["A Spule;Filament mit Spule;", "B Nachfuellung;Nachfüllung;", "C offen;noch offen;", "D Zubehoer;;"]) {
+      assert.ok(lines.some((line) => line.includes(`;${expected}`)), expected);
+    }
+  });
+
+  it("nennt sie im Text zum Weiterschicken hinter dem Artikel", () => {
+    const text = buildSettlementText(settlement, LABELS, ",");
+    assert.ok(text.includes("1x A Spule (Filament mit Spule) à 10,00 €"));
+    assert.ok(text.includes("1x B Nachfuellung (Nachfüllung) à"));
+    assert.ok(text.includes("1x C offen (noch offen) à"));
+    assert.ok(text.includes("1x D Zubehoer à"));
+    assert.ok(text.includes("1x E Geschenk (Nachfüllung) (Geschenk)"));
   });
 });

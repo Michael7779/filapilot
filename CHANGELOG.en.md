@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.75.1] - 2026-12-19
+
+### Changed
+- Group order settlement: every filament now says whether it is ordered with a spool or as a refill, also in the saved CSV file and in the copied text.
+
 ## [0.75.0] - 2026-12-19
 
 ### Security

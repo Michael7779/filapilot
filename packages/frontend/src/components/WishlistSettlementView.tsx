@@ -11,6 +11,7 @@ import {
 import { copyToClipboard } from "../lib/clipboard.js";
 import { saveTextFile } from "../lib/download.js";
 import { decimalSeparator, formatEuro } from "../lib/formatEuro.js";
+import { WishlistDeliveryBadge } from "./WishlistDeliveryBadge.js";
 import { WishlistGiftTag } from "./WishlistGiftTag.js";
 import { WishlistOrderCompletion, type WishlistOrderCompletionProps } from "./WishlistOrderCompletion.js";
 
@@ -52,7 +53,11 @@ export function WishlistSettlementView({ items, costs, actions }: WishlistSettle
     total: t("wishlist.settlement.total"),
     noManufacturer,
     missingPrice: t("wishlist.settlement.labels.missingPrice"),
-    gift: t("wishlist.gift")
+    gift: t("wishlist.gift"),
+    delivery: t("wishlist.delivery.label"),
+    withSpool: t("wishlist.delivery.SPOOL"),
+    refill: t("wishlist.delivery.REFILL"),
+    deliveryOpen: t("wishlist.delivery.undecided")
   };
 
   const saveCsv = (): void => saveTextFile(t("wishlist.settlement.csvFilename"), buildSettlementCsv(settlement, labels), "text/csv");
@@ -130,7 +135,8 @@ export function WishlistSettlementView({ items, costs, actions }: WishlistSettle
                 <li key={line.itemId} className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <span>
                     <span className="tabular-nums">{line.quantity}x</span> {line.title}
-                    {line.manufacturerName ? <span className="text-[var(--color-text-muted)]"> · {line.manufacturerName}</span> : null}
+                    {line.manufacturerName ? <span className="text-[var(--color-text-muted)]"> · {line.manufacturerName}</span> : null}{" "}
+                    {line.delivery && <WishlistDeliveryBadge delivery={line.delivery} warnIfAny />}
                   </span>
                   <span className="tabular-nums text-[var(--color-text-secondary)]">
                     <LinePrice unitPriceCents={line.unitPriceCents} lineCents={line.lineCents} missing={labels.missingPrice} euro={euro} />

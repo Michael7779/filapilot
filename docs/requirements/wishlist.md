@@ -281,3 +281,6 @@ Oberflaeche manuell im Browser geprueft.
   `POST /api/wishlist/complete-order` (SCOPE global) loescht nur genannte Eintraege der Bestellliste mit Status bestellt/erledigt samt Versand/Rabatt ihrer Hersteller und protokolliert sie;
   anonym 401, ohne Admin 403, ungueltige Eingaben 400.
   Test: `tests/security/wishlistCompleteOrder.test.ts`, `packages/frontend/tests/unit/wishlistCompletion.test.tsx`
+- **R54**: ✅ Ab 0.75.1: Die Abrechnung nennt je Position die Lieferform ("Filament mit Spule" bzw. "Nachfüllung"; bei alten Eintraegen ohne Festlegung
+  "Spule oder Nachfüllung noch offen", Zubehoer ohne Angabe): in der Ansicht als Marke, in der CSV-Datei als eigene Spalte nach dem Artikel und im Text
+  zum Weiterschicken in Klammern hinter dem Artikel. Test: `tests/unit/wishlistSettlement.test.ts`, `packages/frontend/tests/unit/orderImportAccessory.test.tsx`

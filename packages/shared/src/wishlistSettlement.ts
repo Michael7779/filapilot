@@ -1,4 +1,4 @@
-import type { WishlistItem, WishlistOrderCost } from "./schemas/wishlist.js";
+import type { WishlistDelivery, WishlistItem, WishlistOrderCost } from "./schemas/wishlist.js";
 
 const MAX_PRICE_CENTS = 1_000_000;
 
@@ -54,7 +54,7 @@ export function distributeCents(total: number, weights: readonly number[]): numb
 
 export type SettlementItem = Pick<
   WishlistItem,
-  "id" | "title" | "quantity" | "unitPriceCents" | "addedByName" | "manufacturerId" | "manufacturerName" | "inOrder"
+  "id" | "title" | "quantity" | "unitPriceCents" | "addedByName" | "manufacturerId" | "manufacturerName" | "inOrder" | "kind" | "delivery"
 >;
 export type SettlementCost = Pick<WishlistOrderCost, "manufacturerId" | "shippingCents" | "discountCents">;
 
@@ -62,6 +62,8 @@ export interface SettlementLine {
   itemId: string;
   title: string;
   manufacturerName: string | null;
+  // Mit Spule oder Nachfuellung; null = Zubehoer (hat keine Lieferform)
+  delivery: WishlistDelivery | null;
   quantity: number;
   unitPriceCents: number | null;
   lineCents: number;
@@ -139,7 +141,8 @@ export function computeSettlement(items: readonly SettlementItem[], costs: reado
         missingPriceCount += 1;
       }
       const person = persons.get(item.addedByName) ?? { name: item.addedByName, lines: [], goodsCents: 0, extras: [], extrasCents: 0, totalCents: 0 };
-      person.lines.push({ itemId: item.id, title: item.title, manufacturerName, quantity: item.quantity, unitPriceCents: item.unitPriceCents, lineCents });
+      const delivery = item.kind === "ACCESSORY" ? null : item.delivery;
+      person.lines.push({ itemId: item.id, title: item.title, manufacturerName, delivery, quantity: item.quantity, unitPriceCents: item.unitPriceCents, lineCents });
       person.goodsCents += lineCents;
       persons.set(item.addedByName, person);
       goodsByPerson.set(item.addedByName, (goodsByPerson.get(item.addedByName) ?? 0) + lineCents);
@@ -186,6 +189,19 @@ export interface SettlementLabels {
   missingPrice: string;
   // Zeile mit 0 Euro (kostenlose Zugabe des Shops)
   gift: string;
+  // Lieferform: Spaltenueberschrift und die drei Werte
+  delivery: string;
+  withSpool: string;
+  refill: string;
+  deliveryOpen: string;
+}
+
+// Leer bei Zubehoer.
+function deliveryText(delivery: WishlistDelivery | null, labels: SettlementLabels): string {
+  if (delivery === null) {
+    return "";
+  }
+  return { SPOOL: labels.withSpool, REFILL: labels.refill, ANY: labels.deliveryOpen }[delivery];
 }
 
 // Zellen mit Nutzertext (Namen, Titel): beginnt eine Zelle mit = + - @ (Tab/Zeilenumbruch), wuerde Excel sie als Formel
@@ -198,19 +214,19 @@ export function csvText(value: string): string {
 // CSV fuer Excel (Semikolon, Dezimalkomma). Das BOM fuer Umlaute haengt der Aufrufer beim Speichern an.
 export function buildSettlementCsv(settlement: Settlement, labels: SettlementLabels): string {
   const money = (cents: number): string => formatCentsPlain(cents, ",");
-  const rows: string[] = [[labels.person, labels.manufacturer, labels.item, labels.quantity, labels.unitPrice, labels.amount].join(";")];
+  const rows: string[] = [[labels.person, labels.manufacturer, labels.item, labels.delivery, labels.quantity, labels.unitPrice, labels.amount].join(";")];
   for (const person of settlement.persons) {
     const name = csvText(person.name);
     for (const line of person.lines) {
       const unit = line.unitPriceCents === null ? labels.missingPrice : money(line.unitPriceCents);
-      rows.push([name, csvText(line.manufacturerName ?? labels.noManufacturer), csvText(line.title), String(line.quantity), unit, money(line.lineCents)].join(";"));
+      rows.push([name, csvText(line.manufacturerName ?? labels.noManufacturer), csvText(line.title), deliveryText(line.delivery, labels), String(line.quantity), unit, money(line.lineCents)].join(";"));
     }
     for (const extra of person.extras) {
-      rows.push([name, csvText(extra.manufacturerName ?? labels.noManufacturer), labels.extras, "", "", money(extra.cents)].join(";"));
+      rows.push([name, csvText(extra.manufacturerName ?? labels.noManufacturer), labels.extras, "", "", "", money(extra.cents)].join(";"));
     }
-    rows.push([name, "", labels.total, "", "", money(person.totalCents)].join(";"));
+    rows.push([name, "", labels.total, "", "", "", money(person.totalCents)].join(";"));
   }
-  rows.push(["", "", labels.total, "", "", money(settlement.totalCents)].join(";"));
+  rows.push(["", "", labels.total, "", "", "", money(settlement.totalCents)].join(";"));
   return rows.join("\r\n");
 }
 
@@ -219,10 +235,13 @@ export function buildSettlementText(settlement: Settlement, labels: SettlementLa
   const money = (cents: number): string => `${formatCentsPlain(cents, decimalSeparator)} €`;
   const blocks = settlement.persons.map((person) => {
     const lines = person.lines.map((line) => {
+      const form = deliveryText(line.delivery, labels);
+      const suffix = form ? ` (${form})` : "";
+      const article = `${line.quantity}x ${line.title}${suffix}`;
       if (line.unitPriceCents === null || line.unitPriceCents === 0) {
-        return `  ${line.quantity}x ${line.title} (${line.unitPriceCents === null ? labels.missingPrice : labels.gift})`;
+        return `  ${article} (${line.unitPriceCents === null ? labels.missingPrice : labels.gift})`;
       }
-      return `  ${line.quantity}x ${line.title} à ${money(line.unitPriceCents)} = ${money(line.lineCents)}`;
+      return `  ${article} à ${money(line.unitPriceCents)} = ${money(line.lineCents)}`;
     });
     const extras = person.extras.map((extra) => `  ${labels.extras} ${extra.manufacturerName ?? labels.noManufacturer}: ${money(extra.cents)}`);
     return [`${person.name}: ${money(person.totalCents)}`, ...lines, ...extras].join("\n");

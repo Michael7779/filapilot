@@ -77,7 +77,7 @@ describe("Zubehoer und Geschenke: Anzeige", () => {
   });
 
   const item = (over: Partial<WishlistItem>): WishlistItem =>
-    ({ id: "1", title: "PETG Matte Gray", quantity: 1, unitPriceCents: 0, addedByName: "Micky", manufacturerId: null, manufacturerName: null, inOrder: true, ...over }) as WishlistItem;
+    ({ id: "1", title: "PETG Matte Gray", quantity: 1, unitPriceCents: 0, addedByName: "Micky", manufacturerId: null, manufacturerName: null, inOrder: true, kind: "FILAMENT", delivery: "SPOOL", ...over }) as WishlistItem;
 
   it("Abrechnung: 0 Euro heisst 'Geschenk' und zaehlt nicht als fehlender Preis", () => {
     const html = renderToStaticMarkup(<WishlistSettlementView items={[item({})]} costs={[]} />);
@@ -85,9 +85,17 @@ describe("Zubehoer und Geschenke: Anzeige", () => {
     assert.ok(!html.includes("Preis fehlt"));
   });
 
+  it("Abrechnung: jede Position zeigt, ob mit Spule oder Nachfuellung; Zubehoer ohne Angabe", () => {
+    const view = (over: Partial<WishlistItem>): string => renderToStaticMarkup(<WishlistSettlementView items={[item(over)]} costs={[]} />);
+    assert.ok(view({ delivery: "SPOOL" }).includes("Filament mit Spule"));
+    assert.ok(view({ delivery: "REFILL" }).includes("Nachfüllung"));
+    assert.ok(view({ delivery: "ANY" }).includes("Spule oder Nachfüllung noch offen"));
+    assert.ok(!view({ kind: "ACCESSORY", delivery: "ANY" }).includes("Nachfüllung"));
+  });
+
   it("der Text zum Weiterschicken nennt das Geschenk", () => {
-    const labels = { person: "", manufacturer: "", item: "", quantity: "", unitPrice: "", amount: "", extras: "", total: "Gesamt", noManufacturer: "", missingPrice: "Preis fehlt", gift: "Geschenk" };
+    const labels = { person: "", manufacturer: "", item: "", quantity: "", unitPrice: "", amount: "", extras: "", total: "Gesamt", noManufacturer: "", missingPrice: "Preis fehlt", gift: "Geschenk", delivery: "", withSpool: "Filament mit Spule", refill: "Nachfüllung", deliveryOpen: "" };
     const text = buildSettlementText(computeSettlement([item({})], [], "de"), labels, ",");
-    assert.ok(text.includes("1x PETG Matte Gray (Geschenk)"));
+    assert.ok(text.includes("1x PETG Matte Gray (Filament mit Spule) (Geschenk)"));
   });
 });

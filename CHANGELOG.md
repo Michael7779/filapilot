@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.75.1] - 2026-12-19
+
+### Geändert
+- Abrechnung der Sammelbestellung: Bei jedem Filament steht jetzt, ob es mit Spule oder als Nachfüllung bestellt ist, auch in der gespeicherten CSV-Datei und im kopierten Text.
+
 ## [0.75.0] - 2026-12-19
 
 ### Sicherheit
