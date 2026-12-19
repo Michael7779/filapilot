@@ -8,6 +8,10 @@ updates:
     groups:
       kleine-updates:
         update-types: [minor, patch]
+    ignore:
+      # Ab Version 6 braucht das Plugin Vite 8. Erst zusammen mit einem bewussten Vite-Umstieg anheben.
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories: [/packages/backend, /packages/frontend]
     schedule:
