@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.76.0] - 2026-12-19
+
+### Added
+- Printers: you can choose the size of the camera picture (Small, Normal, Large). With "Large" the printer takes the full width. The device remembers the choice per printer; "Large" is offered from tablet width upwards.
+
 ## [0.75.1] - 2026-12-19
 
 ### Changed

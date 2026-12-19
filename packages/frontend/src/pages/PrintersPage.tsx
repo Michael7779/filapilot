@@ -120,9 +120,9 @@ export function PrintersPage(): React.JSX.Element {
       {printers.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.empty")}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-flow-row-dense grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {printers.map((printer) => (
-            <div key={printer.id} className="flex flex-col gap-1">
+            <div key={printer.id} className="flex flex-col gap-1 has-[[data-camera-size=large]]:col-span-full">
               {isAll && (
                 <span className="text-xs font-medium text-[var(--color-text-muted)]">
                   {inventories.find((inventory) => inventory.id === printer.inventoryId)?.name ?? ""}

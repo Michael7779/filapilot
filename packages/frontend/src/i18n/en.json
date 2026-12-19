@@ -1216,6 +1216,7 @@
       "settings": "Camera settings",
       "show": "Show camera",
       "hide": "Hide camera",
+      "size": { "label": "Picture size", "small": "Small", "normal": "Normal", "large": "Large" },
       "title": "Camera of “{{name}}”",
       "hint": "FilaPilot fetches the picture directly from the printer on your home network. IP address and access code are shown on the printer's screen under Settings → WLAN. As far as known today, LAN Only mode does not have to be enabled. Whether your printer delivers a picture this way shows after saving.",
       "alt": "Camera picture of {{name}}",

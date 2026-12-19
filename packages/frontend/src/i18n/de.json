@@ -1216,6 +1216,7 @@
       "settings": "Kamera-Einstellungen",
       "show": "Kamera anzeigen",
       "hide": "Kamera ausblenden",
+      "size": { "label": "Bildgröße", "small": "Klein", "normal": "Normal", "large": "Groß" },
       "title": "Kamera von „{{name}}“",
       "hint": "FilaPilot holt das Bild im Heimnetz direkt vom Drucker. IP-Adresse und Access Code stehen am Drucker-Display unter Einstellungen → WLAN. Der LAN-Only-Modus muss dafür nach heutigem Stand nicht eingeschaltet werden. Ob dein Drucker so ein Bild liefert, zeigt sich nach dem Speichern.",
       "alt": "Kamerabild von {{name}}",

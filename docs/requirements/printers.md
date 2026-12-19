@@ -154,6 +154,11 @@ Threat-Model: (1) Fremde oder Benutzer ohne Recht koennten das Bild (zeigt das Z
 - **R29**: Die Drucker-Karte zeigt das Bild (etwa alle 2 s neu, nach Fehler nach 10 s, nicht bei verdeckter Seite), laesst es ausblenden (je Browser gemerkt) und bietet dem Besitzer eines Cloud-Druckers die Einrichtung an: ab 0.48.1 als gestricheltes Feld mit Kamerasymbol und Button an der Stelle des Bildes; Ausblenden und Einstellungen sind Buttons mit Rahmen.
   Test: `packages/frontend/tests/unit/printerCamera.test.tsx`, `packages/frontend/tests/unit/cameraPolling.test.ts`.
 
+- **R55**: ✅ Ab 0.76.0: Die Groesse des Kamerabilds ist waehlbar: "Klein" (halbe Breite), "Normal" (Vorgabe) und "Groß" (die Drucker-Karte nimmt die ganze
+  Zeile ein, auf breiten Bildschirmen steht das Bild links neben den uebrigen Angaben; Knopf erst ab 640 px Breite). Je Drucker im Browser gemerkt; ein
+  unbekannter gespeicherter Wert gilt als "Normal", bei ausgeblendetem Bild bleibt die Karte normal breit. Beim Umschalten wird das Bild nicht neu aufgebaut.
+  Test: `packages/frontend/tests/unit/printerCamera.test.tsx`; Anordnung im Browser mit Testbild geprueft.
+
 ## 1.8 Filamentwechsel anzeigen (ab 0.49.0)
 
 - **R30**: Meldet der Drucker einen Filamentwechsel, steht unter der AMS "Filament wird geladen / entladen / gewechselt …" mit dem Fach, soweit bekannt; dessen Weg ist bis zum Verteiler gezeichnet. Erkannt aus `stg_cur` (24 laden, 22 entladen, 4 wechseln), sonst aus dem oberen Byte von `ams_status` (1) mit dem Ziel `tray_tar` (255 = entladen). Nur mit bestehender Verbindung.

@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.76.0] - 2026-12-19
+
+### Hinzugefuegt
+- Drucker: Die Größe des Kamerabilds lässt sich wählen (Klein, Normal, Groß). Bei „Groß“ nimmt der Drucker die ganze Breite ein. Die Wahl merkt sich das Gerät je Drucker; „Groß“ gibt es erst ab Tablet-Breite.
+
 ## [0.75.1] - 2026-12-19
 
 ### Geändert
