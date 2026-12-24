@@ -10,6 +10,7 @@ import type {
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { hitsFromJson } from "../lib/bambuHits.js";
+import { notePendingPrompted } from "../lib/pendingSpoolPrompt.js";
 
 type Step = "loading" | "connected" | "login" | "code" | "preview" | "result";
 
@@ -125,6 +126,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
 
   function showSyncSummary(result: BambuSyncSummary): void {
     setSyncSummary(result);
+    notePendingPrompted(inventoryId, result.pending.length);
     setSyncQuestions(result.pending);
     setStep("result");
     onImported();

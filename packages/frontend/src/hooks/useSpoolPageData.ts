@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   BambuConnectionInfo,
@@ -22,7 +22,12 @@ export function useSpoolPageData(selectedId: string | null, showArchived: boolea
   const [customFieldDefinitions, setCustomFieldDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [connection, setConnection] = useState<BambuConnectionInfo | null>(null);
+  // Der Stand gehoert zu einem Lager: nach einem Lagerwechsel gilt der alte nicht mehr.
+  const [loadedConnection, setLoadedConnection] = useState<{ inventoryId: string; info: BambuConnectionInfo } | null>(null);
+  const connection = loadedConnection?.inventoryId === selectedId ? loadedConnection.info : null;
+  // Ein spaet eintreffender Aufruf fuer ein inzwischen abgewaehltes Lager darf nichts ueberschreiben.
+  const currentId = useRef(selectedId);
+  currentId.current = selectedId;
   const [photoUploadEnabled, setPhotoUploadEnabled] = useState(false);
   const [defaultManufacturerId, setDefaultManufacturerId] = useState<string | null>(null);
   const [priceSuggestions, setPriceSuggestions] = useState<SpoolPriceSuggestion[]>([]);
@@ -30,7 +35,7 @@ export function useSpoolPageData(selectedId: string | null, showArchived: boolea
 
   // silent: im Hintergrund nachladen, ohne die Seite (und einen offenen Dialog) durch die Ladeanzeige zu ersetzen
   const load = useCallback(async (silent = false) => {
-    if (!selectedId) {
+    if (!selectedId || currentId.current !== selectedId) {
       return;
     }
     if (!silent) {
@@ -66,13 +71,15 @@ export function useSpoolPageData(selectedId: string | null, showArchived: boolea
 
   const loadConnection = useCallback(async () => {
     if (!selectedId || selectedId === "all") {
-      setConnection(null);
       return;
     }
     try {
-      setConnection(await apiRequest<BambuConnectionInfo>(`/inventories/${selectedId}/bambu-import/connection`));
+      const info = await apiRequest<BambuConnectionInfo>(`/inventories/${selectedId}/bambu-import/connection`);
+      if (currentId.current === selectedId) {
+        setLoadedConnection({ inventoryId: selectedId, info });
+      }
     } catch {
-      setConnection(null);
+      // Ohne Antwort bleibt der letzte Stand stehen; die Seite fragt ohnehin jede Minute erneut.
     }
   }, [selectedId]);
 

@@ -687,7 +687,7 @@
       "useExisting": "My unopened spool \"{{label}}\"",
       "sameColor": "same colour",
       "createNew": "No, create a new spool",
-      "hint": "Nothing is created without an answer. The question comes back at the next sync and stays on the dashboard under \"Needs attention\" until then.",
+      "hint": "Nothing is created without an answer. The question comes back at the next sync and the next time the spools page is loaded, and stays on the dashboard under \"Needs attention\" until then.",
       "later": "Decide later",
       "incomplete": "Please choose an answer for every spool.",
       "apply": "Apply"

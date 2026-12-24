@@ -8,6 +8,12 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.78.0] - 2026-12-24
+
+### Geändert
+- Die Frage „Ist das schon im Bestand?“ erscheint jetzt auch nach dem automatischen Abgleich mit der Bambu-Cloud: beim Öffnen der Spulen-Seite und auf einer schon geöffneten Seite spätestens nach etwa einer Minute. Nach „Später entscheiden“ bleibt sie zu, bis du die Seite neu lädst oder eine weitere Spule dazukommt.
+- Eine geöffnete Spulen-Seite zeigt das Ergebnis eines automatischen Abgleichs von selbst an.
+
 ## [0.77.0] - 2026-12-19
 
 ### Hinzugefuegt

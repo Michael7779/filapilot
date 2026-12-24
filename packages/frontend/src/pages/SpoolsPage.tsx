@@ -81,7 +81,7 @@ export function SpoolsPage(): React.JSX.Element {
   const editableInventories = inventories.filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR");
   const data = useSpoolPageData(selectedId, showArchived);
   const { spools, materials, manufacturers, customFieldDefinitions, loading, loadError, connection, load } = data;
-  const sync = useSpoolSync(selectedId, load, data.loadConnection);
+  const sync = useSpoolSync(selectedId, data, canEdit);
   const { syncing, syncNotice, handleSync } = sync;
   const actions = useSpoolActions({ selectedId, showArchived, load, reloadWishlist });
   const { notice, setNotice, exporting, exportError, actionNotice, setActionNotice, handleExport, handleArchive } = actions;

@@ -687,7 +687,7 @@
       "restoreExisting": "Meine gelöschte Spule „{{label}}“ wiederherstellen",
       "sameColor": "gleiche Farbe",
       "createNew": "Nein, als neue Spule anlegen",
-      "hint": "Ohne Antwort wird nichts angelegt. Die Frage kommt beim nächsten Abgleich wieder und steht bis dahin auf dem Dashboard unter „Braucht Aufmerksamkeit“.",
+      "hint": "Ohne Antwort wird nichts angelegt. Die Frage kommt beim nächsten Abgleich und beim nächsten Laden der Spulen-Seite wieder und steht bis dahin auf dem Dashboard unter „Braucht Aufmerksamkeit“.",
       "later": "Später entscheiden",
       "incomplete": "Bitte bei jeder Spule eine Antwort wählen.",
       "apply": "Übernehmen"

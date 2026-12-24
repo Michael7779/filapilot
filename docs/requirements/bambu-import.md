@@ -165,3 +165,9 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   Katalog-Version (jetzt 7) und benennt Cloud-Spulen (`bambuCloudId`) um, deren Name genau dem allgemeinen Namen ihres Farbwerts entspricht (`nearestColorName` oder
   das alte RGB-Ergebnis) und deren Farbwert genau einer Shop-Farbe des Herstellers und Materials entspricht. Von Hand vergebene Namen, Spulen ohne Cloud-Bezug und
   Farbwerte ohne genauen Treffer bleiben unberuehrt; `lastModifiedAt` aendert sich nicht; je Umbenennung ein Protokoll-Eintrag (SYSTEM). Test: `tests/integration/catalogColorRename.test.ts`
+- **R25**: Ab 0.78.0 (ergaenzt R19; Befund 2026-12-24: die Rueckfrage erschien nur nach "Aus Cloud aktualisieren", nicht nach dem automatischen Abgleich): Die
+  Spulen-Seite oeffnet die Rueckfrage von selbst, sobald `pendingSpools > 0` ist und das Konto Spulen bearbeiten darf. Dazu startet sie denselben Abgleich wie
+  "Jetzt zuordnen" (zaehlt als Abgleich von Hand). Eine sichtbare Seite fragt den Verbindungsstand jede Minute und bei Rueckkehr in den Vordergrund ab und
+  laedt nach einem neuen Abgleich die Liste nach. Je Lager und Seitenaufruf wird nur einmal gefragt, erneut erst, wenn die Zahl der wartenden Spulen steigt
+  (auch nach einem fehlgeschlagenen Abgleich kein Wiederholen im Takt); solange ein anderes Fenster offen ist, wartet die Rueckfrage. Keine neue Route, die
+  Rechte bleiben serverseitig (Abgleich nur EDITOR). Test: `packages/frontend/tests/unit/pendingSpoolPrompt.test.ts`.

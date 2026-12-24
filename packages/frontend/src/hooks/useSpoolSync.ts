@@ -2,9 +2,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BambuSyncQuestion, BambuSyncSummary } from "@filapilot/shared";
 import { apiRequest } from "../lib/api.js";
+import { notePendingPrompted } from "../lib/pendingSpoolPrompt.js";
+import { usePendingSpoolWatch } from "./usePendingSpoolWatch.js";
+import type { useSpoolPageData } from "./useSpoolPageData.js";
 
 // Abgleich mit der Bambu Cloud: Ergebnis-Hinweis und offene Rueckfragen.
-export function useSpoolSync(selectedId: string | null, load: (silent?: boolean) => Promise<void>, loadConnection: () => Promise<void>) {
+export function useSpoolSync(selectedId: string | null, data: ReturnType<typeof useSpoolPageData>, canEdit: boolean) {
+  const { load, loadConnection, connection } = data;
   const { t } = useTranslation();
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -13,6 +17,7 @@ export function useSpoolSync(selectedId: string | null, load: (silent?: boolean)
 
   // Ergebnis eines Abgleichs anzeigen; gibt es Rueckfragen, oeffnet sich der Dialog dazu (Antwort = erneuter Abgleich mit den Entscheidungen).
   async function showSyncResult(inventoryId: string, result: BambuSyncSummary): Promise<void> {
+    notePendingPrompted(inventoryId, result.pending.length);
     setSyncQuestions(result.pending.length > 0 ? { inventoryId, questions: result.pending } : null);
     setSyncNotice(
       t("bambu.syncResult", { created: result.created, updated: result.updated, archived: result.archived, restored: result.restored }) +
@@ -39,6 +44,16 @@ export function useSpoolSync(selectedId: string | null, load: (silent?: boolean)
       setSyncing(false);
     }
   }
+
+  usePendingSpoolWatch({
+    inventoryId: selectedId,
+    connection,
+    canEdit,
+    syncing,
+    loadConnection,
+    reload: () => void load(true),
+    ask: () => void handleSync()
+  });
 
   return { syncing, syncNotice, syncQuestions, setSyncQuestions, showSyncResult, handleSync };
 }

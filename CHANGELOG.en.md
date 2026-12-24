@@ -7,6 +7,12 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.78.0] - 2026-12-24
+
+### Changed
+- The question "Is this already in stock?" now also appears after the automatic Bambu Cloud sync: when you open the spools page, and on an already open page after about a minute at most. After "Decide later" it stays closed until you reload the page or another spool arrives.
+- An open spools page now shows the result of an automatic sync by itself.
+
 ## [0.77.0] - 2026-12-19
 
 ### Added
