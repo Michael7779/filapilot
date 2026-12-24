@@ -11,6 +11,8 @@ minimumReleaseAgeExclude:
 overrides:
   # Aeltere Fassungen mit bekannten Luecken, die andere Pakete noch fest anfordern. Entfernen, sobald diese nachziehen.
   effect@3.20.0: ^3.22.6
+  # Prisma fordert genau diese Fassung an (nur fuer MySQL, FilaPilot nutzt PostgreSQL).
+  mysql2@3.24.4: ^3.25.0
   minimatch@10.1.2: ^10.2.6
   # Gezielt je Nutzer: die Bauwerkzeuge der Oberflaeche vertragen minimatch 11 nicht (die Offline-Dateiliste blieb dann leer).
   "archiver-node>minimatch": ^11.0.18
