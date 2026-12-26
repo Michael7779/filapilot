@@ -7,6 +7,18 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.79.0] - 2026-12-26
+
+### Changed
+- On a computer the printers page now uses the full width: camera picture and current print with a large percentage on the left, temperatures, AMS and the latest prints on the right. The size control sits on the camera picture and decides how much room the camera gets.
+- Camera settings, hiding the camera, changing the connection and moving the printer are now in the three-dot menu at the top right of the printer card.
+
+### Added
+- If the spool in an AMS slot does not match the material the printer reports there, the slot is marked and the mismatch is explained below.
+
+### Fixed
+- If you insert a different spool and start a print right away, the AMS slot is now assigned correctly at the next Bambu Cloud sync, even while printing. Before, the old spool stayed until the print had finished.
+
 ## [0.78.0] - 2026-12-24
 
 ### Changed

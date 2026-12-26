@@ -9,6 +9,7 @@ import {
   type SpoolWithRelations
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
+import { amsMismatches } from "../lib/amsMismatch.js";
 import { visibleAmsUnits } from "../lib/amsUnits.js";
 import { mergeLiveSlots } from "../lib/mergeLiveSlots.js";
 import { getSocket } from "../lib/socket.js";
@@ -137,6 +138,7 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
         humidity={liveStatus?.connected ? (liveStatus.amsHumidity ?? []) : []}
         change={liveStatus?.connected ? liveStatus.filamentChange : null}
         selectedSlotIndex={openSlot}
+        mismatches={amsMismatches(views, spools)}
         onSelect={canEdit ? setOpenSlot : undefined}
       />
       {selected && (

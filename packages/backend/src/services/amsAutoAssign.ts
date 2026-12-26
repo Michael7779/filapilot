@@ -1,5 +1,6 @@
 import {
   colorDistanceSquared,
+  differsFromReportedMaterial,
   normalizeHexColor,
   type AmsSlotStatus,
   type BambuSpool,
@@ -20,7 +21,8 @@ export { cloudSlotIndex };
 // Threat-Model: Die Angaben stammen aus dem verbundenen Bambu-Konto; falsche Werte wuerden Verbrauch auf falsche oder fremde
 // Spulen buchen. Serverseitig erzwungen: nur Drucker UND Spulen des abgeglichenen Lagers, nur Faecher, in denen der Drucker live
 // dasselbe Material und eine passende Farbe meldet (die Zaehlweise der Cloud ist nicht dokumentiert), nie ueber eine von Hand
-// gewaehlte Spule, nie waehrend eines Drucks. Negativ-Tests: tests/integration/amsAutoAssign.test.ts.
+// gewaehlte Spule, waehrend eines Drucks nur in Faechern, die leer sind oder deren Spule dem Live-Bericht widerspricht (eine
+// bestaetigte Zuordnung traegt die laufende Verbrauchserfassung). Negativ-Tests: tests/integration/amsAutoAssign.test.ts.
 
 export interface AutoAssignDeps {
   statusOf: (printerId: string) => PrinterLiveStatus;
@@ -42,6 +44,22 @@ function matchesLive(spool: BambuSpool, live: AmsSlotStatus): boolean {
 
 function isOnPrinter(spool: BambuSpool, serialNumber: string): boolean {
   return spool.inPrinter === true && typeof spool.devId === "string" && spool.devId.trim().toUpperCase() === serialNumber.trim().toUpperCase();
+}
+
+interface AssignedSpool {
+  colorHex: string | null;
+  colorHex2: string | null;
+  material: { name: string };
+}
+
+// Passt die zugeordnete Spule nachweislich nicht zu dem, was der Drucker im Fach meldet (Materialart oder Farbe)?
+function contradictsLive(spool: AssignedSpool, live: AmsSlotStatus): boolean {
+  if (differsFromReportedMaterial(spool.material.name, live.reportedMaterial)) {
+    return true;
+  }
+  const reported = live.reportedColorHex;
+  const colors = [spool.colorHex, spool.colorHex2].filter((color): color is string => color !== null);
+  return Boolean(reported) && colors.length > 0 && colors.every((color) => colorDistanceSquared(color, reported ?? "") > MAX_COLOR_DISTANCE_SQUARED);
 }
 
 interface PrinterRow {
@@ -107,12 +125,15 @@ async function fillSlot(run: Run, printer: PrinterRow, slotIndex: number, spoolI
   return true;
 }
 
-async function updateSlot(run: Run, printer: PrinterRow, live: AmsSlotStatus): Promise<void> {
+async function updateSlot(run: Run, printer: PrinterRow, live: AmsSlotStatus, printing: boolean): Promise<void> {
   const current = await prisma.amsSlotAssignment.findUnique({
     where: { printerId_slotIndex: { printerId: printer.id, slotIndex: live.slotIndex } },
-    select: { spoolId: true, autoAssigned: true }
+    select: { spoolId: true, autoAssigned: true, spool: { select: { colorHex: true, colorHex2: true, material: { select: { name: true } } } } }
   });
   if (current?.spoolId && !current.autoAssigned) {
+    return;
+  }
+  if (printing && current?.spool && !contradictsLive(current.spool, live)) {
     return;
   }
   const candidates = candidatesFor(run, printer, live);
@@ -156,12 +177,13 @@ async function assignForPrinters(
   const run: Run = { inventory, actor, cloud, spoolIds: new Map(spools.map((spool) => [spool.bambuCloudId, spool.id])), result };
   for (const printer of printers) {
     const status = deps.statusOf(printer.id);
-    // Ohne Live-Bericht keine Gegenprobe; waehrend eines Drucks wuerde ein Wechsel die Verbrauchserfassung stoeren.
-    if (!status.connected || status.printState === "running" || status.printState === "paused") {
+    // Ohne Live-Bericht keine Gegenprobe.
+    if (!status.connected) {
       continue;
     }
+    const printing = status.printState === "running" || status.printState === "paused";
     for (const live of status.amsSlots) {
-      await updateSlot(run, printer, live);
+      await updateSlot(run, printer, live, printing);
     }
   }
 }

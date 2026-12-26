@@ -4,6 +4,7 @@ import { AmsSlotTile } from "./AmsSlotTile.js";
 import { AmsFilamentPaths } from "./AmsFilamentPaths.js";
 import { AmsChangeNotice, type FilamentChange } from "./AmsChangeNotice.js";
 import { amsSlotCode } from "../lib/amsDisplay.js";
+import type { AmsMismatch } from "../lib/amsMismatch.js";
 
 interface AmsGraphicProps {
   slots: AmsSlotView[];
@@ -12,6 +13,8 @@ interface AmsGraphicProps {
   humidity: { unit: number; percent: number }[];
   change?: FilamentChange | null | undefined;
   selectedSlotIndex?: number | null;
+  // Faecher, deren zugeordnete Spule nicht zum gemeldeten Material passt
+  mismatches?: AmsMismatch[];
   // Nur mit Schreibrecht gesetzt: macht die Faecher anklickbar
   onSelect?: ((slotIndex: number) => void) | undefined;
 }
@@ -31,7 +34,7 @@ function Humidity({ percent }: { percent: number }): React.JSX.Element {
 }
 
 // Die AMS (und die externe Spule) grafisch, angelehnt an die Bambu-App. Die erste Reihe enthaelt auch die externe Spule.
-export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, selectedSlotIndex, onSelect }: AmsGraphicProps): React.JSX.Element {
+export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, selectedSlotIndex, mismatches = [], onSelect }: AmsGraphicProps): React.JSX.Element {
   const bySlot = new Map(slots.map((slot) => [slot.slotIndex, slot]));
   const view = (slotIndex: number): AmsSlotView => bySlot.get(slotIndex) ?? { slotIndex, ...EMPTY };
   const tile = (slotIndex: number): React.JSX.Element => (
@@ -41,6 +44,7 @@ export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, se
       loaded={activeSlotIndex === slotIndex}
       pending={change?.slotIndex === slotIndex}
       selected={selectedSlotIndex === slotIndex}
+      mismatch={mismatches.some((entry) => entry.slotIndex === slotIndex)}
       onSelect={onSelect}
     />
   );
@@ -71,6 +75,16 @@ export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, se
         );
       })}
       {change && <AmsChangeNotice change={change} />}
+      {mismatches.length > 0 && (
+        <div className="rounded-lg bg-[var(--color-warning-bg)] px-3 py-2 text-xs">
+          {mismatches.map((entry) => (
+            <p key={entry.slotIndex}>
+              {t("printers.ams.mismatch", { slot: amsSlotCode(entry.slotIndex), reported: entry.reported, spool: entry.spoolLabel })}
+            </p>
+          ))}
+          {onSelect && <p className="mt-1 text-[var(--color-text-secondary)]">{t("printers.ams.mismatchHint")}</p>}
+        </div>
+      )}
       {loaded && (
         <p className="text-sm font-medium text-[var(--color-ams-active-text)]">
           {t("printers.ams.loadedNow", {

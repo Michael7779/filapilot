@@ -52,6 +52,14 @@ async function spoolWith(inventoryId: string, cloudId: string): Promise<string> 
   return spool.id;
 }
 
+async function ofMaterial(spoolId: string, name: string, colorHex: string | null = null): Promise<void> {
+  const { manufacturerId } = await createCatalogEntries();
+  const material =
+    (await prisma.material.findFirst({ where: { name, manufacturerId } })) ??
+    (await prisma.material.create({ data: { name, manufacturerId, printTempMinC: 220, printTempMaxC: 260, bedTempC: 80 } }));
+  await prisma.spool.update({ where: { id: spoolId }, data: { materialId: material.id, colorHex } });
+}
+
 async function assignments(printerId: string): Promise<[number, string | null, boolean][]> {
   const rows = await prisma.amsSlotAssignment.findMany({ where: { printerId }, orderBy: { slotIndex: "asc" } });
   return rows.map((row) => [row.slotIndex, row.spoolId, row.autoAssigned]);
@@ -155,7 +163,7 @@ describe("Automatische AMS-Zuordnung aus der Bambu-Cloud", () => {
     assert.deepEqual(await assignments(printerId), []);
   });
 
-  it("aendert waehrend eines Drucks (auch pausiert) nichts", async () => {
+  it("laesst waehrend eines Drucks (auch pausiert) eine Zuordnung stehen, die der Drucker bestaetigt", async () => {
     const { inventory, printerId, serial } = await setup("Auto-6");
     const old = await spoolWith(inventory.id, "c-old");
     await spoolWith(inventory.id, "c-new");
@@ -164,6 +172,69 @@ describe("Automatische AMS-Zuordnung aus der Bambu-Cloud", () => {
       await autoAssignAmsSlots(inventory, [cloud("c-new", serial, 0, 0)], actor, statusWith([live(0, "PLA", "#FFFFFF")], state));
     }
     assert.deepEqual(await assignments(printerId), [[0, old, true]]);
+  });
+
+  it("ersetzt waehrend eines Drucks eine Zuordnung, der der Drucker widerspricht (Material oder Farbe)", async () => {
+    const { inventory, printerId, serial } = await setup("Auto-9");
+    const petg = await spoolWith(inventory.id, "c-petg");
+    await ofMaterial(petg, "Test PETG");
+    const black = await spoolWith(inventory.id, "c-black");
+    await ofMaterial(black, "Test PLA", "#000000");
+    const abs = await spoolWith(inventory.id, "c-abs");
+    await ofMaterial(abs, "Test ABS");
+    const white = await spoolWith(inventory.id, "c-white");
+    await autoAssignAmsSlots(
+      inventory,
+      [cloud("c-petg", serial, 0, 0, { filamentType: "PETG" }), cloud("c-black", serial, 0, 1, { color: "#000000" })],
+      actor,
+      statusWith([live(0, "PETG", "#FFFFFF"), live(1, "PLA", "#000000")])
+    );
+
+    await autoAssignAmsSlots(
+      inventory,
+      [cloud("c-abs", serial, 0, 0, { filamentType: "ABS" }), cloud("c-white", serial, 0, 1)],
+      actor,
+      statusWith([live(0, "ABS", "#FFFFFF"), live(1, "PLA", "#FFFFFF")], "running")
+    );
+
+    assert.deepEqual(await assignments(printerId), [[0, abs, true], [1, white, true]]);
+  });
+
+  it("leert waehrend eines Drucks ein widersprochenes Fach ohne passende Cloud-Spule und fuellt ein leeres", async () => {
+    const { inventory, printerId, serial } = await setup("Auto-10");
+    const petg = await spoolWith(inventory.id, "c-petg");
+    await ofMaterial(petg, "Test PETG");
+    const fresh = await spoolWith(inventory.id, "c-new");
+    await autoAssignAmsSlots(inventory, [cloud("c-petg", serial, 0, 0, { filamentType: "PETG" })], actor, statusWith([live(0, "PETG", "#FFFFFF")]));
+
+    const result = await autoAssignAmsSlots(
+      inventory,
+      [cloud("c-new", serial, 0, 1)],
+      actor,
+      statusWith([live(0, "ABS", "#FFFFFF"), live(1, "PLA", "#FFFFFF")], "paused")
+    );
+
+    assert.deepEqual(result, { assigned: 1, cleared: 1 });
+    assert.deepEqual(await assignments(printerId), [[1, fresh, true]]);
+  });
+
+  it("aendert waehrend eines Drucks nie eine selbst gewaehlte Spule und nimmt keine aus einem anderen Lager", async () => {
+    const mine = await setup("Auto-11");
+    const other = await setup("Auto-11-fremd");
+    const chosen = await spoolWith(mine.inventory.id, "c-chosen");
+    await ofMaterial(chosen, "Test PETG");
+    await assignAmsSlot(mine.printerId, mine.inventory.id, 0, chosen);
+    await spoolWith(other.inventory.id, "c-foreign");
+
+    await autoAssignAmsSlots(
+      mine.inventory,
+      [cloud("c-foreign", mine.serial, 0, 0, { filamentType: "ABS" }), cloud("c-foreign", mine.serial, 0, 1)],
+      actor,
+      statusWith([live(0, "ABS", "#FFFFFF"), live(1, "PLA", "#FFFFFF")], "running")
+    );
+
+    assert.deepEqual(await assignments(mine.printerId), [[0, chosen, false]]);
+    assert.deepEqual(await assignments(other.printerId), []);
   });
 
   it("bleibt im eigenen Lager: weder Drucker noch Spulen eines anderen Lagers werden benutzt", async () => {

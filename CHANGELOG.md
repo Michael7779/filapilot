@@ -8,6 +8,18 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.79.0] - 2026-12-26
+
+### Geändert
+- Die Drucker-Seite nutzt am Computer die ganze Breite: links Kamerabild und laufender Druck mit großer Prozentzahl, rechts Temperaturen, AMS und die letzten Drucke. Die Größenwahl liegt im Kamerabild und bestimmt, wie viel Platz die Kamera bekommt.
+- Kamera-Einstellungen, Kamera ausblenden, Verbindung ändern und Verschieben findest du jetzt im Menü mit den drei Punkten oben rechts an der Drucker-Karte.
+
+### Hinzugefuegt
+- Passt die Spule in einem AMS-Fach nicht zu dem Material, das der Drucker dort meldet, wird das Fach markiert und der Widerspruch darunter erklärt.
+
+### Behoben
+- Legst du eine andere Spule ein und startest gleich einen Druck, wird das AMS-Fach beim nächsten Abgleich mit der Bambu-Cloud auch während des Drucks richtig zugeordnet. Bisher blieb bis zum Druckende die alte Spule stehen.
+
 ## [0.78.0] - 2026-12-24
 
 ### Geändert

@@ -1183,6 +1183,7 @@
     "connectionCloud": "Über die Bambu Cloud (ohne LAN-Modus)",
     "cloudHint": "Der Status kommt über die gemerkte Bambu-Verbindung dieses Lagers (Spulen → Aus Bambu-Cloud importieren → „Verbindung für dieses Lager merken“). Es braucht weder LAN-Modus noch IP-Adresse noch Access Code, nur die Seriennummer.",
     "viaCloud": "Über die Bambu Cloud",
+    "actions": "Aktionen für {{name}}",
     "changeConnection": "Verbindung ändern",
     "connectionTitle": "Verbindung von „{{name}}“ ändern",
     "connectionFailed": "Die Verbindung konnte nicht geändert werden.",
@@ -1271,6 +1272,8 @@
       "assignFailed": "Zuordnung konnte nicht gespeichert werden.",
       "humidity": "Luftfeuchte {{percent}} %",
       "loaded": "geladen",
+      "mismatch": "{{slot}}: Der Drucker meldet {{reported}}, zugeordnet ist „{{spool}}“.",
+      "mismatchHint": "Tippe auf das Fach, um die richtige Spule zuzuordnen.",
       "emptySlot": "leer",
       "reported": "Der Drucker meldet",
       "remaining": "Füllstand {{percent}} %"

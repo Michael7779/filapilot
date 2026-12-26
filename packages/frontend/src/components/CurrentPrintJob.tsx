@@ -28,11 +28,13 @@ export function CurrentPrintJob({ status, now = new Date() }: CurrentPrintJobPro
 
   return (
     <div className="mb-2">
-      <div className="mb-1 flex justify-between gap-2 text-xs text-[var(--color-text-secondary)]">
-        <span className="min-w-0 truncate font-medium">{status.currentJobName || t("printers.printing")}</span>
-        {status.progressPercent !== null && <span className="shrink-0">{Math.round(status.progressPercent)} %</span>}
+      <div className="mb-1 flex items-end justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-medium text-[var(--color-text-secondary)]">
+          {status.currentJobName || t("printers.printing")}
+        </span>
+        {status.progressPercent !== null && <span className="shrink-0 text-2xl font-bold">{Math.round(status.progressPercent)} %</span>}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg)]">
+      <div className="h-2 overflow-hidden rounded-full bg-[var(--color-bg)]">
         <div className="h-full rounded-full" style={{ width: `${status.progressPercent ?? 0}%`, backgroundColor: "var(--accent)" }} />
       </div>
       {(paused || layers || duration) && (
@@ -40,7 +42,7 @@ export function CurrentPrintJob({ status, now = new Date() }: CurrentPrintJobPro
           {paused && <span className="font-medium text-[var(--color-text-secondary)]">{t("printers.job.paused")}</span>}
           {layers && <span>{t("printers.job.layer", layers)}</span>}
           {duration && (
-            <span>
+            <span className="font-semibold text-[var(--color-text-primary)]">
               {duration.hours > 0 ? t("printers.job.remainingHours", duration) : t("printers.job.remainingMinutes", duration)}
             </span>
           )}

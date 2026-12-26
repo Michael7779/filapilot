@@ -10,6 +10,7 @@ import { PrinterMoveModal } from "../components/PrinterMoveModal.js";
 import { PrinterConnectionModal } from "../components/PrinterConnectionModal.js";
 import { useInventoryStore } from "../stores/useInventoryStore.js";
 import { showSetupGuide } from "../lib/showSetupGuide.js";
+import { printerGridClass } from "../lib/printerLayout.js";
 
 function MqttSetupGuide(): React.JSX.Element {
   const { t } = useTranslation();
@@ -100,10 +101,10 @@ export function PrintersPage(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">{t("nav.printers")}</h2>
-        {isOwner && (
+    <div className="flex max-w-[100rem] flex-col gap-4">
+      {/* Die Seitenueberschrift steht schon in der Kopfleiste */}
+      {isOwner && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -112,15 +113,15 @@ export function PrintersPage(): React.JSX.Element {
           >
             {t("printers.newPrinter")}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {showSetupGuide(printers, statusByPrinter) && <MqttSetupGuide />}
 
       {printers.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.empty")}</p>
       ) : (
-        <div className="grid grid-flow-row-dense grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className={`grid grid-flow-row-dense grid-cols-1 gap-3 ${printerGridClass(printers.length)}`}>
           {printers.map((printer) => (
             <div key={printer.id} className="flex flex-col gap-1 has-[[data-camera-size=large]]:col-span-full">
               {isAll && (

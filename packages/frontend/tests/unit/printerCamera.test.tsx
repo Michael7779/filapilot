@@ -29,7 +29,7 @@ function printer(over: Partial<PrinterPublic> = {}): PrinterPublic {
 const view = (over: Partial<CameraView> = {}): CameraView => ({ hidden: false, size: "normal", toggleHidden: () => undefined, setSize: () => undefined, ...over });
 
 const render = (value: PrinterPublic, canConfigure: boolean, camera: CameraView = view()): string =>
-  renderToStaticMarkup(<PrinterCamera printer={value} canConfigure={canConfigure} view={camera} />);
+  renderToStaticMarkup(<PrinterCamera printer={value} canConfigure={canConfigure} view={camera} onConfigure={() => undefined} />);
 
 // Karte mit den im Browser gemerkten Werten (nachgebauter Speicher)
 function renderCard(value: PrinterPublic, stored: Record<string, string>): string {
@@ -55,9 +55,10 @@ describe("Kamera auf der Drucker-Karte", () => {
     assert.match(html, /<button[^>]*style="background-color:var\(--accent\)"[^>]*>Kamera einrichten<\/button>/);
   });
 
-  it("zeigt Ausblenden und Einstellungen als erkennbare Buttons mit Rahmen, ohne das Einrichtungs-Feld", () => {
+  it("legt bei eingerichteter Kamera nur die Bildgroesse ans Bild, ohne weitere Knoepfe und ohne Einrichtungs-Feld", () => {
     const html = render(printer({ hasCamera: true, cameraIpAddress: "192.168.1.50" }), true);
-    assert.equal(html.match(/<button[^>]*class="[^"]*rounded-lg border [^"]*"/g)?.length, 2);
+    assert.equal(html.match(/<button/g)?.length, 3);
+    assert.match(html, /@4xl:absolute/);
     assert.doesNotMatch(html, /border-dashed/);
   });
 
@@ -74,8 +75,8 @@ describe("Kamera auf der Drucker-Karte", () => {
   });
 
   it("'Klein' halbiert das Bild, 'Normal' und 'Groß' nutzen die volle Breite ihrer Spalte", () => {
-    assert.match(render(camera, false, view({ size: "small" })), /class="w-1\/2"/);
-    assert.doesNotMatch(render(camera, false, view({ size: "large" })), /class="w-1\/2"/);
+    assert.match(render(camera, false, view({ size: "small" })), /class="w-1\/2 @4xl:w-full"/);
+    assert.doesNotMatch(render(camera, false, view({ size: "large" })), /w-1\/2/);
   });
 
   it("'Groß' macht die Karte breit; der Wert gilt je Drucker und nur bei sichtbarem Bild", () => {
@@ -91,11 +92,11 @@ describe("Kamera auf der Drucker-Karte", () => {
     assert.deepEqual(["small", "large", "normal", "riesig", "", null].map(toCameraSize), ["small", "large", "normal", "normal", "normal", "normal"]);
   });
 
-  it("zeigt eine eingerichtete Kamera allen, die Einstellungen nur dem Besitzer", () => {
+  it("zeigt eine eingerichtete Kamera allen; ausgeblendet laesst sie sich mit einem Knopf zurueckholen", () => {
     const set = printer({ hasCamera: true, cameraIpAddress: "192.168.1.50" });
-    assert.match(render(set, false), /Kamera ausblenden/);
     assert.match(render(set, false), /Kamerabild wird geladen/);
-    assert.doesNotMatch(render(set, false), /Kamera-Einstellungen/);
-    assert.match(render(set, true), /Kamera-Einstellungen/);
+    const hidden = render(set, false, view({ hidden: true }));
+    assert.match(hidden, /Kamera anzeigen/);
+    assert.doesNotMatch(hidden, /Kamerabild wird geladen/);
   });
 });

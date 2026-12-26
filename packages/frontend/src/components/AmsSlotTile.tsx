@@ -10,11 +10,13 @@ interface AmsSlotTileProps {
   pending: boolean;
   // Angetippt (der Dialog zu diesem Fach ist offen)
   selected: boolean;
+  // Die zugeordnete Spule passt nicht zum gemeldeten Material
+  mismatch: boolean;
   onSelect?: ((slotIndex: number) => void) | undefined;
 }
 
 // Ein Fach wie in der Bambu-App: Kuerzel, zugeordnete Spule, Fuellstand und eine Rolle in der gemeldeten Farbe.
-export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSlotTileProps): React.JSX.Element {
+export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelect }: AmsSlotTileProps): React.JSX.Element {
   const { t } = useTranslation();
   const code = amsSlotCode(slot.slotIndex);
   const color = slot.reportedColorHex;
@@ -25,6 +27,11 @@ export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSl
   let frame = slot.reportedMaterial ? "border border-black/20" : "border border-dashed border-[var(--color-text-muted)]";
   if (selected) {
     frame = "border-[3px] border-[var(--color-ams-active)]";
+  }
+
+  let spoolTone = slot.spoolLabel ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]";
+  if (mismatch) {
+    spoolTone = "rounded bg-[var(--color-warning-bg)] font-semibold text-[var(--color-warning)]";
   }
 
   const content = (
@@ -40,9 +47,7 @@ export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSl
         {code}
       </span>
       <span
-        className={`line-clamp-3 flex h-10 w-full items-center justify-center text-center text-[10px] leading-tight break-words hyphens-auto ${
-          slot.spoolLabel ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]"
-        }`}
+        className={`line-clamp-3 flex h-10 w-full items-center justify-center text-center text-[10px] leading-tight break-words hyphens-auto ${spoolTone}`}
       >
         {spool}
       </span>
@@ -77,11 +82,12 @@ export function AmsSlotTile({ slot, loaded, pending, selected, onSelect }: AmsSl
       aria-pressed={selected}
       data-loaded={loaded}
       data-pending={pending}
+      data-mismatch={mismatch}
     >
       {content}
     </button>
   ) : (
-    <div className={className} title={description} data-loaded={loaded} data-pending={pending}>
+    <div className={className} title={description} data-loaded={loaded} data-pending={pending} data-mismatch={mismatch}>
       {content}
     </div>
   );

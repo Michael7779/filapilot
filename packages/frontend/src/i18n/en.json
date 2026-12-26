@@ -1183,6 +1183,7 @@
     "connectionCloud": "Via the Bambu Cloud (no LAN mode)",
     "cloudHint": "The status comes through this inventory's saved Bambu connection (Spools → Import from Bambu Cloud → remember the connection). No LAN mode, IP address or access code needed, only the serial number.",
     "viaCloud": "Via the Bambu Cloud",
+    "actions": "Actions for {{name}}",
     "changeConnection": "Change connection",
     "connectionTitle": "Change connection of “{{name}}”",
     "connectionFailed": "The connection could not be changed.",
@@ -1271,6 +1272,8 @@
       "assignFailed": "Couldn't save the assignment.",
       "humidity": "Humidity {{percent}} %",
       "loaded": "loaded",
+      "mismatch": "{{slot}}: The printer reports {{reported}}, but “{{spool}}” is assigned.",
+      "mismatchHint": "Tap the slot to assign the right spool.",
       "emptySlot": "empty",
       "reported": "The printer reports",
       "remaining": "Fill level {{percent}} %"

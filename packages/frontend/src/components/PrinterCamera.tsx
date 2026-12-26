@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PrinterPublic } from "@filapilot/shared";
 import type { CameraView } from "../hooks/useCameraView.js";
 import { CameraImage } from "./CameraImage.js";
 import { CameraSizeControl } from "./CameraSizeControl.js";
-import { PrinterCameraModal } from "./PrinterCameraModal.js";
 
 const buttonClass = "rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]";
 
@@ -21,69 +19,55 @@ interface PrinterCameraProps {
   printer: PrinterPublic;
   // Nur der Besitzer des Lagers richtet die Kamera ein
   canConfigure: boolean;
-  // Ausgeblendet und Bildgroesse; die Karte fuehrt den Stand, weil sie sich bei "Groß" mit verbreitert
+  // Ausgeblendet und Bildgroesse; die Karte fuehrt den Stand, weil sich ihre Spalten danach richten
   view: CameraView;
+  onConfigure: () => void;
 }
 
-export function PrinterCamera({ printer, canConfigure, view }: PrinterCameraProps): React.JSX.Element | null {
+export function PrinterCamera({ printer, canConfigure, view, onConfigure }: PrinterCameraProps): React.JSX.Element | null {
   const { t } = useTranslation();
-  const [saved, setSaved] = useState<PrinterPublic | null>(null);
-  const [configuring, setConfiguring] = useState(false);
-  const current = saved ?? printer;
-  // Wird die Liste neu geladen, gilt wieder deren Stand.
-  useEffect(() => setSaved(null), [printer]);
-  const close = useCallback(() => setConfiguring(false), []);
 
-  // Lokal verbundene Drucker bringen Adresse und Access Code schon mit; einzurichten ist nur bei der Cloud.
-  const setupAllowed = canConfigure && current.connectionMode === "CLOUD";
-  if (!current.hasCamera && !setupAllowed) {
-    return null;
+  if (!printer.hasCamera) {
+    // Lokal verbundene Drucker bringen Adresse und Access Code schon mit; einzurichten ist nur bei der Cloud.
+    if (!canConfigure || printer.connectionMode !== "CLOUD") {
+      return null;
+    }
+    // Noch nicht eingerichtet: ein Feld dort, wo spaeter das Bild erscheint
+    return (
+      <div className="mb-2 flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--color-text-muted)] bg-[var(--color-bg)] py-4">
+        <CameraIcon />
+        <button
+          type="button"
+          onClick={onConfigure}
+          className="rounded-lg px-4 py-2 text-sm font-semibold text-white"
+          style={{ backgroundColor: "var(--accent)" }}
+        >
+          {t("printers.camera.setup")}
+        </button>
+      </div>
+    );
+  }
+
+  if (view.hidden) {
+    return (
+      <div className="mb-2">
+        <button type="button" onClick={view.toggleHidden} className={buttonClass}>
+          {t("printers.camera.show")}
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div className="mb-2 flex flex-col gap-2">
-      {/* Nach geaenderter Adresse neu aufbauen, damit kein altes Bild stehen bleibt */}
-      {current.hasCamera && !view.hidden && (
-        <div className={view.size === "small" ? "w-1/2" : "w-full"}>
-          <CameraImage key={current.cameraIpAddress ?? "local"} printerId={current.id} name={current.name} />
-        </div>
-      )}
-      {current.hasCamera ? (
-        <div className="flex flex-wrap gap-2">
-          {!view.hidden && <CameraSizeControl size={view.size} onChange={view.setSize} />}
-          <button type="button" onClick={view.toggleHidden} className={buttonClass}>
-            {view.hidden ? t("printers.camera.show") : t("printers.camera.hide")}
-          </button>
-          {setupAllowed && (
-            <button type="button" onClick={() => setConfiguring(true)} className={buttonClass}>
-              {t("printers.camera.settings")}
-            </button>
-          )}
-        </div>
-      ) : (
-        // Noch nicht eingerichtet: ein Feld dort, wo spaeter das Bild erscheint
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--color-text-muted)] bg-[var(--color-bg)] py-4">
-          <CameraIcon />
-          <button
-            type="button"
-            onClick={() => setConfiguring(true)}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            {t("printers.camera.setup")}
-          </button>
-        </div>
-      )}
-      {configuring && (
-        <PrinterCameraModal
-          printer={current}
-          onClose={close}
-          onSaved={(updated) => {
-            setSaved(updated);
-            close();
-          }}
-        />
-      )}
+    <div className="relative mb-2">
+      {/* Nach geaenderter Adresse neu aufbauen, damit kein altes Bild stehen bleibt. Breit regelt die Spalte die Groesse. */}
+      <div className={view.size === "small" ? "w-1/2 @4xl:w-full" : "w-full"}>
+        <CameraImage key={printer.cameraIpAddress ?? "local"} printerId={printer.id} name={printer.name} />
+      </div>
+      {/* In der breiten Karte liegt die Groessenwahl im Bild, schmal darunter */}
+      <div className="mt-2 flex @4xl:absolute @4xl:right-2 @4xl:bottom-2 @4xl:mt-0">
+        <CameraSizeControl size={view.size} onChange={view.setSize} />
+      </div>
     </div>
   );
 }
