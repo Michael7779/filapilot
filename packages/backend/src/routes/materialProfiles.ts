@@ -33,6 +33,7 @@ function toProfile(row: MaterialProfileRow): MaterialProfile {
     strength: row.strength,
     toughness: row.toughness,
     heatResistance: row.heatResistance,
+    heatResistanceC: row.heatResistanceC,
     flexibility: row.flexibility,
     uvResistance: row.uvResistance,
     nozzleMinC: row.nozzleMinC,

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { PROFILE_RATING_KEYS, type MaterialProfileEntry } from "@filapilot/shared";
 import { profileHints } from "../lib/profileHints.js";
-import { ProfileTag, RatingBars } from "./ProfileBits.js";
+import { HeatTemperature, ProfileTag, RatingBars } from "./ProfileBits.js";
 
 // Aufklappbarer Bereich unter einer Spule: die Eigenschaften der Materialart (Bewertungen, Hinweise, wofuer sie taugt) und ein Link zum Vergleich.
 export function MaterialProfileSummary({ profile }: { profile: MaterialProfileEntry }): React.JSX.Element {
@@ -17,7 +17,10 @@ export function MaterialProfileSummary({ profile }: { profile: MaterialProfileEn
           {PROFILE_RATING_KEYS.map((key) => (
             <div key={key} className="flex items-center justify-between gap-2">
               <span className="text-[var(--color-text-secondary)]">{t(`compare.row.${key}`)}</span>
-              <RatingBars value={profile[key]} />
+              <span className="flex items-center gap-2">
+                {key === "heatResistance" && <HeatTemperature celsius={profile.heatResistanceC} />}
+                <RatingBars value={profile[key]} />
+              </span>
             </div>
           ))}
         </div>

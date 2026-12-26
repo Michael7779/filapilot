@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { bestRatingColumns, PROFILE_RATING_KEYS, type MaterialProfileEntry, type ProfileLevelKey } from "@filapilot/shared";
+import { bestRatingColumns, PROFILE_RATING_KEYS, type MaterialProfileEntry, type ProfileLevelKey, type ProfileRatingKey } from "@filapilot/shared";
 import { countOf } from "../lib/compareSelection.js";
-import { ProfileTag as Tag, RatingBars } from "./ProfileBits.js";
+import { HeatTemperature, ProfileTag as Tag, RatingBars } from "./ProfileBits.js";
 
 export interface CompareSlot {
   selected: MaterialProfileEntry | null;
@@ -26,6 +26,16 @@ function GroupRow({ label }: { label: string }): React.JSX.Element {
       </td>
     </tr>
   );
+}
+
+// Womit der beste Wert einer Zeile gesucht wird. Hitzebestaendigkeit: gleich viele Balken koennen verschieden viel Grad bedeuten, deshalb
+// zaehlt die Temperatur, wenn jede gewaehlte Art eine hat.
+function comparedValues(key: ProfileRatingKey, entries: readonly MaterialProfileEntry[]): number[] {
+  const temperatures = entries.flatMap((entry) => (entry.heatResistanceC === null ? [] : [entry.heatResistanceC]));
+  if (key === "heatResistance" && temperatures.length === entries.length) {
+    return temperatures;
+  }
+  return entries.map((entry) => entry[key]);
 }
 
 // Vergleich von bis zu drei Materialarten: oben die Dropdowns, darunter Bewertungen (der beste Wert ist hinterlegt), Druckwerte, Merkmale und Lagerbestand.
@@ -79,9 +89,16 @@ export function CompareTable({ slots, counts, onChange }: CompareTableProps): Re
         <tbody>
           <GroupRow label={t("compare.group.rating")} />
           {PROFILE_RATING_KEYS.map((key) => {
-            const best = bestRatingColumns(selected.map(({ entry }) => entry[key]));
+            const best = bestRatingColumns(comparedValues(key, selected.map(({ entry }) => entry)));
             const bestColumns = new Set(selected.filter((_item, position) => best[position]).map(({ index }) => index));
-            return row(t(`compare.row.${key}`), cell((entry) => <RatingBars value={entry[key]} />, bestColumns), key);
+            // In schmalen Spalten (Smartphone) bricht die Temperatur unter die Balken um
+            const content = (entry: MaterialProfileEntry): React.ReactNode => (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <RatingBars value={entry[key]} />
+                {key === "heatResistance" && <HeatTemperature celsius={entry.heatResistanceC} />}
+              </span>
+            );
+            return row(t(`compare.row.${key}`), cell(content, bestColumns), key);
           })}
           <GroupRow label={t("compare.group.print")} />
           {row(t("compare.row.nozzle"), cell((entry) => `${entry.nozzleMinC}–${entry.nozzleMaxC} °C`))}

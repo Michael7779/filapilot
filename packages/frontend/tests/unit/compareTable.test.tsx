@@ -12,6 +12,8 @@ const entry = (type: string): MaterialProfileEntry => {
   return found;
 };
 const nothing = (): void => undefined;
+const highlighted = (row: string | undefined): number => (row?.match(/bg-\[var\(--color-accent-bg\)\]/g) ?? []).length;
+const heatRow = (html: string): string => html.split("<tr").find((row) => row.includes("Hitzebeständigkeit")) ?? "";
 const render = (types: (string | null)[], counts = new Map<string, number>()): string => {
   const slots: CompareSlot[] = types.map((type) => ({ selected: type ? entry(type) : null, options: entries }));
   return renderToStaticMarkup(<CompareTable slots={slots} counts={counts} onChange={nothing} />);
@@ -32,10 +34,26 @@ describe("Vergleichstabelle", () => {
     const html = render(["PLA", "PETG", null]);
     // Druckbarkeit: PLA 5 gegen PETG 4 -> genau eine Zelle hinterlegt; Festigkeit PLA 3 gegen PETG 4 -> PETG
     const rows = html.split("<tr").filter((row) => row.includes("Druckbarkeit") || row.includes("Festigkeit"));
-    const highlighted = (row: string | undefined): number => (row?.match(/bg-\[var\(--color-accent-bg\)\]/g) ?? []).length;
     assert.equal(highlighted(rows.find((row) => row.includes("Druckbarkeit"))), 1);
     const same = render(["PLA", "PLA-CF", null]).split("<tr").find((row) => row.includes("Flexibilität"));
     assert.equal(highlighted(same), 0);
+  });
+
+  it("nennt bei der Hitzebestaendigkeit die Temperatur und hinterlegt danach den besten Wert", () => {
+    const row = heatRow(render(["ABS", "PETG", "ASA"]));
+    for (const text of ["bis ca. 87 °C", "bis ca. 71 °C", "bis ca. 100 °C"]) {
+      assert.ok(row.includes(text), text);
+    }
+    // ABS und ASA haben gleich viele Balken, ASA haelt aber mehr aus
+    assert.equal(highlighted(row), 1);
+  });
+
+  it("zeigt ohne Temperatur nur die Balken und vergleicht dann nach der Bewertung", () => {
+    const own: MaterialProfileEntry = { ...entry("ABS"), type: "Eigene", heatResistanceC: null };
+    const slots: CompareSlot[] = [own, entry("ASA"), entry("PLA")].map((selected) => ({ selected, options: [selected] }));
+    const row = heatRow(renderToStaticMarkup(<CompareTable slots={slots} counts={new Map()} onChange={nothing} />));
+    assert.equal((row.match(/bis ca\./g) ?? []).length, 2);
+    assert.equal(highlighted(row), 2);
   });
 
   it("warnt bei Nachteilen und zeigt den Lagerbestand", () => {

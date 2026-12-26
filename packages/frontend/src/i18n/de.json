@@ -71,7 +71,8 @@
     "yes": "Ja",
     "no": "Nein",
     "noStock": "keine",
-    "legend": "Bewertung von 1 (schwach) bis 5 (sehr gut). Gelb markiert einen Nachteil. Spulen auf Lager: nicht archivierte Spulen im gewählten Lager.",
+    "legend": "Bewertung von 1 (schwach) bis 5 (sehr gut). Gelb markiert einen Nachteil. Die Temperatur bei der Hitzebeständigkeit ist ein Richtwert, bis zu dem ein Teil unter leichter Belastung in Form bleibt; bei Dauerbelastung liegt die Grenze niedriger. Spulen auf Lager: nicht archivierte Spulen im gewählten Lager.",
+    "heatUpTo": "bis ca. {{celsius}} °C",
     "group": { "rating": "Bewertung", "print": "Drucken", "use": "Im Einsatz" },
     "row": {
       "printability": "Druckbarkeit",
@@ -110,6 +111,7 @@
     "type": "Materialart",
     "noMoreTypes": "Alle vorhandenen Materialarten haben schon Eigenschaften.",
     "temperatures": "Temperaturen in °C",
+    "heatResistanceC": "Formstabil bis (°C, leer = Standardwert)",
     "nozzleMin": "Düse von",
     "nozzleMax": "Düse bis",
     "bedMin": "Bett von",

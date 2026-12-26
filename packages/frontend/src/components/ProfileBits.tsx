@@ -12,6 +12,12 @@ export function RatingBars({ value }: { value: number }): React.JSX.Element {
   );
 }
 
+// Die Temperatur zur Hitzebestaendigkeit neben den Balken; ohne Angabe erscheint nichts
+export function HeatTemperature({ celsius }: { celsius: number | null }): React.JSX.Element | null {
+  const { t } = useTranslation();
+  return celsius === null ? null : <span className="whitespace-nowrap align-middle tabular-nums">{t("compare.heatUpTo", { celsius })}</span>;
+}
+
 // Ein Merkmal als Marke: auffaellig (gelb), wenn es ein Nachteil ist, sonst dezent
 export function ProfileTag({ text, warn }: { text: string; warn: boolean }): React.JSX.Element {
   const color = warn ? "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" : "bg-[var(--color-bg)] text-[var(--color-text-secondary)]";

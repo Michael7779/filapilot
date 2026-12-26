@@ -126,3 +126,8 @@ Die neue Tabelle `material_profiles` gehoert zum Modell Material: die Materialar
   Arten, die mit der Ausstattung nicht gehen (Gehaeuse noetig, Carbonfaser, stark zu trocknen, starker Geruch), erscheinen nie als Empfehlung, sondern mit Grund in einer Liste. Die uebrigen werden je Zweck gewichtet
   bewertet (0-100 %); empfohlen werden hoechstens drei ab 50 %, bei Gleichstand gewinnt die Art mit mehr Spulen auf Lager. Jede Antwort belegt die Vergleichstabelle sofort mit den Vorschlaegen vor (ab 0.72.0; ohne passende Art bleibt sie unveraendert); "Diese vergleichen" stellt sie nach eigenen Aenderungen wieder her. Antworten bleiben im Browser
   gespeichert und werden beim Laden geprueft (Muell faellt auf die Vorgabe zurueck). Reine Browser-Logik, keine neue Route und keine neue Tabelle. Test: `packages/frontend/tests/unit/filamentAdvisor.test.tsx`
+- **R58**: ✅ Ab 0.80.0: Bei der Hitzebestaendigkeit steht neben den Balken eine Temperatur ("bis ca. 87 °C", Vergleichsseite und Eigenschaften unter einer Spule): Richtwert, bis zu dem ein Teil
+  unter leichter Last formstabil bleibt. In der Vergleichszeile gilt dann die hoechste Temperatur als bester Wert (ohne Temperatur bei einer der Arten: nach den Balken). Admins aendern den Wert im
+  Eigenschaften-Dialog (ganze Grad 30 bis 400, serverseitig geprueft); leer = Standardwert der Art, eigene Arten ohne Wert zeigen nur Balken. Spalte `heatResistanceC` ist optional. Werte fuer PLA,
+  PETG, ABS, ASA, PC und PA-CF nach Datenblaettern von Bambu Lab (0,45 MPa), die uebrigen geschaetzt. Tests: `tests/unit/materialProfile.test.ts`, `tests/security/materialProfiles.test.ts`,
+  `packages/frontend/tests/unit/compareTable.test.tsx`, `materialProfileSummary.test.tsx`

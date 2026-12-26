@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.80.0] - 2026-12-26
+
+### Hinzugefuegt
+- Bei der Hitzebeständigkeit steht jetzt neben den Balken eine Temperatur, bis zu der ein Teil ungefähr in Form bleibt – auf der Vergleichsseite und bei den Eigenschaften unter einer Spule. Admins können den Wert je Materialart ändern.
+
 ## [0.79.0] - 2026-12-26
 
 ### Geändert

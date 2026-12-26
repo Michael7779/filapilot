@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.80.0] - 2026-12-26
+
+### Added
+- Heat resistance now shows a temperature next to the bars, up to which a part roughly keeps its shape – on the comparison page and in the properties below a spool. Admins can change the value for each material type.
+
 ## [0.79.0] - 2026-12-26
 
 ### Changed

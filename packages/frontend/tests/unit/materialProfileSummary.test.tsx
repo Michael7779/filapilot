@@ -28,6 +28,8 @@ describe("Eigenschaften in der Spulenansicht", () => {
     }
     assert.equal((html.match(/role="img"/g) ?? []).length, 6);
     assert.ok(html.includes("Düse 230–260 °C · Bett 70–80 °C"));
+    assert.ok(html.includes("bis ca. 71 °C"));
+    assert.ok(!render({ ...entry("PETG"), heatResistanceC: null }).includes("bis ca."));
     assert.ok(html.includes("Halterungen, mechanische Teile, draußen"));
     assert.match(html, /href="\/vergleich\?typ=PETG"/);
   });

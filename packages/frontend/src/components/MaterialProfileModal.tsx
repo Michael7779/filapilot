@@ -93,6 +93,18 @@ export function MaterialProfileModal({ entry, typeChoices, onClose, onSaved }: M
           </select>
         </label>
       ))}
+      <label className={LABEL_CLASS}>
+        {t("profiles.heatResistanceC")}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={30}
+          max={400}
+          className={INPUT_CLASS}
+          value={values.heatResistanceC ?? ""}
+          onChange={(event) => set("heatResistanceC", event.target.value === "" ? null : Number(event.target.value))}
+        />
+      </label>
       <p className="text-sm font-medium text-[var(--color-text-secondary)]">{t("profiles.temperatures")}</p>
       <div className="grid grid-cols-2 gap-3">
         {numberField("nozzleMinC", t("profiles.nozzleMin"))}

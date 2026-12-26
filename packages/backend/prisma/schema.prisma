@@ -627,6 +627,8 @@ model MaterialProfile {
   strength       Int
   toughness      Int
   heatResistance Int
+  // Formstabil bis (Grad Celsius); leer = Standardwert der Art
+  heatResistanceC Int?
   flexibility    Int
   uvResistance   Int
   nozzleMinC     Int

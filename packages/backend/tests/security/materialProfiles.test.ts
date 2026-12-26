@@ -62,7 +62,7 @@ describe("Materialeigenschaften - Negativ-Tests", () => {
     const read = await list(user);
     assert.equal(read.status, 200);
     assert.equal(read.body.data.length, DEFAULT_MATERIAL_PROFILES.length);
-    assert.equal((await put(user, "PLA", { ...values, strength: 5 })).status, 403);
+    assert.equal((await put(user, "PLA", { ...values, strength: 5, heatResistanceC: 200 })).status, 403);
     assert.equal((await del(user, "PLA")).status, 403);
     assert.equal(await prisma.materialProfile.count(), 0);
   });
@@ -77,7 +77,11 @@ describe("Materialeigenschaften - Negativ-Tests", () => {
       { nozzleMinC: 300, nozzleMaxC: 200 },
       { bedMaxC: 999 },
       { enclosure: "ja" },
-      { useCases: "x".repeat(500) }
+      { useCases: "x".repeat(500) },
+      { heatResistanceC: 10 },
+      { heatResistanceC: 999 },
+      { heatResistanceC: 90.5 },
+      { heatResistanceC: "90" }
     ];
     for (const change of bad) {
       assert.equal((await put(admin, "PLA", { ...values, ...change })).status, 400, JSON.stringify(change));
@@ -97,10 +101,10 @@ describe("Materialeigenschaften - Negativ-Tests", () => {
 
   it("speichert Werte des Admins, ersetzt den Standard, kennt Gross-/Kleinschreibung nicht und schreibt ins Protokoll", async () => {
     const { values } = defaultOf("PLA");
-    const first = await put(admin, "PLA", { ...values, strength: 5, useCases: "Eigener Text" });
+    const first = await put(admin, "PLA", { ...values, strength: 5, heatResistanceC: 65, useCases: "Eigener Text" });
     assert.equal(first.status, 200);
     const pla = first.body.data.find((entry: { type: string }) => entry.type === "PLA");
-    assert.deepEqual([pla.strength, pla.useCases, pla.customized, pla.builtIn], [5, "Eigener Text", true, true]);
+    assert.deepEqual([pla.strength, pla.heatResistanceC, pla.useCases, pla.customized, pla.builtIn], [5, 65, "Eigener Text", true, true]);
     assert.equal((await put(admin, "pla", { ...values, strength: 4 })).status, 200);
     assert.equal(await prisma.materialProfile.count(), 1);
     const read = await list(user);

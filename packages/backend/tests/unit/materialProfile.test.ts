@@ -96,3 +96,31 @@ describe("Materialeigenschaften: bester Wert", () => {
     assert.deepEqual(bestRatingColumns([2, 4]), [false, true]);
   });
 });
+
+describe("Materialeigenschaften: Temperatur zur Hitzebestaendigkeit", () => {
+  const values = Object.fromEntries(Object.entries(pla()).filter(([key]) => key !== "type" && key !== "heatResistanceC"));
+
+  it("hat jede Standardart", () => {
+    for (const entry of DEFAULT_MATERIAL_PROFILES) {
+      assert.ok(Number.isInteger(entry.heatResistanceC), entry.type);
+    }
+  });
+
+  it("darf fehlen oder leer sein, sonst nur ganze Grad von 30 bis 400", () => {
+    assert.equal(materialProfileValuesSchema.parse(values).heatResistanceC, null);
+    assert.equal(materialProfileValuesSchema.parse({ ...values, heatResistanceC: null }).heatResistanceC, null);
+    for (const bad of [29, 401, 87.5, "87"]) {
+      assert.equal(materialProfileValuesSchema.safeParse({ ...values, heatResistanceC: bad }).success, false, JSON.stringify(bad));
+    }
+  });
+
+  it("ein gespeicherter Eintrag ohne Wert behaelt den Standard, eine eigene Art bleibt ohne; ein eigener Wert gilt", () => {
+    const entries = mergeMaterialProfiles([
+      { ...pla(), heatResistanceC: null },
+      { ...pla(), type: "Silk Spezial", heatResistanceC: null }
+    ]);
+    assert.equal(findMaterialProfile(entries, "PLA")?.heatResistanceC, 57);
+    assert.equal(findMaterialProfile(entries, "Silk Spezial")?.heatResistanceC, null);
+    assert.equal(findMaterialProfile(mergeMaterialProfiles([{ ...pla(), heatResistanceC: 65 }]), "PLA")?.heatResistanceC, 65);
+  });
+});

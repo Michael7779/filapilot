@@ -27,6 +27,8 @@ const valueShape = {
   strength: ratingSchema,
   toughness: ratingSchema,
   heatResistance: ratingSchema,
+  // Bis zu dieser Temperatur bleibt ein Teil unter leichter Last formstabil (Richtwert); leer = keine Angabe bzw. der Standard der Art
+  heatResistanceC: z.number().int().min(30).max(400).nullable().default(null),
   flexibility: ratingSchema,
   uvResistance: ratingSchema,
   nozzleMinC: z.number().int().min(100).max(450),
@@ -59,7 +61,7 @@ export interface MaterialProfileEntry extends MaterialProfile {
 
 function profile(type: string, ratings: readonly number[], temps: readonly number[], flags: readonly (number | boolean)[], useCases: string): MaterialProfile {
   const [printability = 1, strength = 1, toughness = 1, heatResistance = 1, flexibility = 1, uvResistance = 1] = ratings;
-  const [nozzleMinC = 200, nozzleMaxC = 220, bedMinC = 0, bedMaxC = 60] = temps;
+  const [nozzleMinC = 200, nozzleMaxC = 220, bedMinC = 0, bedMaxC = 60, heatResistanceC = null] = temps;
   const [enclosure, drying, abrasive, odor, warping] = flags;
   return {
     type,
@@ -67,6 +69,7 @@ function profile(type: string, ratings: readonly number[], temps: readonly numbe
     strength,
     toughness,
     heatResistance,
+    heatResistanceC,
     flexibility,
     uvResistance,
     nozzleMinC,
@@ -82,20 +85,21 @@ function profile(type: string, ratings: readonly number[], temps: readonly numbe
   };
 }
 
-// Reihenfolge der Bewertungen: Druckbarkeit, Festigkeit, Zaehigkeit, Hitze, Flexibilitaet, UV; Merkmale: Gehaeuse, Trocknen, abrasiv, Geruch, Verzug
+// Reihenfolge der Bewertungen: Druckbarkeit, Festigkeit, Zaehigkeit, Hitze, Flexibilitaet, UV; Temperaturen: Duese von/bis, Bett von/bis,
+// formstabil bis; Merkmale: Gehaeuse, Trocknen, abrasiv, Geruch, Verzug
 export const DEFAULT_MATERIAL_PROFILES: readonly MaterialProfile[] = [
-  profile("ABS", [3, 3, 4, 4, 1, 2], [240, 270, 90, 110], [true, 1, false, 2, 2], "Gehäuse, Teile in der Wärme, nachbearbeitbar"),
-  profile("ASA", [3, 3, 4, 4, 1, 5], [240, 270, 90, 110], [true, 1, false, 2, 2], "Außenbereich, Auto, Garten"),
-  profile("HIPS", [3, 2, 3, 3, 1, 2], [230, 250, 90, 110], [true, 1, false, 1, 1], "Stützmaterial für ABS, leichte Modelle"),
-  profile("PA (Nylon)", [2, 4, 5, 4, 3, 2], [260, 290, 80, 100], [true, 2, false, 1, 2], "Zahnräder, Lager, Scharniere"),
-  profile("PA-CF", [2, 5, 3, 5, 1, 3], [270, 300, 80, 100], [true, 2, true, 1, 1], "Steife Teile, Werkzeug, Halterungen"),
-  profile("PC", [2, 5, 4, 5, 1, 3], [260, 290, 100, 120], [true, 2, false, 1, 2], "Belastbare, hitzefeste Teile"),
-  profile("PETG", [4, 4, 4, 3, 2, 3], [230, 260, 70, 80], [false, 1, false, 0, 0], "Halterungen, mechanische Teile, draußen"),
-  profile("PETG-CF", [3, 5, 3, 3, 1, 3], [240, 270, 70, 80], [false, 1, true, 0, 0], "Steife Teile, Halterungen, Gehäuse"),
-  profile("PLA", [5, 3, 2, 1, 1, 2], [190, 220, 35, 60], [false, 0, false, 0, 0], "Modelle, Deko, Prototypen"),
-  profile("PLA-CF", [4, 4, 2, 2, 1, 2], [200, 230, 35, 60], [false, 1, true, 0, 0], "Steife, matte Teile, Prototypen"),
-  profile("PVA", [2, 1, 1, 1, 1, 1], [190, 210, 45, 60], [false, 2, false, 0, 0], "Wasserlösliches Stützmaterial"),
-  profile("TPU", [2, 2, 5, 2, 5, 3], [220, 240, 30, 45], [false, 1, false, 0, 0], "Dichtungen, Hüllen, Dämpfer")
+  profile("ABS", [3, 3, 4, 4, 1, 2], [240, 270, 90, 110, 87], [true, 1, false, 2, 2], "Gehäuse, Teile in der Wärme, nachbearbeitbar"),
+  profile("ASA", [3, 3, 4, 4, 1, 5], [240, 270, 90, 110, 100], [true, 1, false, 2, 2], "Außenbereich, Auto, Garten"),
+  profile("HIPS", [3, 2, 3, 3, 1, 2], [230, 250, 90, 110, 85], [true, 1, false, 1, 1], "Stützmaterial für ABS, leichte Modelle"),
+  profile("PA (Nylon)", [2, 4, 5, 4, 3, 2], [260, 290, 80, 100, 90], [true, 2, false, 1, 2], "Zahnräder, Lager, Scharniere"),
+  profile("PA-CF", [2, 5, 3, 5, 1, 3], [270, 300, 80, 100, 190], [true, 2, true, 1, 1], "Steife Teile, Werkzeug, Halterungen"),
+  profile("PC", [2, 5, 4, 5, 1, 3], [260, 290, 100, 120, 112], [true, 2, false, 1, 2], "Belastbare, hitzefeste Teile"),
+  profile("PETG", [4, 4, 4, 3, 2, 3], [230, 260, 70, 80, 71], [false, 1, false, 0, 0], "Halterungen, mechanische Teile, draußen"),
+  profile("PETG-CF", [3, 5, 3, 3, 1, 3], [240, 270, 70, 80, 75], [false, 1, true, 0, 0], "Steife Teile, Halterungen, Gehäuse"),
+  profile("PLA", [5, 3, 2, 1, 1, 2], [190, 220, 35, 60, 57], [false, 0, false, 0, 0], "Modelle, Deko, Prototypen"),
+  profile("PLA-CF", [4, 4, 2, 2, 1, 2], [200, 230, 35, 60, 55], [false, 1, true, 0, 0], "Steife, matte Teile, Prototypen"),
+  profile("PVA", [2, 1, 1, 1, 1, 1], [190, 210, 45, 60, 60], [false, 2, false, 0, 0], "Wasserlösliches Stützmaterial"),
+  profile("TPU", [2, 2, 5, 2, 5, 3], [220, 240, 30, 45, 70], [false, 1, false, 0, 0], "Dichtungen, Hüllen, Dämpfer")
 ];
 
 const sameType = (a: string, b: string): boolean => a.localeCompare(b, "de", { sensitivity: "base" }) === 0;
@@ -108,7 +112,10 @@ export function mergeMaterialProfiles(stored: readonly MaterialProfile[]): Mater
   }
   for (const row of stored) {
     const key = row.type.toLowerCase();
-    entries.set(key, { ...row, builtIn: entries.get(key)?.builtIn ?? false, customized: true });
+    const base = entries.get(key);
+    // Ohne eigene Temperatur (auch vor 0.80.0 gespeicherte Eintraege) gilt die der Standardart
+    const heatResistanceC = row.heatResistanceC ?? base?.heatResistanceC ?? null;
+    entries.set(key, { ...row, heatResistanceC, builtIn: base?.builtIn ?? false, customized: true });
   }
   return [...entries.values()].sort((a, b) => a.type.localeCompare(b.type, "de", { sensitivity: "base", numeric: true }));
 }
