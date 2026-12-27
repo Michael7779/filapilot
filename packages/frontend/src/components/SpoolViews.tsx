@@ -30,6 +30,14 @@ export interface SpoolViewProps extends SpoolHandlers {
   allSpools?: readonly SpoolWithRelations[];
   onJumpToSpool?: (spoolId: string) => void;
   focus?: SpoolFocus | null;
+  // Nur von ListView genutzt: Haekchen zum Markieren mehrerer Spulen (fehlt bei Betrachtern und in "Alle Lager").
+  selection?: SpoolSelection | undefined;
+}
+
+export interface SpoolSelection {
+  selected: ReadonlySet<string>;
+  onToggle: (spoolId: string) => void;
+  onToggleAll: (spoolIds: readonly string[], checked: boolean) => void;
 }
 
 // nonce: derselbe Sprung auf dieselbe Spule loest erneut aus.

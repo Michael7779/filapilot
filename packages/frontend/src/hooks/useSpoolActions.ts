@@ -1,17 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { catalogColorFor, type SpoolWithRelations, type WishlistDelivery } from "@filapilot/shared";
+import type { SpoolWithRelations } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { downloadFile } from "../lib/download.js";
 import { removeSpoolPhoto, uploadSpoolPhoto, type PhotoChange } from "../lib/spoolPhoto.js";
-
-// Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen (egal).
-function wishlistDeliveryOf(spool: SpoolWithRelations): WishlistDelivery {
-  if (spool.openedAt !== null) {
-    return "ANY";
-  }
-  return spool.isRefill ? "REFILL" : "SPOOL";
-}
+import { addSpoolToWishlist } from "../lib/spoolWishlist.js";
 
 interface SpoolActionsInput {
   selectedId: string | null;
@@ -50,21 +43,7 @@ export function useSpoolActions({ selectedId, showArchived, load, reloadWishlist
   async function handleAddToWishlist(spool: SpoolWithRelations): Promise<void> {
     setActionNotice(null);
     try {
-      // Gibt es die Farbe der Spule beim Hersteller unter anderem Namen (z.B. altes "Schwarz" = "Anthrazit"), kommt der Name aus dessen Liste
-      const catalogColor = catalogColorFor(spool.manufacturerName, spool.materialName, { name: spool.colorName, hex: spool.colorHex });
-      const colorName = catalogColor?.name ?? spool.colorName;
-      await apiRequest("/wishlist", {
-        method: "POST",
-        body: JSON.stringify({
-          title: `${spool.manufacturerName} ${spool.materialName} ${colorName}`,
-          manufacturerId: spool.manufacturerId,
-          materialId: spool.materialId,
-          colorName,
-          colorHex: catalogColor?.hex ?? spool.colorHex,
-          // Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen
-          delivery: wishlistDeliveryOf(spool)
-        })
-      });
+      await addSpoolToWishlist(spool);
       setActionNotice(t("spools.addedToWishlist"));
       await reloadWishlist();
     } catch (err) {

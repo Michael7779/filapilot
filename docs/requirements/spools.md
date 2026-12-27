@@ -311,3 +311,18 @@
   Ab 0.74.0 ist das Suchfeld am Desktop (ab Tailwind-Breite md) immer sichtbar; nur auf dem Handy steckt es hinter dem Knopf "Suche" (`SpoolFilterBar.tsx`, Test `packages/frontend/tests/unit/spoolFilterBarSearch.test.tsx`).
   Reine Client-Logik auf der bereits rechtegeprueft geladenen Liste, keine neue Route und keine neue Tabelle. Test: `tests/unit/spoolSearch.test.ts`, `tests/unit/spoolFilter.test.ts`
 - **R48**: Ab 0.75.0: Im Export werden Texte, die eine Tabellenkalkulation als Formel lesen wuerde, als Text ausgegeben (CSV entschaerft, Excel als Textzelle). Die Excel-Datei erzeugt `write-excel-file` (ersetzt `exceljs` in R17). Test: `packages/backend/tests/security/spoolExtras.test.ts`
+- **R49**: Ab 0.82.0: In der Listen-Ansicht eines Lagers (ab EDITOR, nicht in "Alle Lager" und nicht in den anderen Ansichten) hat jede Spule ein
+  Haekchen, die Kopfzeile eines fuer alle angezeigten. Solange etwas markiert ist, steht unten eine Leiste mit Anzahl (und wie viele davon gerade
+  nicht sichtbar sind), "Alle gefilterten markieren", "Auswahl aufheben" und den Aktionen: in anderes Lager verschieben (Dialog wie bisher),
+  Notiz, Angaben, auf die Wunschliste, als geoeffnet markieren, archivieren, wiederherstellen. Die Markierung gilt je Lager und wird nach einer
+  Aktion geleert; hoechstens 500 Spulen. Wunschliste: je Filament (Hersteller, Material, Farbe) ein Wunsch ueber die bestehende Route, schon
+  vorhandene Wuensche werden uebersprungen. Gesammeltes Loeschen gibt es bewusst nicht. Test: `packages/frontend/tests/unit/spoolSelection.test.tsx`;
+  Markieren, Notiz, Verschieben, Wunschliste und Handy-Breite im Browser mit Wegwerfdaten geprueft.
+- **R50**: Ab 0.82.0 (erweitert R41): `PATCH /api/spools/bulk` nimmt auch `purchasedAt` ("JJJJ-MM-TT"; vorhandene Daten nur mit `overwrite`) und
+  `note` (`append` | `replace` | `remove`, unabhaengig von `overwrite`). Anhaengen trennt mit "; " und haengt denselben Text nicht zweimal an; wuerde
+  eine Notiz laenger als 500 Zeichen, wird nichts geaendert (400). Eine Notiz aus der Bambu-Cloud fuellt weiterhin nur ein leeres Notizfeld
+  (nach "entfernen" kann der naechste Abgleich sie also wieder eintragen). Test: `packages/backend/tests/security/spoolBulkEdit.test.ts`
+- **R51**: Ab 0.82.0: `POST /api/spools/bulk/state` (SCOPE: user, EDITOR; Aktion `markOpened` | `archive` | `unarchive`, 1-500 Spulen ohne Doppelte)
+  wirkt nur auf Spulen, die noch nicht in dem Zustand sind, mit denselben Regeln und Protokoll-Eintraegen wie bei einer einzelnen Spule. Ist eine
+  Spule nicht in diesem Lager, wird nichts geaendert (404). Negativ-Tests: 401, Fremder 404, Betrachter 403, ungueltige Eingaben 400.
+  Test: `packages/backend/tests/security/spoolBulkState.test.ts`

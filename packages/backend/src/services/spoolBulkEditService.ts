@@ -1,4 +1,4 @@
-import { plannedBulkChanges, type BulkEditChanges, type BulkEditSpoolsInput } from "@filapilot/shared";
+import { countNotesTooLong, plannedBulkChanges, type BulkEditData, type BulkEditSpoolsInput } from "@filapilot/shared";
 import type { Prisma } from "@prisma/client";
 import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
@@ -12,15 +12,28 @@ type SpoolRow = Prisma.SpoolGetPayload<{ include: typeof SPOOL_INCLUDE }>;
 
 interface Change {
   before: SpoolRow;
-  data: BulkEditChanges;
+  data: BulkEditData;
 }
 
-// Ein updateMany je Feld und Wert statt eines Schreibzugriffs je Spule.
+const FIELDS = ["purchasePriceCents", "location", "tareWeightG", "purchasedAt", "note"] as const;
+
+// Die geplanten Werte in der Form der Datenbankspalten (das Kaufdatum kommt als "JJJJ-MM-TT").
+function toColumns({ purchasedAt, ...data }: BulkEditData): Prisma.SpoolUpdateManyMutationInput {
+  return { ...omitUndefined(data), ...(purchasedAt === undefined ? {} : { purchasedAt: new Date(`${purchasedAt}T00:00:00.000Z`) }) };
+}
+
+// Ein updateMany je Feld und Wert statt eines Schreibzugriffs je Spule (angehaengte Notizen koennen je Spule verschieden sein).
 async function writeSpools(tx: Prisma.TransactionClient, changes: Change[], input: BulkEditSpoolsInput): Promise<void> {
-  for (const field of ["purchasePriceCents", "location", "tareWeightG"] as const) {
-    const ids = changes.filter((change) => change.data[field] !== undefined).map((change) => change.before.id);
-    if (ids.length > 0) {
-      await tx.spool.updateMany({ where: { id: { in: ids }, inventoryId: input.inventoryId }, data: { [field]: input.changes[field] } });
+  for (const field of FIELDS) {
+    const idsByValue = new Map<string | number | null, string[]>();
+    for (const { before, data } of changes) {
+      const value = data[field];
+      if (value !== undefined) {
+        idsByValue.set(value, [...(idsByValue.get(value) ?? []), before.id]);
+      }
+    }
+    for (const [value, ids] of idsByValue) {
+      await tx.spool.updateMany({ where: { id: { in: ids }, inventoryId: input.inventoryId }, data: toColumns({ [field]: value }) });
     }
   }
   await tx.spool.updateMany({ where: { id: { in: changes.map((change) => change.before.id) } }, data: { lastModifiedAt: new Date() } });
@@ -56,7 +69,7 @@ async function recordChanges(changes: Change[], actor: AuditActor): Promise<void
       inventory: { id: before.inventory.id, name: before.inventory.name },
       description: `${describeSpool(before)} (Massenänderung)`,
       before: spoolSnapshot(before),
-      after: spoolSnapshot({ ...before, ...omitUndefined(data) })
+      after: spoolSnapshot({ ...before, ...(toColumns(data) as Partial<SpoolRow>) })
     });
   }
 }
@@ -72,6 +85,10 @@ export async function bulkEditSpools(input: BulkEditSpoolsInput, actor: AuditAct
       const spools = await tx.spool.findMany({ where: { id: { in: input.spoolIds }, inventoryId: input.inventoryId }, include: SPOOL_INCLUDE });
       if (spools.length !== input.spoolIds.length) {
         throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
+      }
+      const tooLong = input.changes.note ? countNotesTooLong(spools, input.changes.note) : 0;
+      if (tooLong > 0) {
+        throw new AppError("VALIDATION_ERROR", `Die Notiz wäre bei ${tooLong} Spule(n) länger als 500 Zeichen. Es wurde nichts geändert.`);
       }
       const planned = spools.flatMap((before) => {
         const data = plannedBulkChanges(before, input.changes, input.overwrite);

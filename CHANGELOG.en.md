@@ -7,6 +7,16 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.82.0] - 2026-12-27
+
+### Added
+- In the list view of your spools you can tick several spools (or all shown) and edit them together: move them to another inventory, add them to the wishlist, mark them as opened, archive or restore them.
+- For the ticked spools you can append, replace or remove a note and set location, purchase price, purchase date and empty weight in one go.
+- "Edit several" now offers the purchase date as well.
+
+### Fixed
+- On phones, the list view of your spools no longer sticks out past the right edge of the screen.
+
 ## [0.81.0] - 2026-12-27
 
 ### Added

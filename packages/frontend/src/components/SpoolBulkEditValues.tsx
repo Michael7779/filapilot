@@ -37,6 +37,10 @@ export function SpoolBulkEditValues({ values, locations, defaultTare, showTare, 
           </label>
         )}
       </div>
+      <label className={LABEL_CLASS}>
+        {t("spools.purchasedAt")}
+        <input type="date" value={values.purchasedAt} onChange={(event) => onChange({ purchasedAt: event.target.value })} className={INPUT_CLASS} />
+      </label>
       <LocationField label={t("spools.location")} value={values.location} suggestions={locations} onChange={(location) => onChange({ location })} />
       <div className="flex flex-col gap-1 text-sm text-[var(--color-text-secondary)]">
         {[false, true].map((overwrite) => (

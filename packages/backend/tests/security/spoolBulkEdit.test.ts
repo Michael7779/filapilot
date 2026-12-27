@@ -123,6 +123,54 @@ describe("Spulen: Massenaenderung (PATCH /api/spools/bulk)", () => {
     assert.equal(await snapshot(), start);
   });
 
+  const notes = async (...ids: string[]) => Promise.all(ids.map(async (id) => (await prisma.spool.findUniqueOrThrow({ where: { id } })).note));
+  const noteBody = (note: unknown, over: Record<string, unknown> = {}) => body({ changes: { note }, ...over });
+
+  it("ergaenzt, ersetzt und entfernt Notizen, ohne vorhandenen Text beim Ergaenzen zu verlieren", async () => {
+    await prisma.spool.update({ where: { id: filled }, data: { note: "Petra" } });
+    assert.deepEqual((await patch(editor, noteBody({ mode: "append", text: "Schule" }))).body.data, { updated: 2 });
+    assert.deepEqual(await notes(empty, filled), ["Schule", "Petra; Schule"]);
+    assert.deepEqual((await patch(editor, noteBody({ mode: "append", text: "Schule" }))).body.data, { updated: 0 });
+    assert.deepEqual((await patch(editor, noteBody({ mode: "replace", text: "Neu" }))).body.data, { updated: 2 });
+    assert.deepEqual(await notes(empty, filled), ["Neu", "Neu"]);
+    assert.deepEqual((await patch(editor, noteBody({ mode: "remove" }))).body.data, { updated: 2 });
+    assert.deepEqual(await notes(empty, filled), [null, null]);
+  });
+
+  it("lehnt das Ergaenzen ganz ab, wenn eine Notiz zu lang wuerde", async () => {
+    await prisma.spool.update({ where: { id: filled }, data: { note: "x".repeat(495) } });
+    const start = await snapshot();
+    assert.equal((await patch(editor, noteBody({ mode: "append", text: "Schule" }))).status, 400);
+    assert.equal(await snapshot(), start);
+  });
+
+  it("setzt das Kaufdatum, vorhandene nur beim Ueberschreiben", async () => {
+    await prisma.spool.update({ where: { id: filled }, data: { purchasedAt: new Date("2026-01-05T00:00:00.000Z") } });
+    const dates = async () => Promise.all([empty, filled].map(async (id) => (await prisma.spool.findUniqueOrThrow({ where: { id } })).purchasedAt?.toISOString().slice(0, 10)));
+    assert.deepEqual((await patch(editor, body({ changes: { purchasedAt: "2026-12-01" } }))).body.data, { updated: 1 });
+    assert.deepEqual(await dates(), ["2026-12-01", "2026-01-05"]);
+    assert.deepEqual((await patch(editor, body({ changes: { purchasedAt: "2026-12-01" }, overwrite: true }))).body.data, { updated: 1 });
+    assert.deepEqual(await dates(), ["2026-12-01", "2026-12-01"]);
+  });
+
+  it("lehnt ungueltige Notizen und Daten ab (400)", async () => {
+    const start = await snapshot();
+    const invalid = [
+      noteBody({ mode: "append", text: "  " }),
+      noteBody({ mode: "replace", text: "x".repeat(501) }),
+      noteBody({ mode: "append" }),
+      noteBody({ mode: "loeschen" }),
+      noteBody("Text"),
+      body({ changes: { purchasedAt: null } }),
+      body({ changes: { purchasedAt: "01.12.2026" } }),
+      body({ changes: { purchasedAt: "2026-13-40" } })
+    ];
+    for (const input of invalid) {
+      assert.equal((await patch(editor, input)).status, 400, JSON.stringify(input).slice(0, 200));
+    }
+    assert.equal(await snapshot(), start);
+  });
+
   it("lehnt ungueltige Eingaben ab (400)", async () => {
     const start = await snapshot();
     const invalid = [

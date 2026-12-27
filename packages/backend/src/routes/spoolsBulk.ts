@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { bulkCreateSpoolsInputSchema, bulkEditSpoolsInputSchema, moveSelectedSpoolsInputSchema } from "@filapilot/shared";
+import { bulkCreateSpoolsInputSchema, bulkEditSpoolsInputSchema, bulkSpoolStateInputSchema, moveSelectedSpoolsInputSchema } from "@filapilot/shared";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { actorFromRequest } from "../services/auditService.js";
 import { requireInventoryRole } from "../services/inventoryAccess.js";
 import { bulkEditSpools } from "../services/spoolBulkEditService.js";
+import { bulkSetSpoolState } from "../services/spoolBulkStateService.js";
 import { createSpoolsBulk } from "../services/spoolBulkService.js";
 import { moveSelectedSpools } from "../services/spoolMoveService.js";
 
@@ -35,11 +36,11 @@ spoolsBulkRouter.post(
   })
 );
 
-// Massenaenderung: Kaufpreis, Lagerort, Leergewicht in mehreren ausgewaehlten Spulen setzen.
+// Massenaenderung: Kaufpreis, Kaufdatum, Lagerort, Leergewicht und Notiz in mehreren ausgewaehlten Spulen setzen.
 // Threat-Model: Ein anonymer Request, ein Nutzer ohne Mitgliedschaft oder ein Betrachter koennte Angaben in fremden Spulen
 // massenhaft aendern, auch indem er fremde Spulen-IDs unter ein eigenes Lager mischt. Serverseitig erzwungen: requireAuth +
 // requirePasswordAlreadyChanged, Rolle EDITOR im Lager aus der Datenbank, jede Spule muss zu genau diesem Lager gehoeren (sonst
-// 404 und nichts geaendert), Zod mit Obergrenzen (1-500 Spulen, nur die drei Felder), Aenderung in einer Transaktion. Ist das
+// 404 und nichts geaendert), Zod mit Obergrenzen (1-500 Spulen, nur diese Felder, Notiz hoechstens 500 Zeichen auch nach dem Anhaengen), Aenderung in einer Transaktion. Ist das
 // Leergewicht fuer das Lager ausgeschaltet, wird eine Anfrage mit Leergewicht ganz abgelehnt (400).
 // Negativ-Tests: 401, Fremder 404, Betrachter 403, fremde Spule 404, ungueltige Eingaben 400 (tests/security/spoolBulkEdit.test.ts).
 // SCOPE: user
@@ -50,6 +51,23 @@ spoolsBulkRouter.patch(
     const input = bulkEditSpoolsInputSchema.parse(req.body);
     await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "EDITOR");
     sendData(res, { updated: await bulkEditSpools(input, actorFromRequest(req)) });
+  })
+);
+
+// Mehrere Spulen als geoeffnet markieren, archivieren oder wiederherstellen.
+// Threat-Model: Ein anonymer Request, ein Betrachter oder ein Fremder koennte fremde Bestaende massenhaft aus der Liste nehmen,
+// auch indem er fremde Spulen-IDs unter ein eigenes Lager mischt. Serverseitig erzwungen: requireAuth +
+// requirePasswordAlreadyChanged, Rolle EDITOR im Lager aus der Datenbank, jede Spule muss zu diesem Lager gehoeren (sonst 404 und
+// nichts geaendert), nur die drei Aktionen (Zod), 1-500 Spulen, in einer Transaktion. Loeschen gibt es hier bewusst nicht.
+// Negativ-Tests: tests/security/spoolBulkState.test.ts.
+// SCOPE: user
+spoolsBulkRouter.post(
+  "/bulk/state",
+  ...requireActiveUser,
+  asyncHandler(async (req, res) => {
+    const input = bulkSpoolStateInputSchema.parse(req.body);
+    await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "EDITOR");
+    sendData(res, { updated: await bulkSetSpoolState(input, actorFromRequest(req)) });
   })
 );
 

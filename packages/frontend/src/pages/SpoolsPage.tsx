@@ -39,6 +39,8 @@ import { SpoolPageHeader } from "../components/spools/SpoolPageHeader.js";
 import { SpoolViewToolbar } from "../components/spools/SpoolViewToolbar.js";
 import { SpoolPageDialogs } from "../components/spools/SpoolPageDialogs.js";
 import { useSpoolMove } from "../hooks/useSpoolMove.js";
+import { useSpoolSelection } from "../hooks/useSpoolSelection.js";
+import { SpoolSelectionPanel } from "../components/spools/SpoolSelectionPanel.js";
 
 export function SpoolsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -87,10 +89,13 @@ export function SpoolsPage(): React.JSX.Element {
   const { notice, setNotice, exporting, exportError, actionNotice, setActionNotice, handleExport, handleArchive } = actions;
   const { handleAddToWishlist, applyPhotoChange, handleMarkOpened, handleDelete } = actions;
 
-  const move = useSpoolMove((message) => {
+  const showDone = (message: string): void => {
     setActionNotice(message);
     void load(true);
-  });
+  };
+  const move = useSpoolMove(showDone);
+  // Mehrere markieren: nur in der Listen-Ansicht eines Lagers, in dem man bearbeiten darf
+  const marking = useSpoolSelection(selectedId, view === "list" && canEdit && !isAll);
 
   function openCreate(): void {
     setEditingSpool(null);
@@ -161,6 +166,7 @@ export function SpoolsPage(): React.JSX.Element {
       onAddToWishlist={(spool) => void handleAddToWishlist(spool)}
       wishlistedIds={wishlistedIds}
       density={density}
+      selection={marking.selection}
       onDelete={(spool) => void handleDelete(spool)}
     />
   );
@@ -271,6 +277,22 @@ export function SpoolsPage(): React.JSX.Element {
           )}
           <SpoolPager page={currentPage} pageCount={pageCount} total={listSpools.length} onPage={setPage} />
         </>
+      )}
+
+      {marking.selection && selectedId && (
+        <SpoolSelectionPanel
+          inventoryId={selectedId}
+          spools={spools}
+          filtered={visibleSpools}
+          shown={pagedSpools}
+          selected={marking.selected}
+          setSelected={marking.setSelected}
+          manufacturers={manufacturers}
+          locations={locations}
+          wishlistedIds={wishlistedIds}
+          onDone={showDone}
+          reloadWishlist={reloadWishlist}
+        />
       )}
 
       <SpoolPageDialogs

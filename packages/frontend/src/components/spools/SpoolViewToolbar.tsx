@@ -36,7 +36,7 @@ export function SpoolViewToolbar({
         <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
         {t("spools.showArchived")}
       </label>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {selectedId && (
           <span className="text-xs text-[var(--color-text-muted)]">
             {t("spools.export.label")}{" "}

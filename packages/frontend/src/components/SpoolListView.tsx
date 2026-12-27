@@ -6,7 +6,7 @@ import { SpoolActions } from "./SpoolActions.js";
 import { SpoolListDetail } from "./SpoolListDetail.js";
 import { SpoolListSiblings } from "./SpoolListSiblings.js";
 import { SpoolListSortBar } from "./SpoolListSortBar.js";
-import { ColorDot, WeightBar, type SpoolViewProps } from "./SpoolViews.js";
+import { ColorDot, WeightBar, type SpoolSelection, type SpoolViewProps } from "./SpoolViews.js";
 
 const headClass = "whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-[var(--color-text-secondary)]";
 
@@ -27,6 +27,26 @@ function statusKey(spool: SpoolWithRelations): string {
     return spool.archiveReason === "CLOUD_REMOVED" ? "spools.archivedCloud" : "spools.archived";
   }
   return spool.openedAt ? "spools.list.active" : "spools.unopened";
+}
+
+// Kopf-Haekchen: alle angezeigten markieren; halb gefuellt, wenn nur ein Teil markiert ist.
+function SelectAllBox({ ids, selection }: { ids: readonly string[]; selection: SpoolSelection }): React.JSX.Element {
+  const { t } = useTranslation();
+  const count = ids.filter((id) => selection.selected.has(id)).length;
+  return (
+    <input
+      type="checkbox"
+      aria-label={t("spools.select.all")}
+      checked={count > 0 && count === ids.length}
+      ref={(element) => {
+        if (element) {
+          element.indeterminate = count > 0 && count < ids.length;
+        }
+      }}
+      onChange={(event) => selection.onToggleAll(ids, event.target.checked)}
+      className="h-4 w-4 accent-[var(--accent)]"
+    />
+  );
 }
 
 interface SpoolRowsProps {
@@ -58,11 +78,11 @@ function SpoolRows({ rowId, flash, columnCount, archived, main, detail }: SpoolR
 
 // Liste: pro Spule eine Zeile mit den Kernangaben (Farbe, Hersteller/Material, Restgewicht, Lagerort, Status);
 // alles Weitere (Temperaturen, Preis, Datum, Notiz, Zusatzfelder) steht kompakt in einer Zeile direkt darunter.
-export function ListView({ spools, materials, isAll, customFieldDefinitions, columnSort, onColumnSort, density = "normal", allSpools, onJumpToSpool, focus, ...handlers }: SpoolViewProps): React.JSX.Element {
+export function ListView({ spools, materials, isAll, customFieldDefinitions, columnSort, onColumnSort, density = "normal", allSpools, onJumpToSpool, focus, selection, ...handlers }: SpoolViewProps): React.JSX.Element {
   const { t } = useTranslation();
   const compact = density === "compact";
   const cellClass = `px-3 align-middle ${compact ? "py-1" : "py-2.5"}`;
-  const columnCount = isAll ? 8 : 7;
+  const columnCount = (isAll ? 8 : 7) + (selection ? 1 : 0);
   const flashId = useSpoolFocus(focus, spools.map((spool) => spool.id));
 
   // Klick auf die Ueberschrift sortiert nach der Spalte; erneuter Klick dreht die Richtung um (Logik in der Spulen-Seite).
@@ -88,10 +108,15 @@ export function ListView({ spools, materials, isAll, customFieldDefinitions, col
   );
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-white">
+    <div className="relative overflow-x-auto rounded-xl border border-[var(--color-border)] bg-white">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--color-border)]">
+            {selection && (
+              <th className="w-8 px-3 py-2 text-left">
+                <SelectAllBox ids={spools.map((spool) => spool.id)} selection={selection} />
+              </th>
+            )}
             {sortHead("color", t("spools.list.color"))}
             <th className={headClass} aria-sort={ariaSort("manufacturer") ?? ariaSort("material")}>
               {sortButton("manufacturer", t("spools.manufacturer"))}
@@ -127,6 +152,17 @@ export function ListView({ spools, materials, isAll, customFieldDefinitions, col
                 archived={Boolean(spool.archivedAt)}
                 main={
                   <>
+                    {selection && (
+                      <td {...cell} className={`${cell.className} w-8`}>
+                        <input
+                          type="checkbox"
+                          aria-label={t("spools.select.one", { name: spool.colorName })}
+                          checked={selection.selected.has(spool.id)}
+                          onChange={() => selection.onToggle(spool.id)}
+                          className="h-4 w-4 accent-[var(--accent)]"
+                        />
+                      </td>
+                    )}
                     <td {...cell} className={`${cell.className} whitespace-nowrap`}>
                       <span className="flex items-center gap-2">
                         <ColorDot hex={spool.colorHex} hex2={spool.colorHex2} size={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />

@@ -5,10 +5,11 @@ export interface BulkEditValues {
   priceEuro: string;
   location: string;
   tare: string;
+  purchasedAt: string;
   overwrite: boolean;
 }
 
-export const EMPTY_BULK_EDIT_VALUES: BulkEditValues = { priceEuro: "", location: "", tare: "", overwrite: false };
+export const EMPTY_BULK_EDIT_VALUES: BulkEditValues = { priceEuro: "", location: "", tare: "", purchasedAt: "", overwrite: false };
 
 export type BulkEditDraft = { kind: "empty" } | { kind: "invalid" } | { kind: "ok"; changes: BulkEditChanges };
 
@@ -18,7 +19,8 @@ export function readBulkEditValues(values: BulkEditValues): BulkEditDraft {
   const changes = {
     ...(values.priceEuro.trim() ? { purchasePriceCents: Math.round(Number(values.priceEuro) * 100) } : {}),
     ...(values.location.trim() ? { location: values.location.trim() } : {}),
-    ...(values.tare.trim() ? { tareWeightG: Number(values.tare) } : {})
+    ...(values.tare.trim() ? { tareWeightG: Number(values.tare) } : {}),
+    ...(values.purchasedAt ? { purchasedAt: values.purchasedAt } : {})
   };
   if (Object.keys(changes).length === 0) {
     return { kind: "empty" };

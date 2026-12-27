@@ -8,6 +8,16 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.82.0] - 2026-12-27
+
+### Hinzugefuegt
+- In der Listen-Ansicht der Spulen kannst du mehrere Spulen anhaken (oder alle angezeigten) und gemeinsam bearbeiten: in ein anderes Lager verschieben, auf die Wunschliste setzen, als geöffnet markieren, archivieren oder wiederherstellen.
+- Für die angehakten Spulen kannst du auf einmal eine Notiz ergänzen, ersetzen oder entfernen und Lagerort, Kaufpreis, Kaufdatum und Leergewicht setzen.
+- Auch unter „Mehrere ändern“ gibt es jetzt das Kaufdatum.
+
+### Behoben
+- Auf dem Handy ragt die Listen-Ansicht der Spulen nicht mehr über den rechten Bildschirmrand hinaus.
+
 ## [0.81.0] - 2026-12-27
 
 ### Hinzugefuegt
