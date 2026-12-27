@@ -4,7 +4,7 @@ import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
-import { printersOfInventories } from "./printerSharing.js";
+import { linkedInventoryIds, printersOfInventories } from "./printerSharing.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -23,11 +23,13 @@ export async function relocateSpools(tx: Tx, ids: string[], sourceId: string, ta
   await tx.amsSlotAssignment.deleteMany({ where: { spoolId: { in: ids }, NOT: { printer: printersOfInventories([targetId]) } } });
 }
 
-// Cloud-IDs der Spulen, die aus diesem Lager (mit seinem Bambu-Konto) woanders hin verschoben wurden. Abgleich und
-// Import legen sie hier nicht noch einmal an - eine Rolle gibt es nur einmal.
-export async function cloudIdsMovedAway(db: Tx, inventoryId: string): Promise<Set<string>> {
+// Welche dieser Cloud-IDs fuehrt schon ein anderes Lager: von hier dorthin verschoben, oder ein Lager, mit dem dieses sich einen
+// Drucker teilt (dann ist oft dasselbe Bambu-Konto in beiden verbunden)? Abgleich und Import legen sie nicht noch einmal an - eine
+// Rolle gibt es nur einmal. Fremde Lager ohne diese Verbindung zaehlen nie (sie duerfen nichts beeinflussen).
+export async function cloudIdsElsewhere(db: Tx, inventoryId: string, cloudIds: string[]): Promise<Set<string>> {
+  const linked = await linkedInventoryIds(db, inventoryId);
   const rows = await db.spool.findMany({
-    where: { bambuAccountInventoryId: inventoryId, inventoryId: { not: inventoryId }, bambuCloudId: { not: null } },
+    where: { bambuCloudId: { in: cloudIds }, inventoryId: { not: inventoryId }, OR: [{ bambuAccountInventoryId: inventoryId }, { inventoryId: { in: linked } }] },
     select: { bambuCloudId: true }
   });
   return new Set(rows.flatMap((row) => (row.bambuCloudId ? [row.bambuCloudId] : [])));

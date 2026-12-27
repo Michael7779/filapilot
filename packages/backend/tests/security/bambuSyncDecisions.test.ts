@@ -98,10 +98,10 @@ describe("Bambu-Abgleich: Antworten auf Rueckfragen (Negativ-Tests)", () => {
     assert.equal(await prisma.spool.count({ where: { inventoryId: lagerA } }), 1);
   });
 
-  it("eine Spule aus einem anderen Lager als Ziel wird nie verknuepft: es wird neu angelegt, die fremde bleibt unveraendert", async () => {
+  it("eine Spule aus einem anderen Lager als Ziel wird nie verknuepft: es wird nichts angelegt, die fremde bleibt unveraendert", async () => {
     const res = await answer(lagerA, editor, { decisions: { [CLOUD_ID]: foreign } });
     assert.equal(res.status, 200);
-    assert.deepEqual([res.body.data.created, res.body.data.linked], [1, 0]);
+    assert.deepEqual([res.body.data.created, res.body.data.linked, res.body.data.pending.length], [0, 0, 1]);
     const other = await prisma.spool.findUniqueOrThrow({ where: { id: foreign } });
     assert.deepEqual([other.bambuCloudId, other.openedAt, other.remainingWeightG, other.inventoryId], [null, null, 1000, lagerB]);
     assert.equal(await prisma.spool.count({ where: { inventoryId: lagerB } }), 1);
@@ -111,7 +111,7 @@ describe("Bambu-Abgleich: Antworten auf Rueckfragen (Negativ-Tests)", () => {
     await prisma.spool.update({ where: { id: mine }, data: { openedAt: new Date(), bambuCloudId: "andere-cloud-id", remainingWeightG: 300 } });
     const res = await answer(lagerA, editor, { decisions: { [CLOUD_ID]: mine } });
     assert.equal(res.status, 200);
-    assert.deepEqual([res.body.data.created, res.body.data.linked], [1, 0]);
+    assert.deepEqual([res.body.data.created, res.body.data.linked], [0, 0]);
     const spool = await prisma.spool.findUniqueOrThrow({ where: { id: mine } });
     assert.deepEqual([spool.bambuCloudId, spool.remainingWeightG], ["andere-cloud-id", 300]);
   });
@@ -131,7 +131,7 @@ describe("Bambu-Abgleich: Antworten auf Rueckfragen (Negativ-Tests)", () => {
     assert.equal((await prisma.spool.findUniqueOrThrow({ where: { id: mine } })).bambuCloudId, CLOUD_ID);
   });
 
-  it("eine archivierte Spule aus einem anderen Lager wird nie zurueckgeholt: es wird neu angelegt, die fremde bleibt archiviert", async () => {
+  it("eine archivierte Spule aus einem anderen Lager wird nie zurueckgeholt: es wird nichts angelegt, die fremde bleibt archiviert", async () => {
     const { materialId, manufacturerId } = await createCatalogEntries();
     const archivedForeign = await prisma.spool.create({
       data: {
@@ -150,7 +150,7 @@ describe("Bambu-Abgleich: Antworten auf Rueckfragen (Negativ-Tests)", () => {
     });
     const res = await answer(lagerA, editor, { decisions: { [CLOUD_ID]: archivedForeign.id } });
     assert.equal(res.status, 200);
-    assert.deepEqual([res.body.data.created, res.body.data.restored], [1, 0]);
+    assert.deepEqual([res.body.data.created, res.body.data.restored, res.body.data.pending.length], [0, 0, 1]);
     const other = await prisma.spool.findUniqueOrThrow({ where: { id: archivedForeign.id } });
     assert.deepEqual([other.bambuCloudId, other.remainingWeightG, other.archivedAt !== null, other.inventoryId], ["cloud-old", 300, true, lagerB]);
   });

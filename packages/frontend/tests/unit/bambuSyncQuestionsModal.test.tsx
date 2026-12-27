@@ -6,8 +6,8 @@ import "../../src/i18n/index.js";
 import { BambuSyncQuestionsModal } from "../../src/components/BambuSyncQuestionsModal.js";
 import { BambuSyncStatus } from "../../src/components/BambuSyncStatus.js";
 
-function question(candidates: BambuSyncQuestion["candidates"]): BambuSyncQuestion {
-  return { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 800, totalG: 1000, candidates };
+function question(candidates: BambuSyncQuestion["candidates"], others: BambuSyncQuestion["others"] = []): BambuSyncQuestion {
+  return { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 800, totalG: 1000, candidates, others };
 }
 
 const candidate = (spoolId: string, closeColor: boolean, label = "Schwarz " + spoolId, archived = false) => ({
@@ -16,6 +16,8 @@ const candidate = (spoolId: string, closeColor: boolean, label = "Schwarz " + sp
   colorHex: "#000000",
   closeColor,
   archived,
+  exact: closeColor && !archived,
+  openedRemainingG: null,
   purchasedAt: null,
   purchasePriceCents: null,
   location: null
@@ -30,7 +32,7 @@ const render = (questions: BambuSyncQuestion[]): string =>
 describe("Rueckfrage: ist die neue Cloud-Spule schon im Bestand?", () => {
   it("nennt die neue Spule, was die Cloud meldet, und bietet die ungeoeffnete Spule und 'neu anlegen' an", () => {
     const html = render([question([candidate("a", true)])]);
-    assert.match(html, /Ist das schon im Bestand\? \(1\)/);
+    assert.match(html, /Welche Spule ist das\? \(1\)/);
     assert.match(html, /Bambu Lab PLA Basic Schwarz/);
     assert.match(html, /800 g von 1000 g/);
     assert.match(html, /Meine ungeöffnete Spule „Schwarz a“/);
@@ -40,11 +42,26 @@ describe("Rueckfrage: ist die neue Cloud-Spule schon im Bestand?", () => {
     assert.match(html, /Übernehmen/);
   });
 
-  it("waehlt bei genau einer Spule mit gleicher Farbe diese vor, ohne gleiche Farbe 'neu anlegen'", () => {
+  it("waehlt bei genau einer passenden Spule diese vor; 'neu anlegen' nie, solange es etwas zu waehlen gibt", () => {
     const one = render([question([candidate("a", true), candidate("b", false)])]);
     assert.ok(isChecked(one, "Schwarz a"));
-    const none = render([question([candidate("a", false)])]);
-    assert.ok(isChecked(none, "Nein, als neue Spule anlegen"));
+    for (const open of [question([candidate("a", false)]), question([], [{ spoolId: "o", label: "Bambu Lab PLA Basic Rot" }])]) {
+      const html = render([open]);
+      assert.ok(!isChecked(html, "Nein, als neue Spule anlegen"));
+      assert.match(html, /<button[^>]*disabled=""[^>]*>Übernehmen/);
+    }
+    assert.ok(isChecked(render([question([])]), "Nein, als neue Spule anlegen"));
+  });
+
+  it("bietet weitere unbenutzte Spulen alphabetisch zur Wahl an", () => {
+    const html = render([question([], [{ spoolId: "z", label: "Zett" }, { spoolId: "a", label: "Anton" }])]);
+    assert.match(html, /Eine andere Spule aus dem Bestand/);
+    assert.ok(html.indexOf("Anton") < html.indexOf("Zett"));
+  });
+
+  it("sagt bei einer schon als geoeffnet gefuehrten Spule, wie viel noch drauf ist", () => {
+    const html = render([question([{ ...candidate("a", true), openedRemainingG: 640 }])]);
+    assert.match(html, /Meine Spule „Schwarz a“ \(gilt schon als geöffnet, 640 g\)/);
   });
 
   it("waehlt bei mehreren gleichen Rollen die erste vor und gibt jeder Frage eine andere Rolle", () => {
@@ -89,7 +106,7 @@ describe("Rueckfrage: ist die neue Cloud-Spule schon im Bestand?", () => {
     const html = render([question([candidate("a", true)]), { ...question([candidate("b", false)]), cloudId: "c2", label: "Bambu Lab PLA Basic Weiß" }]);
     assert.match(html, /role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="sync-questions-title"/);
     assert.equal(html.match(/<fieldset/g)?.length, 2);
-    assert.match(html, /Ist das schon im Bestand\? \(2\)/);
+    assert.match(html, /Welche Spule ist das\? \(2\)/);
   });
 });
 
@@ -110,12 +127,12 @@ describe("Hinweis auf wartende Cloud-Spulen auf der Spulen-Seite", () => {
   });
 
   it("zeigt den Hinweis nur bei wartenden Spulen und den Knopf nur, wenn man zuordnen darf", () => {
-    assert.doesNotMatch(renderToStaticMarkup(<BambuSyncStatus info={info(0)} onAssignPending={() => undefined} canAssign />), /warten auf deine Entscheidung/);
+    assert.doesNotMatch(renderToStaticMarkup(<BambuSyncStatus info={info(0)} onAssignPending={() => undefined} canAssign />), /warten darauf, dass du/);
     const withButton = renderToStaticMarkup(<BambuSyncStatus info={info(2)} onAssignPending={() => undefined} canAssign />);
-    assert.match(withButton, /2 neue Spule\(n\) aus der Bambu-Cloud warten auf deine Entscheidung/);
+    assert.match(withButton, /2 neue Spule\(n\) aus der Bambu-Cloud warten darauf/);
     assert.match(withButton, /Jetzt zuordnen/);
     const readOnly = renderToStaticMarkup(<BambuSyncStatus info={info(2)} onAssignPending={() => undefined} />);
-    assert.match(readOnly, /warten auf deine Entscheidung/);
+    assert.match(readOnly, /warten darauf, dass du/);
     assert.doesNotMatch(readOnly, /Jetzt zuordnen/);
   });
 });

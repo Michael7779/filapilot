@@ -1,5 +1,8 @@
 import type { Prisma } from "@prisma/client";
-import { inInventories, rankByColor, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
+import type { BambuSyncCandidate } from "@filapilot/shared";
+import { rankByColor } from "./unopenedSpoolMatch.js";
+import { materialKey } from "./materialNames.js";
+import type { SeenSpool } from "./spoolRecognition.js";
 import { noteToAdopt, type MappedSpool } from "./bambuSpoolMapping.js";
 import { type ImportContext } from "./bambuImportService.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
@@ -12,23 +15,67 @@ export function isFullSpool(remainingG: number, totalG: number): boolean {
   return remainingG >= totalG;
 }
 
-// Archivierte Spulen, die in der Cloud geloescht wurden (nicht von Hand archivierte!) und zu einer neuen Cloud-Spule passen koennten:
-// gleiches Lager, Hersteller und Material, aehnliche Farbe (Spulen ohne bekannte Farbe bleiben dabei). Die juengst archivierte steht bei
-// gleichem Farbabstand vorn.
-export async function findArchivedCloudCandidates(
-  db: Db,
-  inventoryId: string | string[],
-  manufacturerId: string,
-  materialId: string,
-  colorHex: string | null
-): Promise<UnopenedCandidate[]> {
+export interface ReturningSpool {
+  id: string;
+  inventoryId: string;
+  manufacturerId: string;
+  materialName: string;
+  colorHex: string | null;
+  colorName: string;
+  location: string | null;
+  purchasedAt: Date | null;
+  purchasePriceCents: number | null;
+}
+
+// Spulen, deren Cloud-Eintrag geloescht wurde (nicht von Hand archivierte!): schon archiviert, oder er fehlt in diesem Abgleich
+// zum ersten Mal - wer eine Spule in Bambu loescht und neu eintraegt, tut das meist innerhalb eines Abgleich-Abstands.
+// Nur Spulen, die dieses Bambu-Konto kennt. Die juengst archivierte steht vorn.
+export async function findReturningSpools(db: Db, inventoryIds: string[], accountInventoryId: string, presentCloudIds: string[]): Promise<ReturningSpool[]> {
   const spools = await db.spool.findMany({
-    where: { inventoryId: inInventories(inventoryId), manufacturerId, materialId, archivedAt: { not: null }, archiveReason: "CLOUD_REMOVED", bambuCloudId: { not: null } },
-    select: { id: true, inventoryId: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
+    where: {
+      inventoryId: { in: inventoryIds },
+      bambuCloudId: { not: null, notIn: presentCloudIds },
+      AND: [
+        { OR: [{ archivedAt: null }, { archiveReason: "CLOUD_REMOVED" }] },
+        { OR: [{ inventoryId: accountInventoryId, bambuAccountInventoryId: null }, { bambuAccountInventoryId: accountInventoryId }] }
+      ]
+    },
+    select: {
+      id: true,
+      inventoryId: true,
+      manufacturerId: true,
+      material: { select: { name: true } },
+      colorHex: true,
+      colorName: true,
+      location: true,
+      purchasedAt: true,
+      purchasePriceCents: true
+    },
     orderBy: { archivedAt: "desc" },
-    take: 50
+    take: 500
   });
-  return rankByColor(spools, colorHex);
+  return spools.map(({ material, ...spool }) => ({ ...spool, materialName: material.name }));
+}
+
+// Die zurueckgekehrten Spulen, die zu einer neuen Cloud-Spule passen koennten: gleicher Hersteller und Material, aehnliche Farbe
+// (Spulen ohne bekannte Farbe bleiben dabei).
+export function returningFor(spools: readonly ReturningSpool[], seen: SeenSpool): { inventoryId: string; candidate: BambuSyncCandidate }[] {
+  const matching = spools.filter((spool) => spool.manufacturerId === seen.manufacturerId && materialKey(spool.materialName) === materialKey(seen.materialName));
+  return rankByColor(matching, seen.colorHex).map((spool) => ({
+    inventoryId: spool.inventoryId,
+    candidate: {
+      spoolId: spool.id,
+      label: spool.colorName,
+      colorHex: spool.colorHex,
+      closeColor: spool.closeColor,
+      exact: false,
+      openedRemainingG: null,
+      location: spool.location,
+      purchasedAt: spool.purchasedAt?.toISOString() ?? null,
+      purchasePriceCents: spool.purchasePriceCents,
+      archived: true
+    }
+  }));
 }
 
 // Holt eine archivierte Spule zurueck und verknuepft sie mit der neuen Cloud-ID statt eine zweite anzulegen: Verlauf und Angaben bleiben

@@ -443,7 +443,7 @@
       "bambuTokenExpired": "Bambu-Cloud in \"{{name}}\": Anmeldung abgelaufen, bitte neu verbinden",
       "bambuSyncFailed": "Bambu-Cloud-Abgleich in \"{{name}}\" fehlgeschlagen: {{reason}}",
       "bambuTokenExpiresSoon": "Bambu-Cloud in \"{{name}}\": Anmeldung läuft in {{days}} Tag(en) ab",
-      "bambuPendingSpools": "Bambu-Cloud in \"{{name}}\": {{count}} neue Spule(n) warten darauf, einer ungeöffneten Spule zugeordnet zu werden"
+      "bambuPendingSpools": "Bambu-Cloud in \"{{name}}\": {{count}} neue Spule(n) warten darauf, dass du die passende Spule im Bestand wählst"
     },
     "stockByType": "Restbestand nach Material-Typ",
     "noStock": "Noch keine Spulen im Bestand."
@@ -670,6 +670,11 @@
     "openNew": "Neu: Änderungsverlauf anzeigen"
   },
   "bambu": {
+    "whichSpool": "Welche Spule im Bestand ist das?",
+    "createNewSpool": "Keine davon, neu anlegen",
+    "suggestions": "Vorschläge",
+    "otherSpools": "Weitere unbenutzte Spulen",
+    "undecidedRows": "Bitte wähle bei jeder Zeile mit Vorschlägen aus, welche Spule es ist.",
     "status": {
       "last": "Zuletzt aus der Bambu-Cloud aktualisiert: {{date}} ({{how}})",
       "auto": "automatisch",
@@ -678,14 +683,17 @@
       "interval": "automatisch alle {{hours}} Std.",
       "autoOff": "automatische Aktualisierung aus",
       "failed": "Letzter Versuch fehlgeschlagen ({{date}}): {{reason}}",
-      "pending": "{{count}} neue Spule(n) aus der Bambu-Cloud warten auf deine Entscheidung, ob sie zu einer ungeöffneten Spule im Bestand gehören.",
+      "pending": "{{count}} neue Spule(n) aus der Bambu-Cloud warten darauf, dass du die passende Spule im Bestand wählst.",
       "assignNow": "Jetzt zuordnen"
     },
     "questions": {
-      "title": "Ist das schon im Bestand? ({{count}})",
-      "intro": "Diese Spulen sind neu in der Bambu-Cloud. Im Bestand liegen ungeöffnete Spulen, die dieselben sein könnten. Wenn du eine Spule verknüpfst, wird sie als geöffnet markiert und übernimmt das Restgewicht aus der Cloud – so wird sie nicht doppelt gezählt. Eine angebrochene Spule kann auch eine sein, die in der Cloud gelöscht und deshalb bei dir archiviert wurde: Mit „wiederherstellen“ kommt sie aus dem Archiv zurück, mit ihrem bisherigen Verlauf.",
+      "useOpened": "Meine Spule „{{label}}“ (gilt schon als geöffnet, {{remaining}} g)",
+      "otherSpool": "Eine andere Spule aus dem Bestand",
+      "choose": "Bitte wählen",
+      "title": "Welche Spule ist das? ({{count}})",
+      "intro": "Diese Spulen sind neu in der Bambu-Cloud. Wähle, welche Spule aus deinem Bestand es jeweils ist: Sie übernimmt das Restgewicht aus der Cloud und wird nicht doppelt gezählt. Nur wenn die Spule noch nicht im Bestand war, lege sie neu an. „Wiederherstellen“ holt eine in der Cloud gelöschte Spule mit ihrem Verlauf zurück.",
       "cloudInfo": "Die Cloud meldet {{remaining}} g von {{total}} g.",
-      "introShared": "Diese Spulen sind neu in der Bambu-Cloud. Dein Drucker wird von mehreren Lagern genutzt: Wähle bei jeder Spule, ob es eine vorhandene Spule ist oder in welchem Lager sie neu angelegt werden soll. Wenn du eine vorhandene verknüpfst, übernimmt sie das Restgewicht aus der Cloud.",
+      "introShared": "Diese Spulen sind neu in der Bambu-Cloud. Dein Drucker wird von mehreren Lagern genutzt: Wähle bei jeder Spule, welche vorhandene Spule es ist oder in welchem Lager sie neu angelegt werden soll. Die gewählte Spule übernimmt das Restgewicht aus der Cloud.",
       "createNewIn": "Nein, als neue Spule im Lager „{{name}}“ anlegen",
       "inInventory": "Lager {{name}}",
       "useExisting": "Meine ungeöffnete Spule „{{label}}“",
@@ -744,7 +752,6 @@
     "syncResult": "Abgleich fertig: {{created}} neu, {{updated}} aktualisiert, {{archived}} archiviert, {{restored}} wiederhergestellt.",
     "syncBlocked": "Ungewöhnlich viele Spulen fehlten in der Cloud, deshalb wurde nichts archiviert. Bitte prüfen.",
     "failed": "Der Import ist fehlgeschlagen.",
-    "suggestedMatch": "Vermutlich schon im Bestand als ungeöffnete Spule „{{label}}“.",
     "linkExisting": "Vorhandene Spule verknüpfen statt neu anlegen",
     "linked": "{{count}} mit vorhandener ungeöffneter Spule verknüpft."
   },
@@ -783,7 +790,7 @@
     "pickedLater": "Achtung: Diese Lager-Spule kam erst dazu, nachdem die Cloud-Spule schon da war. Wähle sie nur, wenn du sicher bist, dass es dieselbe Rolle ist.",
     "open": "Bestand aufräumen",
     "title": "Bestand aufräumen",
-    "intro": "Hier stehen Spulen aus der Bambu-Cloud, die in Wahrheit eine deiner ungeöffneten Spulen sein könnten. Wählst du die passende aus, bleibt nur deine Spule übrig: mit deinem Kaufpreis, Kaufdatum und Lagerort, dem Restgewicht und der Verbindung zur Cloud sowie dem bisherigen Verlauf.",
+    "intro": "Hier stehen Spulen aus der Bambu-Cloud, die in Wahrheit eine deiner noch unbenutzten Spulen sein könnten. Wählst du die passende aus, bleibt nur deine Spule übrig: mit deinem Kaufpreis, Kaufdatum und Lagerort, dem Restgewicht und der Verbindung zur Cloud sowie dem bisherigen Verlauf.",
     "backupHint": "Das Zusammenführen lässt sich nicht rückgängig machen. Mach vorher in den Einstellungen eine Sicherung.",
     "empty": "Keine möglichen Doppelten gefunden.",
     "preselect": "Gleiche Farbe vorauswählen",
@@ -794,7 +801,7 @@
     "added": "angelegt {{date}}",
     "selected": "{{count}} Spule(n) werden zusammengeführt",
     "apply": "Zusammenführen",
-    "confirm": "{{count}} Spule(n) aus der Cloud mit den gewählten ungeöffneten Spulen zusammenführen? Das lässt sich nicht rückgängig machen.",
+    "confirm": "{{count}} Spule(n) aus der Cloud mit den gewählten Spulen aus dem Bestand zusammenführen? Das lässt sich nicht rückgängig machen.",
     "done": "{{count}} Spule(n) zusammengeführt.",
     "failed": "Das Zusammenführen ist fehlgeschlagen."
   },

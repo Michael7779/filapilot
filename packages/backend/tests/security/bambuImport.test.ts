@@ -335,9 +335,9 @@ describe("Bambu-Import - Negativ-Tests und Ablauf", () => {
     const session = (await post(`${base(linkLagerId)}/file`, linkUser, { hits: HITS })).body.data.sessionId as string;
     const preview = await get(`${base(linkLagerId)}/${session}/preview`, linkUser);
     const row101 = preview.body.data.rows.find((r: { cloudId: string }) => r.cloudId === "101");
-    assert.deepEqual(row101.suggestedMatch, { spoolId: existing.id, label: "Bambu Lab PLA Basic Jade-Weiß" });
+    assert.deepEqual(row101.candidates.map((c: { spoolId: string; exact: boolean }) => [c.spoolId, c.exact]), [[existing.id, true]]);
     const row102 = preview.body.data.rows.find((r: { cloudId: string }) => r.cloudId === "102");
-    assert.equal(row102.suggestedMatch, null);
+    assert.ok(row102.candidates.every((c: { exact: boolean }) => !c.exact));
 
     const imported = await post(`${base(linkLagerId)}/${session}/import`, linkUser, {
       cloudIds: ["101"],

@@ -7,12 +7,18 @@ import { recordAudit, type AuditActor } from "./auditService.js";
 import { noteToAdopt } from "./bambuSpoolMapping.js";
 import { deletePhoto, readPhoto, savePhoto } from "./spoolPhotoService.js";
 import { rankByColor } from "./unopenedSpoolMatch.js";
+import { materialKey } from "./materialNames.js";
 
 const WITH_NAMES = { material: true, manufacturer: true, inventory: true } as const;
 type SpoolWithNames = Prisma.SpoolGetPayload<{ include: typeof WITH_NAMES }>;
 
-// Eine Cloud-Spule (aktiv, mit Cloud-Verbindung) und eine ungeoeffnete Spule ohne Verbindung.
-const UNOPENED = { openedAt: null, bambuCloudId: null, spoolmanId: null, archivedAt: null } as const;
+// Eine unbenutzte Spule ohne Verbindung: ungeoeffnet, oder als geoeffnet markiert (bzw. ins AMS gelegt) und noch voll.
+const unused = (): Prisma.SpoolWhereInput => ({
+  bambuCloudId: null,
+  spoolmanId: null,
+  archivedAt: null,
+  OR: [{ openedAt: null }, { remainingWeightG: { gte: prisma.spool.fields.initialWeightG } }]
+});
 
 function toCleanupSpool(spool: SpoolWithNames): CleanupSpool {
   return {
@@ -28,15 +34,16 @@ function toCleanupSpool(spool: SpoolWithNames): CleanupSpool {
   };
 }
 
-const groupOf = (spool: { manufacturerId: string; materialId: string }): string => `${spool.manufacturerId}:${spool.materialId}`;
+// Nach dem Namen, nicht nach der Material-Zeile: die ungeoeffnete Spule kann unter dem allgemeinen Material gleichen Namens stehen.
+const groupOf = (spool: SpoolWithNames): string => `${spool.manufacturerId}:${materialKey(spool.material.name)}`;
 
-// Alle Cloud-Spulen eines Lagers, zu denen eine ungeoeffnete Spule gleichen Herstellers und Materials mit aehnlicher (oder
+// Alle Cloud-Spulen eines Lagers, zu denen eine unbenutzte Spule gleichen Herstellers und Materials mit aehnlicher (oder
 // unbekannter) Farbe im selben Lager liegt - mit zwei Abfragen, ohne Nachladen je Spule. Hoechstens so viele Zeilen, wie ein
 // Auftrag zusammenfuehren kann.
 export async function cleanupOverview(inventoryId: string): Promise<CleanupOverview> {
   const [cloud, unopened] = await Promise.all([
     prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null }, archivedAt: null }, include: WITH_NAMES, orderBy: { createdAt: "asc" } }),
-    prisma.spool.findMany({ where: { inventoryId, ...UNOPENED }, include: WITH_NAMES, orderBy: { createdAt: "asc" } })
+    prisma.spool.findMany({ where: { inventoryId, ...unused() }, include: WITH_NAMES, orderBy: { createdAt: "asc" } })
   ]);
   const byGroup = new Map<string, SpoolWithNames[]>();
   for (const spool of unopened) {
@@ -68,7 +75,7 @@ function mergedData(cloud: SpoolWithNames, target: SpoolWithNames): Prisma.Spool
     bambuCloudId: cloud.bambuCloudId,
     bambuAccountInventoryId: cloud.bambuAccountInventoryId,
     remainingWeightG: Math.min(cloud.remainingWeightG, target.initialWeightG),
-    openedAt: cloud.openedAt ?? new Date(),
+    openedAt: target.openedAt ?? cloud.openedAt ?? new Date(),
     lastModifiedAt: new Date(),
     location: target.location ?? cloud.location,
     colorHex: target.colorHex ?? cloud.colorHex,
@@ -107,9 +114,9 @@ async function mergeOne(tx: Prisma.TransactionClient, inventoryId: string, merge
     where: { id: merge.cloudSpoolId, inventoryId, bambuCloudId: { not: null }, archivedAt: null },
     include: WITH_NAMES
   });
-  const targetWhere = cloud ? { id: merge.targetSpoolId, inventoryId, ...UNOPENED, manufacturerId: cloud.manufacturerId, materialId: cloud.materialId } : null;
+  const targetWhere = cloud ? { id: merge.targetSpoolId, inventoryId, ...unused(), manufacturerId: cloud.manufacturerId } : null;
   const target = targetWhere ? await tx.spool.findFirst({ where: targetWhere, include: WITH_NAMES }) : null;
-  if (!cloud || !target || !targetWhere) {
+  if (!cloud || !target || !targetWhere || groupOf(cloud) !== groupOf(target)) {
     throw conflict();
   }
   // Die Bedingung steht noch einmal in der Schreibabfrage: hat gerade jemand anders das Ziel verbraucht, trifft sie nichts.

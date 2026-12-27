@@ -99,13 +99,8 @@ describe("Bambu-Cloud-Abgleich: Rueckfrage bei neuen Spulen", () => {
     assert.deepEqual([untouched.bambuCloudId, untouched.openedAt], [null, null]);
   });
 
-  it("legt ohne passende ungeoeffnete Spule gleich an (nichts zu fragen) - auch bei anderer Farbe oder geoeffneter Spule", async () => {
-    await prisma.spool.update({ where: { id: unopenedId }, data: { colorHex: "#FFFFFF" } });
-    assert.deepEqual((await syncInventoryFromCloud(inventoryId, [black()], actor, inv())).pending, []);
-    assert.equal(await prisma.spool.count({ where: { inventoryId, bambuCloudId: "cloud-black" } }), 1);
-
-    await prisma.spool.deleteMany({ where: { bambuCloudId: "cloud-black" } });
-    await prisma.spool.update({ where: { id: unopenedId }, data: { colorHex: "#000000", openedAt: new Date() } });
+  it("legt nur gleich an, wenn keine unbenutzte Spule da ist - eine angebrochene andere zaehlt nicht", async () => {
+    await prisma.spool.update({ where: { id: unopenedId }, data: { colorHex: "#FFFFFF", colorName: "Weiss", openedAt: new Date(), remainingWeightG: 400 } });
     assert.deepEqual((await syncInventoryFromCloud(inventoryId, [black()], actor, inv())).pending, []);
     assert.equal(await prisma.spool.count({ where: { inventoryId, bambuCloudId: "cloud-black" } }), 1);
   });
@@ -180,7 +175,7 @@ describe("Bambu-Cloud-Abgleich: Rueckfrage bei neuen Spulen", () => {
     const summary = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv());
     assert.deepEqual(summary.pending[0]?.candidates.map((entry) => entry.spoolId), [unopenedId]);
     const answered = await syncInventoryFromCloud(inventoryId, [black({ netWeight: 800 })], actor, inv(), { "cloud-black": manual });
-    assert.deepEqual([answered.created, answered.restored], [1, 0]);
+    assert.deepEqual([answered.created, answered.restored, answered.pending.length], [0, 0, 1]);
     assert.notEqual((await prisma.spool.findUniqueOrThrow({ where: { id: manual } })).archivedAt, null);
     assert.notEqual((await prisma.spool.findUniqueOrThrow({ where: { id: white } })).archivedAt, null);
   });

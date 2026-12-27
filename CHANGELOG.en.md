@@ -7,6 +7,16 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.84.0] - 2026-12-27
+
+### Changed
+- As long as there is an unused spool in the inventory, the app no longer creates a new spool from the Bambu cloud without your confirmation. It asks "Which spool is this?", with suggestions and every other unused spool to choose from.
+- The manual cloud import also lets you choose the matching spool in stock, or "create new", for each row.
+
+### Fixed
+- Spools are now recognised even if they already count as opened (e.g. placed in an AMS slot before), are listed under a generic material, or their cloud entry was created again. "Tidy up stock" finds them too.
+- No more duplicate spools with several identical rolls, with simultaneous syncs, with shared printers, or if the chosen spool has been taken in the meantime.
+
 ## [0.83.1] - 2026-12-27
 
 ### Fixed

@@ -177,3 +177,17 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   Schreibvarianten mitgelieferter Materialien desselben Herstellers zusammengelegt (Spulen und Wuensche wandern mit, Protokoll-Eintrag SYSTEM); selbst
   angelegte Materialien bleiben. Ist das Material ganz unbekannt, wird nach ungeoeffneten Spulen des Herstellers mit fast gleicher Farbe und derselben Art
   gefragt (nur eigene bzw. geteilte Lager). Tests: `tests/integration/materialSpelling.test.ts`, `tests/unit/materialNames.test.ts`.
+- **R27**: Ab 0.84.0 (ersetzt in R19 "ohne passende Spule wird gleich angelegt" sowie die Auswahl der Kandidaten in R19/R23/R26; Vorgabe des Benutzers
+  2026-12-27: eine neue Spule, die nicht vorher im Bestand lag, ist die Ausnahme). Erkennung an einer Stelle (`spoolRecognition.ts`, Abgleich und Import):
+  (a) Vorschlaege: nicht verbundene, nicht archivierte Spulen des Herstellers mit gleichem Materialnamen (eigenes oder allgemeines Material) und gleicher
+  Farbe (Farbwert oder Farbname), auch wenn sie schon als geoeffnet gelten; dazu ungeoeffnete mit aehnlicher Farbe oder gleicher Art. (b) Jede weitere
+  unbenutzte Spule (ungeoeffnet oder noch voll) ist waehlbar. (c) Solange (a) oder (b) nicht leer ist, legt der Abgleich nie ohne Antwort an.
+  (d) Vorausgewaehlt wird nur ein sicherer Treffer; "neu anlegen" nur, wenn es nichts zu waehlen gibt. (e) Eine inzwischen ungueltige Wahl legt nichts
+  an (Abgleich: erneute Frage, Import: uebersprungen). (f) Cloud-Eintraege, die dabei verschwunden sind, werden bei angebrochenen Spulen als
+  "wiederherstellen" angeboten. (g) Verschobene Spulen und Lager mit gemeinsamem Drucker: eine Cloud-ID wird nicht zweimal angelegt; fremde Lager
+  beeinflussen nichts. (h) Abgleich und Import laufen nacheinander. (i) "Bestand aufraeumen" bietet auch als geoeffnet markierte, noch volle Spulen an
+  und vergleicht Materialien nach dem Namen. (j) Import-Vorschau: je Zeile Auswahl statt Haekchen. Threat-Model: eingeloggte Benutzer duerfen nur Spulen
+  ihrer Lager verknuepfen (serverseitig je Antwort geprueft: Lager, nicht archiviert, nicht verbunden); Vorschlaege nennen nie Spulen fremder Lager.
+  Tests: `tests/integration/spoolRecognition.test.ts`, `tests/unit/spoolRecognition.test.ts`, `tests/security/bambuSyncDecisions.test.ts`,
+  `tests/security/bambuImport.test.ts`, `tests/security/spoolCleanup.test.ts`, `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`,
+  `packages/frontend/tests/unit/importLinks.test.tsx`; Dialog im Browser (Desktop und Handy-Breite) geprueft.

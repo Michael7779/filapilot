@@ -52,7 +52,7 @@ export function BambuImportModal({
     setSelected,
     updateExisting,
     setUpdateExisting,
-    linkChoices,
+    links,
     summary,
     busy,
     error,
@@ -69,7 +69,7 @@ export function BambuImportModal({
     handleImport,
     actionIds,
     toggle,
-    toggleLink,
+    setLink,
     showSyncSummary
   } = useBambuImport({ inventoryId, isOwner, onClose, onConnectionChanged, onImported });
 
@@ -120,8 +120,8 @@ export function BambuImportModal({
             selected={selected}
             setSelected={setSelected}
             toggle={toggle}
-            linkChoices={linkChoices}
-            toggleLink={toggleLink}
+            links={links}
+            setLink={setLink}
             updateExisting={updateExisting}
             setUpdateExisting={setUpdateExisting}
             actionIds={actionIds}

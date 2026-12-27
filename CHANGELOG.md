@@ -8,6 +8,16 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.84.0] - 2026-12-27
+
+### Geändert
+- Solange im Lager eine unbenutzte Spule liegt, legt die App aus der Bambu-Cloud keine neue Spule mehr ohne deine Bestätigung an. Sie fragt „Welche Spule ist das?“, mit Vorschlägen und jeder weiteren unbenutzten Spule zur Auswahl.
+- Auch beim Cloud-Import von Hand wählst du je Zeile die passende Spule im Bestand oder „neu anlegen“.
+
+### Behoben
+- Erkannt werden jetzt auch Spulen, die schon als geöffnet gelten (z. B. vorher ins AMS-Fach gelegt), unter einem allgemeinen Material stehen oder deren Cloud-Eintrag neu angelegt wurde. „Bestand aufräumen“ findet sie ebenfalls.
+- Keine doppelten Spulen mehr bei mehreren gleichen Rollen, bei gleichzeitigen Abgleichen, bei geteilten Druckern oder wenn die gewählte Spule inzwischen vergeben ist.
+
 ## [0.83.1] - 2026-12-27
 
 ### Behoben

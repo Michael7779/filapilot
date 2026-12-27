@@ -103,12 +103,12 @@ describe("Materialnamen: ungeoeffnete Spule trotz anderer Schreibweise finden", 
     assert.equal(await mergeMisspelledMaterials(), 0);
   });
 
-  it("zeigt danach das Paar unter 'Bestand aufraeumen'", async () => {
+  it("zeigt das Paar unter 'Bestand aufraeumen' schon vor und auch nach dem Zusammenlegen", async () => {
     const doubleId = await material("ASA-Aero", bambuId);
     const cloudSpoolId = await unopened(doubleId);
     await prisma.spool.update({ where: { id: cloudSpoolId }, data: { bambuCloudId: "cloud-aero", openedAt: new Date() } });
     const spoolId = await unopened(asaAeroId);
-    assert.deepEqual((await cleanupOverview(inventory.id)).rows, []);
+    assert.equal((await cleanupOverview(inventory.id)).rows.length, 1);
 
     await mergeMisspelledMaterials();
 

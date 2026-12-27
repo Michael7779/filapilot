@@ -79,17 +79,28 @@ export interface BambuConnectionInfo {
   pendingSpools: number;
 }
 
-// Eine Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte: eine ungeoeffnete (mit Kaufdatum, Preis und Lagerort, um gleiche
-// Rollen zu unterscheiden) oder - nur bei einer angebrochenen Cloud-Spule - eine archivierte, die in der Cloud geloescht wurde.
+// Eine Spule im Bestand, die zu einer neuen Cloud-Spule passen koennte: eine noch nicht verbundene (mit Kaufdatum, Preis und Lagerort, um
+// gleiche Rollen zu unterscheiden) oder - nur bei einer angebrochenen Cloud-Spule - eine, deren Cloud-Eintrag geloescht wurde.
 export interface BambuSyncCandidate extends SpoolHint {
   spoolId: string;
   label: string;
   colorHex: string | null;
   // true = Farbe (fast) gleich - dann ist das mit hoher Wahrscheinlichkeit dieselbe Spule
   closeColor: boolean;
-  // true = in der Cloud geloeschte, archivierte Spule (wird bei "verwenden" zurueckgeholt, nicht als ungeoeffnet verknuepft)
+  // true = in der Cloud geloeschte Spule (wird bei "verwenden" zurueckgeholt, nicht als ungeoeffnet verknuepft)
   archived: boolean;
+  // true = gleiches Material, gleiche Farbe, unbenutzt: wird vorausgewaehlt
+  exact: boolean;
+  // Restgewicht in FilaPilot, wenn die Spule schon als geoeffnet gilt; null = ungeoeffnet
+  openedRemainingG: number | null;
   // Nur bei geteilten Druckern: in welchem Lager die Spule liegt
+  inventoryName?: string;
+}
+
+// Eine weitere unbenutzte Spule, die nicht vorgeschlagen wird, aber gewaehlt werden kann.
+export interface BambuSpoolOption {
+  spoolId: string;
+  label: string;
   inventoryName?: string;
 }
 
@@ -101,6 +112,7 @@ export interface BambuSyncQuestion {
   remainingG: number;
   totalG: number;
   candidates: BambuSyncCandidate[];
+  others: BambuSpoolOption[];
   // Nur bei geteilten Druckern: Lager, in denen die Spule neu angelegt werden kann (das abgeglichene zuerst)
   targets?: { inventoryId: string; name: string }[];
 }
@@ -151,10 +163,9 @@ export interface BambuPreviewRow {
   alreadyImported: boolean;
   manufacturerExists: boolean;
   materialExists: boolean;
-  // Eine bereits vorhandene, ungeoeffnete Spule mit exakt gleichem Hersteller/Material/Farbe im selben Lager -
-  // vermutlich dieselbe physische Spule, die noch nicht ins AMS/die Cloud eingebucht war. Vorschlag zum Verknuepfen
-  // statt Neuanlegen (siehe BambuImportInput.linkToSpoolId), damit der Bestand nicht doppelt gezaehlt wird.
-  suggestedMatch: { spoolId: string; label: string } | null;
+  // Spulen im Bestand, die dieselbe sein koennten, und weitere unbenutzte zur freien Wahl (leer bei schon uebernommenen)
+  candidates: BambuSyncCandidate[];
+  others: BambuSpoolOption[];
 }
 
 export interface BambuPreview {

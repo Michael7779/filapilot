@@ -14,31 +14,31 @@ export function hasSeveralTargets(question: BambuSyncQuestion): boolean {
   return (question.targets?.length ?? 0) > 1;
 }
 
-// Passende Spulen in verschiedenen Lagern: welche gemeint ist, weiss nur der Benutzer.
+// Sichere Treffer in verschiedenen Lagern: welche Spule gemeint ist, weiss nur der Benutzer.
 function spansInventories(question: BambuSyncQuestion): boolean {
-  return new Set(question.candidates.filter((candidate) => candidate.closeColor).map((candidate) => candidate.inventoryName)).size > 1;
+  return new Set(question.candidates.filter((candidate) => candidate.exact).map((candidate) => candidate.inventoryName)).size > 1;
 }
 
-// Vorauswahl: gleiche Rollen sind austauschbar (die aelteste freie wird gewaehlt, jede nur einmal); passen verschieden benannte
-// Farben oder Spulen in verschiedenen Lagern, muss selbst gewaehlt werden; sonst "neu anlegen" (bei mehreren moeglichen Lagern
-// auch das selbst). Steht eine archivierte Spule zur Wahl, raet FilaPilot nichts. Abgeschickt wird erst nach "Uebernehmen".
+// Vorausgewaehlt wird nur ein sicherer Treffer (gleiche Rollen sind austauschbar, jede nur einmal). "Neu anlegen" nur, wenn es
+// gar nichts zu waehlen gibt - eine neue Cloud-Spule ist fast immer eine aus dem Bestand. Steht eine geloeschte Spule zur Wahl
+// oder passen mehrere Lager bzw. verschieden benannte Farben, raet FilaPilot nichts. Abgeschickt wird erst nach "Uebernehmen".
 export function initialChoices(questions: BambuSyncQuestion[]): Record<string, string> {
   const preselected = preselectDuplicates(
     questions.map((question) => ({
       key: question.cloudId,
-      options: question.candidates.map((candidate) => ({ spoolId: candidate.spoolId, colorName: candidate.label, closeColor: candidate.closeColor }))
+      options: question.candidates
+        .filter((candidate) => candidate.exact)
+        .map((candidate) => ({ spoolId: candidate.spoolId, colorName: candidate.label, closeColor: true }))
     }))
   );
   return Object.fromEntries(
     questions.map((question) => {
+      if (question.candidates.length === 0 && question.others.length === 0) {
+        return [question.cloudId, hasSeveralTargets(question) ? UNDECIDED : NEW_SPOOL];
+      }
       const choice = preselected.get(question.cloudId);
-      if (question.candidates.some((candidate) => candidate.archived) || spansInventories(question)) {
-        return [question.cloudId, UNDECIDED];
-      }
-      if (choice?.kind === "spool") {
-        return [question.cloudId, choice.spoolId];
-      }
-      return [question.cloudId, choice?.kind === "unsure" || hasSeveralTargets(question) ? UNDECIDED : NEW_SPOOL];
+      const unsure = question.candidates.some((candidate) => candidate.archived) || spansInventories(question);
+      return [question.cloudId, !unsure && choice?.kind === "spool" ? choice.spoolId : UNDECIDED];
     })
   );
 }

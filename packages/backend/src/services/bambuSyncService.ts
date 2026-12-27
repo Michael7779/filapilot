@@ -1,11 +1,13 @@
 import type { BambuSpool, BambuSyncDecisions, BambuSyncSummary } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
-import { buildImportContext, createSpoolFromCloud, flushAuditEvents, type ImportContext } from "./bambuImportService.js";
+import { buildImportContext, flushAuditEvents, type ImportContext } from "./bambuImportService.js";
 import { mapBambuSpool, noteToAdopt, type MappedSpool } from "./bambuSpoolMapping.js";
 import { type SpoolAuditEvent } from "./bambuImportPreview.js";
-import { applyDecision, questionForNewSpool } from "./bambuSyncQuestions.js";
+import { answerNewSpool, askOrCreate, type Answers, type OpenSpool } from "./bambuSyncQuestions.js";
+import { cloudIdsElsewhere } from "./spoolMoveService.js";
+import { oneSpoolLinkAtATime } from "./spoolLinkLock.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
-import { assertKnownTargets, loadSyncTargets, type SyncTargets } from "./bambuSyncTargets.js";
+import { assertKnownTargets, loadSyncTargets } from "./bambuSyncTargets.js";
 import type { AuditActor } from "./auditService.js";
 
 interface LinkedSpool {
@@ -47,36 +49,6 @@ function recordSpoolUpdate(
   });
 }
 
-// Die Antworten auf fruehere Rueckfragen und die Lager, in die neue Spulen gehen koennen.
-interface Answers {
-  decisions: ReadonlyMap<string, string | null>;
-  destinations: ReadonlyMap<string, string>;
-  targets: SyncTargets;
-}
-
-// Neue Spule: nur mit Status 0 (oder ohne Status) - die Bedeutung anderer Werte ist nicht dokumentiert. Liegen im Bestand ungeoeffnete
-// Spulen, die dieselbe sein koennten, oder teilt sich das Lager einen Drucker, wird nachgefragt (Rueckfrage in summary.pending, noch
-// nichts angelegt); mit Antwort wird verknuepft oder neu angelegt, sonst gleich neu angelegt.
-async function addNewSpool(context: ImportContext, spool: MappedSpool, summary: BambuSyncSummary, answers: Answers): Promise<void> {
-  if (spool.status !== null && spool.status !== 0) {
-    summary.skipped += 1;
-    return;
-  }
-  if (answers.decisions.has(spool.cloudId)) {
-    const decision = answers.decisions.get(spool.cloudId) ?? null;
-    const outcome = await applyDecision(context, spool, decision, answers.targets, answers.destinations.get(spool.cloudId));
-    summary[outcome] += 1;
-    return;
-  }
-  const question = await questionForNewSpool(context, spool, answers.targets);
-  if (question) {
-    summary.pending.push(question);
-    return;
-  }
-  await createSpoolFromCloud(context, spool);
-  summary.created += 1;
-}
-
 // Ab dieser Menge (und mehr als die Haelfte der aktiven Cloud-Spulen) gilt "fehlt in der Cloud" als verdaechtig.
 const SUSPICIOUS_MISSING_COUNT = 5;
 
@@ -85,10 +57,11 @@ async function syncOne(
   existing: LinkedSpool | undefined,
   spool: MappedSpool,
   summary: BambuSyncSummary,
-  answers: Answers
+  answers: Answers,
+  open: OpenSpool[]
 ): Promise<void> {
   if (!existing) {
-    await addNewSpool(context, spool, summary, answers);
+    await answerNewSpool(context, spool, summary, answers, open);
     return;
   }
   // Von Hand archivierte Spulen bleiben unangetastet.
@@ -169,8 +142,8 @@ async function archiveMissing(context: ImportContext, linked: LinkedSpool[], clo
 
 // Gleicht ein Lager mit der (vollstaendig geladenen) Spulenliste der Cloud ab, ohne Auswahl, in EINER Transaktion:
 // bestehende Spulen bekommen das Restgewicht der Cloud (Verlauf wird geschrieben) und, falls ihre Notiz leer ist, die Notiz, neue werden angelegt, in der Cloud entfernte
-// archiviert (und bei Rueckkehr wiederhergestellt). Die Cloud gewinnt bei Spulen aus der Cloud. Neue Spulen, die zu einer
-// ungeoeffneten Spule im Bestand passen koennten, werden nicht angelegt, sondern als Rueckfrage geliefert (summary.pending);
+// archiviert (und bei Rueckkehr wiederhergestellt). Die Cloud gewinnt bei Spulen aus der Cloud. Solange im Bestand eine
+// unbenutzte oder passende Spule liegt, wird keine neue angelegt, sondern als Rueckfrage geliefert (summary.pending);
 // "decisions" (Cloud-ID -> Spulen-ID zum Verknuepfen oder null = neu anlegen) beantwortet sie beim naechsten Lauf. Ab 0.81.0 werden
 // auch Spulen abgeglichen, die von diesem Lager in ein anderes verschoben wurden; "options" nennt die Lager, in denen der Benutzer
 // bearbeiten darf (ohne Angabe: automatischer Lauf), und wohin neue Spulen sollen.
@@ -204,7 +177,7 @@ export async function syncInventoryFromCloud(
   };
   let auditEvents: SpoolAuditEvent[] = [];
 
-  await prisma.$transaction(
+  await oneSpoolLinkAtATime(() => prisma.$transaction(
     async (tx) => {
       const targets = await loadSyncTargets(tx, inventory, options.editableIds);
       assertKnownTargets(targets, options.targets ?? {});
@@ -242,16 +215,25 @@ export async function syncInventoryFromCloud(
         summary: { created: 0, updated: 0, skipped: 0, manufacturersCreated: 0, materialsCreated: 0, linked: 0 },
         existing: new Map()
       });
+      const elsewhere = await cloudIdsElsewhere(tx, inventoryId, [...cloudIds]);
+      const open: OpenSpool[] = [];
       for (const spool of mapped) {
-        await syncOne(context, byCloudId.get(spool.cloudId), spool, summary, answers);
+        const existing = byCloudId.get(spool.cloudId);
+        // Fuehrt schon ein anderes Lager (dasselbe Bambu-Konto mehrfach verbunden): nicht noch einmal anlegen
+        if (!existing && elsewhere.has(spool.cloudId)) {
+          summary.skipped += 1;
+          continue;
+        }
+        await syncOne(context, existing, spool, summary, answers, open);
       }
+      await askOrCreate(context, open, summary, targets, [...cloudIds]);
       await archiveMissing(context, linked, cloudIds, summary);
       summary.manufacturersCreated = context.summary.manufacturersCreated;
       summary.materialsCreated = context.summary.materialsCreated;
       auditEvents = context.auditEvents;
     },
     { timeout: 60_000 }
-  );
+  ));
   await flushAuditEvents(actor, inventory, auditEvents);
   return summary;
 }
@@ -265,7 +247,7 @@ export function describeSync(summary: BambuSyncSummary): string {
     parts.push(`${summary.restored} wiederhergestellt`);
   }
   if (summary.pending.length > 0) {
-    parts.push(`${summary.pending.length} warten auf Zuordnung zu einer ungeöffneten Spule`);
+    parts.push(`${summary.pending.length} warten auf Zuordnung zu einer Spule im Bestand`);
   }
   if (summary.archiveBlocked) {
     parts.push("Archivieren übersprungen (ungewöhnlich viele fehlen in der Cloud)");

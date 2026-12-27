@@ -443,7 +443,7 @@
       "bambuTokenExpired": "Bambu Cloud in \"{{name}}\": sign-in expired, please reconnect",
       "bambuSyncFailed": "Bambu Cloud sync in \"{{name}}\" failed: {{reason}}",
       "bambuTokenExpiresSoon": "Bambu Cloud in \"{{name}}\": sign-in expires in {{days}} day(s)",
-      "bambuPendingSpools": "Bambu Cloud in \"{{name}}\": {{count}} new spool(s) are waiting to be matched with an unopened spool"
+      "bambuPendingSpools": "Bambu Cloud in \"{{name}}\": {{count}} new spool(s) are waiting for you to choose the matching spool in stock"
     },
     "stockByType": "Remaining stock by material type",
     "noStock": "No spools in stock yet."
@@ -670,6 +670,11 @@
     "openNew": "New: show change history"
   },
   "bambu": {
+    "whichSpool": "Which spool in stock is this?",
+    "createNewSpool": "None of these, create new",
+    "suggestions": "Suggestions",
+    "otherSpools": "Other unused spools",
+    "undecidedRows": "Please choose the spool for every row that has suggestions.",
     "status": {
       "last": "Last updated from Bambu Cloud: {{date}} ({{how}})",
       "auto": "automatic",
@@ -678,15 +683,18 @@
       "interval": "automatically every {{hours}} h",
       "autoOff": "automatic update off",
       "failed": "Last attempt failed ({{date}}): {{reason}}",
-      "pending": "{{count}} new spool(s) from the Bambu Cloud are waiting for your decision whether they belong to an unopened spool in stock.",
+      "pending": "{{count}} new spool(s) from the Bambu Cloud are waiting for you to choose the matching spool in stock.",
       "assignNow": "Assign now"
     },
     "questions": {
-      "title": "Is this already in stock? ({{count}})",
-      "intro": "These spools are new in the Bambu Cloud. Your stock contains unopened spools that could be the same ones. If you link a spool, it is marked as opened and takes over the remaining weight from the cloud, so it is not counted twice. A used spool can also be one that was deleted in the cloud and therefore archived on your side: \"Restore\" brings it back from the archive with its previous history.",
+      "useOpened": "My spool \"{{label}}\" (already counts as opened, {{remaining}} g)",
+      "otherSpool": "Another spool from stock",
+      "choose": "Please choose",
+      "title": "Which spool is this? ({{count}})",
+      "intro": "These spools are new in the Bambu Cloud. Choose which spool from your stock each one is: it takes over the remaining weight from the cloud and is not counted twice. Only create a new one if the spool was not in your stock yet. \"Restore\" brings back a spool that was deleted in the cloud, with its history.",
       "cloudInfo": "The cloud reports {{remaining}} g of {{total}} g.",
       "restoreExisting": "Restore my deleted spool \"{{label}}\"",
-      "introShared": "These spools are new in the Bambu Cloud. Your printer is used by several inventories: for each spool, choose whether it is an existing spool or in which inventory it should be created. A linked existing spool takes over the remaining weight from the cloud.",
+      "introShared": "These spools are new in the Bambu Cloud. Your printer is used by several inventories: for each spool choose which existing spool it is or in which inventory to create it. The chosen spool takes over the remaining weight from the cloud.",
       "createNewIn": "No, create a new spool in the inventory \"{{name}}\"",
       "inInventory": "Inventory {{name}}",
       "useExisting": "My unopened spool \"{{label}}\"",
@@ -744,7 +752,6 @@
     "syncResult": "Sync done: {{created}} new, {{updated}} updated, {{archived}} archived, {{restored}} restored.",
     "syncBlocked": "An unusual number of spools were missing in the cloud, so nothing was archived. Please check.",
     "failed": "The import failed.",
-    "suggestedMatch": "Probably already in stock as unopened spool \"{{label}}\".",
     "linkExisting": "Link existing spool instead of creating a new one",
     "linked": "{{count}} linked to an existing unopened spool."
   },
@@ -783,7 +790,7 @@
     "pickedLater": "Careful: this stock spool was only added after the cloud spool already existed. Choose it only if you are sure it is the same roll.",
     "open": "Tidy up stock",
     "title": "Tidy up stock",
-    "intro": "These spools from the Bambu Cloud could really be one of your unopened spools. If you pick the matching one, only your spool remains: with your price, purchase date and location, the remaining weight and cloud link, and the history so far.",
+    "intro": "These spools from the Bambu Cloud could really be one of your unused spools. If you pick the matching one, only your spool remains: with your price, purchase date and location, the remaining weight and cloud link, and the history so far.",
     "backupHint": "Merging cannot be undone. Create a backup in the settings first.",
     "empty": "No possible duplicates found.",
     "preselect": "Preselect same colour",
@@ -794,7 +801,7 @@
     "added": "added {{date}}",
     "selected": "{{count}} spool(s) will be merged",
     "apply": "Merge",
-    "confirm": "Merge {{count}} cloud spool(s) with the chosen unopened spools? This cannot be undone.",
+    "confirm": "Merge {{count}} cloud spool(s) with the chosen spools from stock? This cannot be undone.",
     "done": "{{count}} spool(s) merged.",
     "failed": "Merging failed."
   },

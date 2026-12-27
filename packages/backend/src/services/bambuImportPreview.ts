@@ -1,9 +1,9 @@
 import { type BambuPreview, type BambuPreviewRow } from "@filapilot/shared";
 import { prisma } from "../prisma.js";
-import { cloudIdsMovedAway } from "./spoolMoveService.js";
+import { cloudIdsElsewhere } from "./spoolMoveService.js";
+import { loadStock, recognizeSpool, toCandidate, toOption, type StockSpool } from "./spoolRecognition.js";
 import type { ImportSession } from "./bambuImportSessions.js";
 import { type Snapshot } from "./auditService.js";
-import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
 import { type MappedSpool, mapBambuSpool, key } from "./bambuSpoolMapping.js";
 import { pickMaterial } from "./materialNames.js";
 
@@ -37,28 +37,31 @@ export function cloudSpoolSnapshot(inventoryName: string, spool: MappedSpool, ma
   };
 }
 
+// Welche Spulen im Bestand diese Cloud-Spule sein koennten (dieselbe Erkennung wie beim Abgleich).
+function choicesFor(stock: readonly StockSpool[], mapped: MappedSpool, manufacturerId: string | null): Pick<BambuPreviewRow, "candidates" | "others"> {
+  const seen = { manufacturerId, materialName: mapped.materialName, typeName: mapped.typeName, colorHex: mapped.colorHex, colorName: mapped.colorName };
+  const { likely, others } = recognizeSpool(stock, seen);
+  return { candidates: likely.map((entry) => toCandidate(entry, seen)), others: others.map((entry) => toOption(entry)) };
+}
+
 export async function buildPreview(inventoryId: string, session: ImportSession): Promise<BambuPreview> {
   const spools = session.spools ?? [];
-  const [imported, movedAway, manufacturers, materials] = await Promise.all([
+  const [imported, elsewhere, manufacturers, materials, stock] = await Promise.all([
     prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null } }, select: { bambuCloudId: true } }),
-    cloudIdsMovedAway(prisma, inventoryId),
+    cloudIdsElsewhere(prisma, inventoryId, spools.map((spool) => spool.id)),
     prisma.manufacturer.findMany({ select: { id: true, name: true } }),
-    prisma.material.findMany({ select: { id: true, name: true, manufacturerId: true } })
+    prisma.material.findMany({ select: { id: true, name: true, manufacturerId: true } }),
+    loadStock(prisma, [inventoryId])
   ]);
-  // Verschobene Spulen zaehlen als vorhanden
-  const importedIds = new Set([...imported.map((spool) => spool.bambuCloudId), ...movedAway]);
+  // In anderen Lagern gefuehrte Spulen zaehlen als vorhanden
+  const importedIds = new Set([...imported.map((spool) => spool.bambuCloudId), ...elsewhere]);
   const manufacturerByName = new Map(manufacturers.map((manufacturer) => [key(manufacturer.name), manufacturer.id]));
 
-  const rows: BambuPreviewRow[] = await Promise.all(
-    spools.map(async (spool) => {
+  const rows: BambuPreviewRow[] = spools.map((spool) => {
       const mapped = mapBambuSpool(spool);
       const manufacturerId = manufacturerByName.get(key(mapped.vendor)) ?? null;
       const material = pickMaterial(materials, manufacturerId, mapped.materialName);
       const alreadyImported = importedIds.has(mapped.cloudId);
-      const match =
-        !alreadyImported && manufacturerId && material
-          ? await findUnopenedMatch(prisma, inventoryId, manufacturerId, material.id, mapped.colorHex)
-          : null;
       return {
         cloudId: mapped.cloudId,
         vendor: mapped.vendor,
@@ -73,9 +76,8 @@ export async function buildPreview(inventoryId: string, session: ImportSession):
         alreadyImported,
         manufacturerExists: manufacturerId !== null,
         materialExists: material !== undefined,
-        suggestedMatch: match ? { spoolId: match.id, label: `${mapped.vendor} ${mapped.materialName} ${mapped.colorName}` } : null
+        ...(alreadyImported ? { candidates: [], others: [] } : choicesFor(stock, mapped, manufacturerId))
       };
-    })
-  );
+  });
   return { rows, skipped: session.skipped };
 }

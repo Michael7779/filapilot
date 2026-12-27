@@ -74,9 +74,9 @@ describe("Bestand aufraeumen (Cloud-Spule mit ungeoeffneter Spule zusammenfuehre
     await prisma.$disconnect();
   });
 
-  it("zeigt nur passende Paare des eigenen Lagers: gleiches Material, aehnliche Farbe, ungeoeffnet", async () => {
+  it("zeigt nur passende Paare des eigenen Lagers: gleiches Material, aehnliche Farbe, unbenutzt", async () => {
     await spool(lagerA, { colorName: "Weiss", colorHex: "#FFFFFF" });
-    await spool(lagerA, { openedAt: new Date() });
+    await spool(lagerA, { openedAt: new Date(), remainingWeightG: 500 });
     await spool(lagerB);
     await cloudSpool(lagerA, { bambuCloudId: "cloud-blau", colorName: "Blau", colorHex: "#0000FF" });
     const res = await get(editor);
@@ -146,7 +146,7 @@ describe("Bestand aufraeumen (Cloud-Spule mit ungeoeffneter Spule zusammenfuehre
     const bad = [
       pair(cloudId, await spool(lagerB)),
       pair(await cloudSpool(lagerB, { bambuCloudId: "fremd" }), targetId),
-      pair(cloudId, await spool(lagerA, { openedAt: new Date() })),
+      pair(cloudId, await spool(lagerA, { openedAt: new Date(), remainingWeightG: 500 })),
       pair(cloudId, await spool(lagerA, { archivedAt: new Date() })),
       pair(cloudId, await spool(lagerA, { materialId: other.id })),
       pair(cloudId, await cloudSpool(lagerA, { bambuCloudId: "zweite" })),
@@ -164,7 +164,7 @@ describe("Bestand aufraeumen (Cloud-Spule mit ungeoeffneter Spule zusammenfuehre
   it("fuehrt alles oder nichts zusammen und lehnt doppelte Angaben und ungueltige Eingaben ab (400)", async () => {
     const second = await cloudSpool(lagerA, { bambuCloudId: "cloud-2" });
     const free = await spool(lagerA);
-    const opened = await spool(lagerA, { openedAt: new Date() });
+    const opened = await spool(lagerA, { openedAt: new Date(), remainingWeightG: 500 });
     const before = await snapshot();
     const half = { merges: [{ cloudSpoolId: cloudId, targetSpoolId: targetId }, { cloudSpoolId: second, targetSpoolId: opened }] };
     assert.equal((await post(editor, half)).status, 409);

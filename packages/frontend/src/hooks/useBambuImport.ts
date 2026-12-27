@@ -11,6 +11,7 @@ import type {
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { hitsFromJson } from "../lib/bambuHits.js";
 import { notePendingPrompted } from "../lib/pendingSpoolPrompt.js";
+import { initialLinks, linkInput } from "../lib/importLinks.js";
 
 type Step = "loading" | "connected" | "login" | "code" | "preview" | "result";
 
@@ -41,7 +42,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [updateExisting, setUpdateExisting] = useState(false);
   // cloudIds, bei denen der Vorschlag "mit vorhandener ungeoeffneter Spule verknuepfen" aktiv ist (Standard: ja)
-  const [linkChoices, setLinkChoices] = useState<Set<string>>(new Set());
+  const [links, setLinks] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<BambuImportSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
     setSessionId(id);
     setPreview(data);
     setSelected(new Set(data.rows.filter((row) => !row.alreadyImported && (row.status === 0 || row.status === null)).map((row) => row.cloudId)));
-    setLinkChoices(new Set(data.rows.filter((row) => row.suggestedMatch).map((row) => row.cloudId)));
+    setLinks(initialLinks(data.rows));
     setStep("preview");
   }
 
@@ -215,11 +216,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
       return;
     }
     await run(async () => {
-      const linkToSpoolId = Object.fromEntries(
-        (preview?.rows ?? [])
-          .filter((row) => row.suggestedMatch && linkChoices.has(row.cloudId) && actionIds.includes(row.cloudId))
-          .map((row) => [row.cloudId, row.suggestedMatch?.spoolId])
-      );
+      const linkToSpoolId = linkInput(links, actionIds);
       setSummary(
         await apiRequest<BambuImportSummary>(`${base}/${sessionId}/import`, {
           method: "POST",
@@ -243,16 +240,8 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
     });
   }
 
-  function toggleLink(cloudId: string): void {
-    setLinkChoices((current) => {
-      const next = new Set(current);
-      if (next.has(cloudId)) {
-        next.delete(cloudId);
-      } else {
-        next.add(cloudId);
-      }
-      return next;
-    });
+  function setLink(cloudId: string, value: string): void {
+    setLinks((current) => ({ ...current, [cloudId]: value }));
   }
 
   return {
@@ -277,7 +266,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
     setSelected,
     updateExisting,
     setUpdateExisting,
-    linkChoices,
+    links,
     summary,
     busy,
     error,
@@ -294,7 +283,7 @@ export function useBambuImport({ inventoryId, isOwner, onClose, onConnectionChan
     handleImport,
     actionIds,
     toggle,
-    toggleLink,
+    setLink,
     showSyncSummary
   };
 }

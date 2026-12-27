@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { BambuSyncQuestion, BambuSyncSummary } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { describeSpoolHint } from "../lib/spoolHint.js";
+import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { NEW_SPOOL, UNDECIDED, hasSeveralTargets, initialChoices, newSpoolIn, toAnswers } from "../lib/syncChoices.js";
 
 interface BambuSyncQuestionsModalProps {
@@ -16,6 +17,13 @@ interface BambuSyncQuestionsModalProps {
 
 function isTaken(choices: Record<string, string>, cloudId: string, spoolId: string): boolean {
   return Object.entries(choices).some(([other, value]) => other !== cloudId && value === spoolId);
+}
+
+function candidateTextKey(candidate: BambuSyncQuestion["candidates"][number]): string {
+  if (candidate.archived) {
+    return "bambu.questions.restoreExisting";
+  }
+  return candidate.openedRemainingG === null ? "bambu.questions.useExisting" : "bambu.questions.useOpened";
 }
 
 // "Neu anlegen": bei mehreren moeglichen Lagern je Lager eine Wahl.
@@ -106,7 +114,7 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1">
-                  {t(candidate.archived ? "bambu.questions.restoreExisting" : "bambu.questions.useExisting", { label: candidate.label })}
+                  {t(candidateTextKey(candidate), { label: candidate.label, remaining: Math.round(candidate.openedRemainingG ?? 0) })}
                   <span className="block text-xs text-[var(--color-text-muted)]">
                     {[candidate.inventoryName && t("bambu.questions.inInventory", { name: candidate.inventoryName }), describeSpoolHint(t, i18n.language, candidate)]
                       .filter(Boolean)
@@ -116,6 +124,23 @@ export function BambuSyncQuestionsModal({ inventoryId, questions, onDone, onLate
                 {candidate.closeColor && <span className="text-xs text-[var(--color-text-muted)]">{t("bambu.questions.sameColor")}</span>}
               </label>
             ))}
+            {question.others.length > 0 && (
+              <label className="flex min-w-0 flex-col gap-1 text-sm">
+                <span>{t("bambu.questions.otherSpool")}</span>
+                <select
+                  value={question.others.some((option) => option.spoolId === choices[question.cloudId]) ? choices[question.cloudId] : ""}
+                  onChange={(event) => choose(question.cloudId, event.target.value)}
+                  className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-3 py-2"
+                >
+                  <option value="">{t("bambu.questions.choose")}</option>
+                  {sortAlphabetically(question.others, (option) => option.label, i18n.language).map((option) => (
+                    <option key={option.spoolId} value={option.spoolId} disabled={isTaken(choices, question.cloudId, option.spoolId)}>
+                      {[option.label, option.inventoryName && t("bambu.questions.inInventory", { name: option.inventoryName })].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {newSpoolChoices(question).map(({ value, name }) => (
               <label key={value} className="flex cursor-pointer items-center gap-3 text-sm">
                 <input type="radio" name={question.cloudId} checked={choices[question.cloudId] === value} onChange={() => choose(question.cloudId, value)} />

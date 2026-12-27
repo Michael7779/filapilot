@@ -71,6 +71,7 @@ const question = (over: Partial<BambuSyncQuestion> = {}): BambuSyncQuestion => (
   remainingG: 1000,
   totalG: 1000,
   candidates: [],
+  others: [],
   targets: [
     { inventoryId: "micky", name: "Micky" },
     { inventoryId: "petra", name: "Petra" }
@@ -84,6 +85,8 @@ const candidate = (spoolId: string, inventoryName: string) => ({
   colorHex: "#000000",
   closeColor: true,
   archived: false,
+  exact: true,
+  openedRemainingG: null,
   purchasedAt: null,
   purchasePriceCents: null,
   location: null,
@@ -113,7 +116,7 @@ describe("Rueckfrage bei geteiltem Drucker", () => {
   });
 
   it("bleibt ohne Teilen bei 'neu anlegen' als Vorauswahl", () => {
-    const plain: BambuSyncQuestion = { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 1000, totalG: 1000, candidates: [] };
+    const plain: BambuSyncQuestion = { cloudId: "c1", label: "Bambu Lab PLA Basic Schwarz", colorHex: "#000000", remainingG: 1000, totalG: 1000, candidates: [], others: [] };
     assert.deepEqual(initialChoices([plain]), { c1: "new" });
     assert.deepEqual(toAnswers([plain], { c1: "new" }), { decisions: { c1: null } });
   });

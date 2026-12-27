@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { findUnopenedCandidates, findUnopenedMatch } from "../../src/services/unopenedSpoolMatch.js";
+import { findUnopenedMatch, rankByColor } from "../../src/services/unopenedSpoolMatch.js";
 
-function fakeDb(spools: { id: string; colorHex: string | null }[]) {
+function fakeDb(spools: { id: string; colorHex: string | null; colorName?: string }[]) {
   return {
     spool: {
       findMany: async () => spools
@@ -29,6 +29,14 @@ describe("findUnopenedMatch", () => {
     assert.equal(match, null);
   });
 
+  it("waehlt unter gleich benannten Rollen die erste (aelteste) - sie sind austauschbar", async () => {
+    const db = fakeDb([
+      { id: "s1", colorHex: "#FFFFFF", colorName: "Weiß" },
+      { id: "s2", colorHex: "#FFFFFF", colorName: "weiß" }
+    ]);
+    assert.deepEqual(await findUnopenedMatch(db, "inv1", "m1", "mat1", "#FFFFFF"), { id: "s1" });
+  });
+
   it("gibt bei mehreren Kandidaten innerhalb der Toleranz null zurueck (mehrdeutig)", async () => {
     const db = fakeDb([
       { id: "s1", colorHex: "#FFFFFF" },
@@ -45,19 +53,11 @@ describe("findUnopenedMatch", () => {
   });
 });
 
-describe("findUnopenedCandidates (Rueckfrage beim Abgleich)", () => {
+describe("rankByColor (Reihenfolge bei Rueckfrage und Aufraeumen)", () => {
   const spool = (id: string, colorHex: string | null, colorName = id) => ({ id, colorHex, colorName });
-  const db = (spools: ReturnType<typeof spool>[]) =>
-    ({ spool: { findMany: async () => spools } }) as unknown as Parameters<typeof findUnopenedCandidates>[0];
 
-  it("bietet aehnliche Farben an, die naechste zuerst, und kennzeichnet (fast) gleiche Farben", async () => {
-    const result = await findUnopenedCandidates(
-      db([spool("dunkelgrau", "#202020"), spool("schwarz", "#050505"), spool("schwarz2", "#000000")]),
-      "inv1",
-      "m1",
-      "mat1",
-      "#000000"
-    );
+  it("bietet aehnliche Farben an, die naechste zuerst, und kennzeichnet (fast) gleiche Farben", () => {
+    const result = rankByColor([spool("dunkelgrau", "#202020"), spool("schwarz", "#050505"), spool("schwarz2", "#000000")], "#000000");
     assert.deepEqual(
       result.map((entry) => [entry.id, entry.closeColor]),
       [
@@ -68,13 +68,13 @@ describe("findUnopenedCandidates (Rueckfrage beim Abgleich)", () => {
     );
   });
 
-  it("laesst deutlich andere Farben weg (Schwarz gegen Weiss und Rot)", async () => {
-    const result = await findUnopenedCandidates(db([spool("weiss", "#FFFFFF"), spool("rot", "#FF0000")]), "inv1", "m1", "mat1", "#000000");
+  it("laesst deutlich andere Farben weg (Schwarz gegen Weiss und Rot)", () => {
+    const result = rankByColor([spool("weiss", "#FFFFFF"), spool("rot", "#FF0000")], "#000000");
     assert.deepEqual(result, []);
   });
 
-  it("bietet Spulen ohne bekannte Farbe an (ans Ende, nie als gleiche Farbe), ebenso alle, wenn die Cloud-Farbe fehlt", async () => {
-    const unknown = await findUnopenedCandidates(db([spool("ohne", null), spool("schwarz", "#000000")]), "inv1", "m1", "mat1", "#000000");
+  it("bietet Spulen ohne bekannte Farbe an (ans Ende, nie als gleiche Farbe), ebenso alle, wenn die Cloud-Farbe fehlt", () => {
+    const unknown = rankByColor([spool("ohne", null), spool("schwarz", "#000000")], "#000000");
     assert.deepEqual(
       unknown.map((entry) => [entry.id, entry.closeColor]),
       [
@@ -82,15 +82,15 @@ describe("findUnopenedCandidates (Rueckfrage beim Abgleich)", () => {
         ["ohne", false]
       ]
     );
-    const noCloudColor = await findUnopenedCandidates(db([spool("rot", "#FF0000"), spool("weiss", "#FFFFFF")]), "inv1", "m1", "mat1", null);
+    const noCloudColor = rankByColor([spool("rot", "#FF0000"), spool("weiss", "#FFFFFF")], null);
     assert.deepEqual(noCloudColor.map((entry) => [entry.id, entry.closeColor]), [
       ["rot", false],
       ["weiss", false]
     ]);
   });
 
-  it("nennt hoechstens zehn Spulen", async () => {
+  it("nennt hoechstens zehn Spulen", () => {
     const many = Array.from({ length: 14 }, (_, index) => spool("s" + index, "#000000"));
-    assert.equal((await findUnopenedCandidates(db(many), "inv1", "m1", "mat1", "#000000")).length, 10);
+    assert.equal((rankByColor(many, "#000000")).length, 10);
   });
 });

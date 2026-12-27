@@ -1,6 +1,7 @@
 import { type BambuImportInput, type BambuImportSummary } from "@filapilot/shared";
 import type { Prisma } from "@prisma/client";
-import { cloudIdsMovedAway } from "./spoolMoveService.js";
+import { cloudIdsElsewhere } from "./spoolMoveService.js";
+import { oneSpoolLinkAtATime } from "./spoolLinkLock.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { prisma } from "../prisma.js";
 import type { ImportSession } from "./bambuImportSessions.js";
@@ -110,26 +111,37 @@ async function importOne(context: ImportContext, spool: MappedSpool): Promise<vo
   }
   const linkTargetId = context.input.linkToSpoolId?.[spool.cloudId];
   if (linkTargetId) {
-    await linkExistingUnopenedSpool(context, spool, linkTargetId);
+    // Passt die Wahl nicht mehr, wird nichts angelegt - der Bestand soll nie ungefragt doppelt werden
+    if (!(await linkExistingSpool(context, spool, linkTargetId))) {
+      context.summary.skipped += 1;
+    }
     return;
   }
   await createSpoolFromCloud(context, spool);
   context.summary.created += 1;
 }
 
-// Verknuepft eine bereits im Bestand liegende, ungeoeffnete Spule mit der Cloud-ID, statt eine neue anzulegen
-// (Vorschlag aus buildPreview bzw. bei automatischem Abgleich ein eindeutiger Treffer) - so zaehlt der Bestand
-// nicht doppelt. Die Ziel-Spule wird serverseitig erneut geprueft (Lager, ungeoeffnet, noch nicht verknuepft) -
-// der Vorschlag aus der Vorschau koennte inzwischen ueberholt sein.
-export async function linkExistingUnopenedSpool(context: ImportContext, spool: MappedSpool, targetSpoolId: string): Promise<"created" | "linked"> {
+// Verknuepft eine bereits im Bestand liegende Spule mit der Cloud-ID, statt eine neue anzulegen - so zaehlt der Bestand
+// nicht doppelt. Sie darf schon als geoeffnet gelten (z.B. vor dem Abgleich von Hand ins AMS-Fach gelegt). Die Ziel-Spule wird
+// serverseitig erneut geprueft (Lager, nicht archiviert, noch nicht verknuepft) - die Auswahl koennte inzwischen ueberholt sein.
+export async function linkExistingSpool(context: ImportContext, spool: MappedSpool, targetSpoolId: string): Promise<boolean> {
   const target = await context.tx.spool.findUnique({
     where: { id: targetSpoolId },
-    select: { id: true, inventoryId: true, openedAt: true, bambuCloudId: true, spoolmanId: true, remainingWeightG: true, initialWeightG: true, note: true }
+    select: {
+      id: true,
+      inventoryId: true,
+      openedAt: true,
+      archivedAt: true,
+      bambuCloudId: true,
+      spoolmanId: true,
+      remainingWeightG: true,
+      initialWeightG: true,
+      note: true,
+      colorHex: true
+    }
   });
-  if (!target || target.inventoryId !== context.inventoryId || target.openedAt || target.bambuCloudId || target.spoolmanId) {
-    await createSpoolFromCloud(context, spool);
-    context.summary.created += 1;
-    return "created";
+  if (!target || target.inventoryId !== context.inventoryId || target.archivedAt || target.bambuCloudId || target.spoolmanId) {
+    return false;
   }
   const remaining = Math.min(spool.remainingG, target.initialWeightG);
   const note = noteToAdopt(target.note, spool.note);
@@ -137,8 +149,9 @@ export async function linkExistingUnopenedSpool(context: ImportContext, spool: M
     where: { id: target.id },
     data: {
       bambuCloudId: spool.cloudId,
-      openedAt: new Date(),
+      openedAt: target.openedAt ?? new Date(),
       remainingWeightG: remaining,
+      ...(target.colorHex === null ? { colorHex: spool.colorHex } : {}),
       ...(note ? { note } : {}),
       ...(context.accountInventoryId ? { bambuAccountInventoryId: context.accountInventoryId } : {})
     }
@@ -153,7 +166,7 @@ export async function linkExistingUnopenedSpool(context: ImportContext, spool: M
     description: `${spool.vendor} ${spool.materialName} ${spool.colorName}: mit Bambu-Cloud-Spule verknüpft statt neu angelegt`
   });
   context.summary.linked += 1;
-  return "linked";
+  return true;
 }
 
 // Legt eine Spule aus den Daten der Cloud an (Hersteller und Material werden bei Bedarf angelegt). Eine Spule, die
@@ -242,7 +255,7 @@ export async function importSelected(
   };
   let auditEvents: SpoolAuditEvent[] = [];
 
-  await prisma.$transaction(
+  await oneSpoolLinkAtATime(() => prisma.$transaction(
     async (tx) => {
       const existing = await tx.spool.findMany({
         where: { inventoryId, bambuCloudId: { in: selected.map((spool) => spool.cloudId) } },
@@ -255,10 +268,10 @@ export async function importSelected(
         summary,
         existing: new Map(existing.map((spool) => [spool.bambuCloudId, spool]))
       });
-      const movedAway = await cloudIdsMovedAway(tx, inventoryId);
+      const elsewhere = await cloudIdsElsewhere(tx, inventoryId, selected.map((spool) => spool.cloudId));
       for (const spool of selected) {
-        // In ein anderes Lager verschoben: nicht noch einmal anlegen
-        if (!context.existing.has(spool.cloudId) && movedAway.has(spool.cloudId)) {
+        // Fuehrt schon ein anderes Lager (z.B. dorthin verschoben): nicht noch einmal anlegen
+        if (!context.existing.has(spool.cloudId) && elsewhere.has(spool.cloudId)) {
           summary.skipped += 1;
           continue;
         }
@@ -267,7 +280,7 @@ export async function importSelected(
       auditEvents = context.auditEvents;
     },
     { timeout: 60_000 }
-  );
+  ));
   await flushAuditEvents(actor, inventory, auditEvents);
   return summary;
 }

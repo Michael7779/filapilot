@@ -1,13 +1,15 @@
 import { useTranslation } from "react-i18next";
 import type { BambuPreview } from "@filapilot/shared";
+import { hasUndecidedLink } from "../../lib/importLinks.js";
+import { SpoolLinkSelect } from "./SpoolLinkSelect.js";
 
 interface PreviewStepProps {
   preview: BambuPreview;
   selected: Set<string>;
   setSelected: (value: Set<string>) => void;
   toggle: (cloudId: string) => void;
-  linkChoices: Set<string>;
-  toggleLink: (cloudId: string) => void;
+  links: Record<string, string>;
+  setLink: (cloudId: string, value: string) => void;
   updateExisting: boolean;
   setUpdateExisting: (value: boolean) => void;
   actionIds: string[];
@@ -17,9 +19,10 @@ interface PreviewStepProps {
 }
 
 export function PreviewStep(props: PreviewStepProps): React.JSX.Element {
-  const { preview, selected, setSelected, toggle, linkChoices, toggleLink } = props;
+  const { preview, selected, setSelected, toggle, links, setLink } = props;
   const { updateExisting, setUpdateExisting, actionIds, busy, handleImport, close } = props;
   const { t } = useTranslation();
+  const undecided = hasUndecidedLink(links, actionIds);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-[var(--color-text-secondary)]">
@@ -59,11 +62,8 @@ export function PreviewStep(props: PreviewStepProps): React.JSX.Element {
                 <span className="shrink-0 rounded-full bg-[var(--color-bg)] px-2 py-0.5 text-xs text-[var(--color-text-muted)]">{t("bambu.alreadyImported")}</span>
               )}
             </label>
-            {row.suggestedMatch && selected.has(row.cloudId) && (
-              <label className="flex cursor-pointer items-center gap-2 px-3 pb-2 pl-10 text-xs text-[var(--color-text-secondary)]">
-                <input type="checkbox" checked={linkChoices.has(row.cloudId)} onChange={() => toggleLink(row.cloudId)} />
-                {t("bambu.suggestedMatch", { label: row.suggestedMatch.label })}
-              </label>
+            {selected.has(row.cloudId) && row.candidates.length + row.others.length > 0 && (
+              <SpoolLinkSelect row={row} links={links} onChange={(value) => setLink(row.cloudId, value)} />
             )}
           </li>
         ))}
@@ -73,13 +73,14 @@ export function PreviewStep(props: PreviewStepProps): React.JSX.Element {
         {t("bambu.updateExisting")}
       </label>
       <p className="text-xs text-[var(--color-text-muted)]">{t("bambu.mappingHint")}</p>
+      {undecided && <p className="text-sm text-[var(--color-text-secondary)]">{t("bambu.undecidedRows")}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium">
           {t("common.cancel")}
         </button>
         <button
           type="button"
-          disabled={busy || actionIds.length === 0}
+          disabled={busy || actionIds.length === 0 || undecided}
           onClick={() => void handleImport()}
           className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           style={{ backgroundColor: "var(--accent)" }}
