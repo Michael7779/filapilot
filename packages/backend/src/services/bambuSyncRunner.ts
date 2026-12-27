@@ -3,7 +3,7 @@ import { AppError } from "../lib/apiResult.js";
 import { BambuCloudError, getBambuCloudClient, logBambuFailure } from "./bambuCloudClient.js";
 import { deleteConnection, getStoredToken, markSyncFailed, markSynced } from "./bambuConnectionService.js";
 import { parseBambuHits, toAppError } from "./bambuSpoolMapping.js";
-import { describeSync, syncInventoryFromCloud } from "./bambuSyncService.js";
+import { describeSync, syncInventoryFromCloud, type SyncOptions } from "./bambuSyncService.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { autoAssignAmsSlots } from "./amsAutoAssign.js";
 import { logger } from "../logger.js";
@@ -18,7 +18,8 @@ export async function runCloudSync(
   inventoryId: string,
   actor: AuditActor,
   auto: boolean,
-  decisions: BambuSyncDecisions = {}
+  decisions: BambuSyncDecisions = {},
+  options: SyncOptions = {}
 ): Promise<BambuSyncSummary> {
   const stored = await getStoredToken(inventoryId);
   if (!stored) {
@@ -41,7 +42,7 @@ export async function runCloudSync(
   }
   const { spools } = parseBambuHits(hits);
   const inventory = await getInventoryRow(inventoryId);
-  const summary = await syncInventoryFromCloud(inventoryId, spools, actor, inventory, decisions);
+  const summary = await syncInventoryFromCloud(inventoryId, spools, actor, inventory, decisions, options);
   // Scheitert die AMS-Zuordnung, bleibt der Abgleich der Spulen trotzdem gueltig - der Fehler wird protokolliert.
   await autoAssignAmsSlots(inventory, spools, actor).catch((err: unknown) => {
     logger.error("Automatische AMS-Zuordnung fehlgeschlagen", { inventoryId, err: err instanceof Error ? err.message : String(err) });

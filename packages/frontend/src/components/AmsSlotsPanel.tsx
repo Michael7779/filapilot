@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AMS_SLOTS_PER_UNIT,
@@ -13,19 +13,26 @@ import { amsMismatches } from "../lib/amsMismatch.js";
 import { visibleAmsUnits } from "../lib/amsUnits.js";
 import { mergeLiveSlots } from "../lib/mergeLiveSlots.js";
 import { getSocket } from "../lib/socket.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 import { AmsGraphic } from "./AmsGraphic.js";
 import { AmsSlotModal } from "./AmsSlotModal.js";
 
 interface AmsSlotsPanelProps {
   printerId: string;
-  inventoryId: string;
+  // Lager des Druckers und die mitnutzenden
+  inventoryIds: string[];
   canEdit: boolean;
   // Aktueller Stand vom Drucker; ueberschreibt Material, Farbe und Fuellstand der geladenen Faecher
   liveStatus: PrinterLiveStatus | undefined;
 }
 
-function concernsInventory(change: unknown, inventoryId: string): boolean {
-  return typeof change === "object" && change !== null && "inventoryId" in change && change.inventoryId === inventoryId;
+function concernsInventory(change: unknown, inventoryIds: string[]): boolean {
+  return typeof change === "object" && change !== null && "inventoryId" in change && typeof change.inventoryId === "string" && inventoryIds.includes(change.inventoryId);
+}
+
+// Bei geteilten Druckern steht an jedem Fach das Lager der Spule (leer ohne Spule), sonst an keinem.
+function withInventoryNames(views: AmsSlotView[], shared: boolean): AmsSlotView[] {
+  return views.map(({ inventoryName, ...view }) => (shared ? { ...view, inventoryName: inventoryName ?? "" } : view));
 }
 
 function slotTitle(t: TFunction, slotIndex: number, multipleUnits: boolean): string {
@@ -39,8 +46,11 @@ function slotTitle(t: TFunction, slotIndex: number, multipleUnits: boolean): str
 }
 
 // Zuordnung "welche Spule liegt in welchem AMS-Slot (bzw. extern)" - Grundlage der automatischen Verbrauchsbuchung.
-export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: AmsSlotsPanelProps): React.JSX.Element | null {
+export function AmsSlotsPanel({ printerId, inventoryIds, canEdit, liveStatus }: AmsSlotsPanelProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const inventories = useInventoryStore((state) => state.inventories);
+  // Spulen gibt es nur aus Lagern, die man sehen darf
+  const readable = useMemo(() => inventories.filter((inventory) => inventoryIds.includes(inventory.id)), [inventories, inventoryIds]);
   const [slots, setSlots] = useState<AmsSlotView[] | null>(null);
   const [spools, setSpools] = useState<SpoolWithRelations[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -52,15 +62,15 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
     try {
       const [slotData, spoolData] = await Promise.all([
         apiRequest<AmsSlotView[]>(`/printers/${printerId}/ams-slots`),
-        apiRequest<SpoolWithRelations[]>(`/spools?inventoryId=${inventoryId}&archived=exclude`)
+        Promise.all(readable.map((inventory) => apiRequest<SpoolWithRelations[]>(`/spools?inventoryId=${inventory.id}&archived=exclude`)))
       ]);
       setSlots(slotData);
-      setSpools(spoolData);
+      setSpools(spoolData.flat());
       setError(null);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : t("printers.ams.loadFailed"));
     }
-  }, [printerId, inventoryId, t]);
+  }, [printerId, readable, t]);
 
   useEffect(() => {
     void load();
@@ -74,7 +84,7 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
       void load();
     }
     function handleChanged(change: unknown): void {
-      if (concernsInventory(change, inventoryId)) {
+      if (concernsInventory(change, inventoryIds)) {
         reload();
       }
     }
@@ -84,7 +94,7 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
       socket.off("ams:changed", handleChanged);
       socket.off("connect", reload);
     };
-  }, [load, inventoryId]);
+  }, [load, inventoryIds]);
 
   const closeModal = useCallback(() => {
     setOpenSlot(null);
@@ -113,7 +123,7 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
 
   // Immer alle vier Faecher der ersten AMS plus die externe Spule anzeigen, auch ohne Live-Meldung vom Drucker; weitere
   // AMS-Einheiten erscheinen, sobald der Drucker sie meldet.
-  const views = mergeLiveSlots(slots, liveStatus);
+  const views = withInventoryNames(mergeLiveSlots(slots, liveStatus), inventoryIds.length > 1);
   const units = visibleAmsUnits(views.map((slot) => slot.slotIndex));
   const selected =
     openSlot === null
@@ -146,6 +156,8 @@ export function AmsSlotsPanel({ printerId, inventoryId, canEdit, liveStatus }: A
           title={slotTitle(t, selected.slotIndex, units.length > 1)}
           slot={selected}
           spools={spools}
+          editableInventoryIds={readable.filter((inventory) => inventory.role !== "VIEWER").map((inventory) => inventory.id)}
+          showInventory={inventoryIds.length > 1}
           busy={busy}
           error={assignError}
           onAssign={(spoolId) => void assign(selected.slotIndex, spoolId)}

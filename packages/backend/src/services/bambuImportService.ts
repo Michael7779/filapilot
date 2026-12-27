@@ -26,6 +26,8 @@ export interface ImportContext {
   tx: Tx;
   inventoryId: string;
   inventoryName: string;
+  // Gesetzt, wenn die Spule in einem anderen Lager als dem abgeglichenen landet: das Lager, dessen Bambu-Konto sie kennt
+  accountInventoryId?: string;
   input: BambuImportInput;
   summary: BambuImportSummary;
   manufacturers: Map<string, string>;
@@ -136,7 +138,13 @@ export async function linkExistingUnopenedSpool(context: ImportContext, spool: M
   const note = noteToAdopt(target.note, spool.note);
   await context.tx.spool.update({
     where: { id: target.id },
-    data: { bambuCloudId: spool.cloudId, openedAt: new Date(), remainingWeightG: remaining, ...(note ? { note } : {}) }
+    data: {
+      bambuCloudId: spool.cloudId,
+      openedAt: new Date(),
+      remainingWeightG: remaining,
+      ...(note ? { note } : {}),
+      ...(context.accountInventoryId ? { bambuAccountInventoryId: context.accountInventoryId } : {})
+    }
   });
   await recordWeightChange(
     { spoolId: target.id, inventoryId: context.inventoryId, before: target.remainingWeightG, after: remaining, source: "CLOUD_IMPORT" },
@@ -174,6 +182,7 @@ export async function createSpoolFromCloud(context: ImportContext, spool: Mapped
       // Die Notiz aus Bambu wird nur beim Anlegen uebernommen; spaetere Aenderungen in Bambu ueberschreiben nie die Notiz in FilaPilot.
       note: spool.note,
       bambuCloudId: spool.cloudId,
+      bambuAccountInventoryId: context.accountInventoryId ?? null,
       openedAt: new Date()
     }
   });
@@ -208,7 +217,7 @@ export async function flushAuditEvents(actor: AuditActor, inventory: { id: strin
       action: event.action,
       area: "SPOOL",
       entityId: event.spoolId,
-      inventory,
+      inventory: event.inventory ?? inventory,
       description: event.description,
       before: event.before ?? null,
       after: event.after ?? null

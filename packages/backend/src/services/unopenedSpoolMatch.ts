@@ -51,8 +51,13 @@ export async function findUnopenedMatch(
 export const MAX_ASK_COLOR_DISTANCE_SQUARED = 5000;
 const MAX_CANDIDATES = 10;
 
+export function inInventories(inventoryId: string | string[]): string | { in: string[] } {
+  return typeof inventoryId === "string" ? inventoryId : { in: inventoryId };
+}
+
 export interface UnopenedCandidate {
   id: string;
+  inventoryId: string;
   colorHex: string | null;
   colorName: string;
   location: string | null;
@@ -81,14 +86,14 @@ export function rankByColor<T extends { colorHex: string | null }>(spools: reado
 // steht vorn; "closeColor" heisst: so aehnlich, dass der Abgleich sie allein als dieselbe Spule erkennen wuerde.
 export async function findUnopenedCandidates(
   db: Db,
-  inventoryId: string,
+  inventoryId: string | string[],
   manufacturerId: string,
   materialId: string,
   colorHex: string | null
 ): Promise<UnopenedCandidate[]> {
   const spools = await db.spool.findMany({
-    where: { inventoryId, manufacturerId, materialId, openedAt: null, archivedAt: null, bambuCloudId: null, spoolmanId: null },
-    select: { id: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
+    where: { inventoryId: inInventories(inventoryId), manufacturerId, materialId, openedAt: null, archivedAt: null, bambuCloudId: null, spoolmanId: null },
+    select: { id: true, inventoryId: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
     orderBy: { createdAt: "asc" },
     take: 50
   });

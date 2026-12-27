@@ -58,12 +58,12 @@ describe("Bambu-Cloud und verschobene Spulen", () => {
     await prisma.$disconnect();
   });
 
-  it("legt die Spule beim Abgleich des alten Lagers nicht noch einmal an und aendert sie nicht", async () => {
+  it("legt die Spule beim Abgleich des alten Lagers nicht noch einmal an, fuehrt aber ihr Restgewicht nach (ab 0.81.0)", async () => {
     const summary = await sync(home, [cloudSpool("cloud-moved", 100)]);
     assert.equal(summary.created, 0);
     assert.equal(summary.pending.length, 0);
     assert.equal(await total(), 1);
-    assert.equal((await spool()).remainingWeightG, 500);
+    assert.deepEqual([(await spool()).remainingWeightG, (await spool()).inventoryId], [100, other.id]);
   });
 
   it("archiviert sie nicht, wenn im neuen Lager ein anderes Bambu-Konto verbunden ist", async () => {

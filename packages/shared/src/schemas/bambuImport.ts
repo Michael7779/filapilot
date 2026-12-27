@@ -89,6 +89,8 @@ export interface BambuSyncCandidate extends SpoolHint {
   closeColor: boolean;
   // true = in der Cloud geloeschte, archivierte Spule (wird bei "verwenden" zurueckgeholt, nicht als ungeoeffnet verknuepft)
   archived: boolean;
+  // Nur bei geteilten Druckern: in welchem Lager die Spule liegt
+  inventoryName?: string;
 }
 
 // Eine neue Spule aus der Cloud, bei der der Abgleich nicht allein entscheidet, sondern nachfragt.
@@ -99,12 +101,16 @@ export interface BambuSyncQuestion {
   remainingG: number;
   totalG: number;
   candidates: BambuSyncCandidate[];
+  // Nur bei geteilten Druckern: Lager, in denen die Spule neu angelegt werden kann (das abgeglichene zuerst)
+  targets?: { inventoryId: string; name: string }[];
 }
 
 // Antwort auf die Rueckfragen: Cloud-ID -> ID der ungeoeffneten Spule, mit der verknuepft wird, oder null = als neue Spule anlegen.
+// "targets" (Cloud-ID -> Lager) sagt bei geteilten Druckern, in welchem Lager eine neue Spule angelegt wird.
+const atMost200 = (entries: object): boolean => Object.keys(entries).length <= 200;
 export const bambuSyncDecisionsSchema = z.object({
-  decisions: z.record(z.string().min(1).max(200), z.string().uuid().nullable()).refine((entries) => Object.keys(entries).length <= 200)
-    .default({})
+  decisions: z.record(z.string().min(1).max(200), z.string().uuid().nullable()).refine(atMost200).default({}),
+  targets: z.record(z.string().min(1).max(200), z.string().uuid()).refine(atMost200).default({})
 });
 export type BambuSyncDecisions = z.infer<typeof bambuSyncDecisionsSchema>["decisions"];
 

@@ -6,12 +6,13 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData, AppError } from "../lib/apiResult.js";
 import { printerSnapshot } from "../lib/auditSnapshots.js";
 import { revealAccessCode, protectAccessCode } from "../lib/printerSecret.js";
-import { findPrinterOrThrow } from "../lib/findPrinter.js";
+import { findPrinterOrThrow, PRINTER_INCLUDE } from "../lib/findPrinter.js";
 import { toPublicPrinter } from "../lib/mappers.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { actorFromRequest, recordUpdate } from "../services/auditService.js";
 import { CameraError, closeCamera, getCameraFrame, type CameraFailure, type CameraTarget } from "../services/bambuCamera.js";
 import { requireAccessToObjectInventory } from "../services/inventoryAccess.js";
+import { requirePrinterRole } from "../services/printerSharing.js";
 
 export const printerCameraRouter = Router();
 
@@ -40,7 +41,9 @@ function cameraTarget(printer: PrinterRow): CameraTarget {
 
 async function accessiblePrinter(req: Request, role: "VIEWER" | "OWNER"): Promise<PrinterRow> {
   const printer = await findPrinterOrThrow(idParamSchema.parse(req.params.id));
-  await requireAccessToObjectInventory(getAuthenticatedUser(req), printer.inventoryId, role);
+  const user = getAuthenticatedUser(req);
+  // Das Bild duerfen auch mitnutzende Lager sehen, einrichten nur der Besitzer im Lager des Druckers.
+  await (role === "VIEWER" ? requirePrinterRole(user, printer, role) : requireAccessToObjectInventory(user, printer.inventoryId, role));
   return printer;
 }
 
@@ -48,7 +51,7 @@ async function saveCamera(req: Request, before: PrinterRow, cameraIpAddress: str
   const updated = await prisma.printer.update({
     where: { id: before.id },
     data: { cameraIpAddress, cameraAccessCode: protectAccessCode(cameraAccessCode) },
-    include: { inventory: true }
+    include: PRINTER_INCLUDE
   });
   closeCamera(before.id);
   // Der Access Code ist ein Geheimnis: nie im Protokoll, nur dass er geaendert wurde.
@@ -67,7 +70,7 @@ async function saveCamera(req: Request, before: PrinterRow, cameraIpAddress: str
 
 // Threat-Model: Das Kamerabild zeigt das Zuhause des Betreibers, der Access Code ist das Passwort des Druckers, und der
 // Server baut zur angegebenen Adresse eine Verbindung auf. Serverseitig erzwungen: Bild nur ab VIEWER im Lager des
-// Druckers, Einrichten und Entfernen nur OWNER (ohne Zugriff 404); als Adresse nur IPv4 aus dem Heimnetz, Port fest 6000;
+// Druckers oder einem mitnutzenden, Einrichten und Entfernen nur OWNER (ohne Zugriff 404); als Adresse nur IPv4 aus dem Heimnetz, Port fest 6000;
 // der Access Code verlaesst den Server nie und steht weder im Aenderungsprotokoll noch im Log.
 // Negativ-Tests: tests/security/printerCamera.test.ts.
 // SCOPE: user

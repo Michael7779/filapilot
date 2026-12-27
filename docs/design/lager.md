@@ -11,7 +11,7 @@ Der Katalog (Hersteller, Materialien), die Benutzerkonten, E-Mail-Einstellungen 
 
 Entscheidungen des Nutzers (2026-09-26):
 - Lager sind **geteilt mit Mitgliedern**, nicht privat pro Benutzer.
-- Jeder **Drucker gehört fest zu genau einem Lager**.
+- Jeder **Drucker gehört zu genau einem Lager** (dort liegen Verbindung und Bambu-Konto) und kann ab 0.81.0 mit weiteren Lagern geteilt werden.
 - Lager lassen sich **frei benennen** (Name frei wählbar, mehrere pro Installation).
 - Es bleibt bei **einem Server / einem Team** - keine Mandantentrennung mit eigenen Benutzern und Einstellungen
   (CLAUDE.md: "kein Multi-Tenant").
@@ -195,7 +195,7 @@ Vor dem Freigeben: Typecheck, Lint, alle Tests, echter Durchlauf im Browser (zwe
 - Import aus der Bambu-Cloud (0.14.0, pro Lager, einmaliger Import mit Vorschau).
 - Eigene Kataloge pro Lager (Hersteller/Materialien bleiben gemeinsam).
 - Lager-spezifische Benachrichtigungen, Einladungen per E-Mail-Link, Archivieren statt Löschen.
-- Ein Drucker für mehrere Lager (Entscheidung: fest ein Lager).
+- Ein Drucker für mehrere Lager (damals: fest ein Lager; ab 0.81.0 durch „Mit Lager teilen“ ersetzt, siehe unten).
 
 ## 11. Entschiedene Annahmen (2026-09-26)
 
@@ -204,3 +204,15 @@ Vor dem Freigeben: Typecheck, Lint, alle Tests, echter Durchlauf im Browser (zwe
 3. Drei Rollen (Besitzer, Bearbeiter, Betrachter). **Entschieden: ja.**
 4. Bestehende Benutzer werden Mitglieder des Hauptlagers (Admins Besitzer, andere Bearbeiter). **Entschieden: ja.**
 5. Drucker anlegen und verwalten. **Entschieden: jeder Besitzer und die Admins, nicht nur Admins.**
+
+## Nachtrag 0.81.0: Drucker mit Lagern teilen
+
+Anlass: Ein Drucker steht in einem Haushalt, zwei Personen führen ihre Spulen getrennt. Denselben Drucker zweimal anzulegen geht nicht (eine Seriennummer, eine Verbindung, sonst würde doppelt gebucht).
+
+- Der Drucker bleibt in seinem Lager; `printer_shares` nennt die mitnutzenden Lager. Teilen darf, wer Besitzer beider Lager ist.
+- Ein AMS-Fach hält eine Spule aus einem der Lager. Verbrauch und Druckauftrag zählen im Lager der Spule.
+- Das Bambu-Konto des Drucker-Lagers hält auch verschobene und in mitnutzenden Lagern angelegte Spulen aktuell (`Spool.bambuAccountInventoryId`).
+- Neue Cloud-Spulen werden bei geteiltem Drucker immer nachgefragt (vorhandene Spule oder Ziel-Lager).
+- Verbindung, Kamera-Einrichtung, Verschieben und Löschen bleiben beim Lager des Druckers.
+
+Anforderungen: R59 bis R64 in [printers.md](../requirements/printers.md).

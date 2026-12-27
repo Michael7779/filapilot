@@ -8,6 +8,9 @@ interface AmsSlotModalProps {
   title: string;
   slot: AmsSlotView;
   spools: SpoolWithRelations[];
+  // Lager, deren Spulen man in ein Fach legen darf; bei geteilten Druckern steht das Lager an jeder Spule
+  editableInventoryIds: string[];
+  showInventory: boolean;
   busy: boolean;
   error: string | null;
   onAssign: (spoolId: string) => void;
@@ -15,10 +18,14 @@ interface AmsSlotModalProps {
 }
 
 // Welche Spule liegt in diesem Fach?
-export function AmsSlotModal({ title, slot, spools, busy, error, onAssign, onClose }: AmsSlotModalProps): React.JSX.Element {
+export function AmsSlotModal({ title, slot, spools, editableInventoryIds, showInventory, busy, error, onAssign, onClose }: AmsSlotModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const [spoolId, setSpoolId] = useState(slot.spoolId ?? "");
-  const options = sortAlphabetically(spools, (spool) => `${spool.materialName} ${spool.colorName}`, i18n.language);
+  // Spule eines Lagers im Fach, das man nicht bearbeiten darf: ersetzen ja, leeren nein
+  const foreign = slot.inventoryId !== undefined && !editableInventoryIds.includes(slot.inventoryId);
+  const [spoolId, setSpoolId] = useState(foreign ? "" : (slot.spoolId ?? ""));
+  const label = (spool: SpoolWithRelations): string =>
+    [`${spool.materialName} ${spool.colorName}`, showInventory ? t("printers.ams.inInventory", { name: spool.inventoryName }) : ""].filter(Boolean).join(" · ");
+  const options = sortAlphabetically(spools.filter((spool) => editableInventoryIds.includes(spool.inventoryId)), label, i18n.language);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -53,6 +60,9 @@ export function AmsSlotModal({ title, slot, spools, busy, error, onAssign, onClo
             {t("printers.ams.remaining", { percent: Math.round(slot.remainingPercent) })}
           </p>
         )}
+        {foreign && (
+          <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.ams.foreignSpool", { spool: slot.spoolLabel, name: slot.inventoryName })}</p>
+        )}
         <label className="flex flex-col gap-1 text-sm font-medium text-[var(--color-text-secondary)]">
           {t("printers.ams.spool")}
           <select
@@ -60,10 +70,10 @@ export function AmsSlotModal({ title, slot, spools, busy, error, onAssign, onClo
             onChange={(event) => setSpoolId(event.target.value)}
             className="rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-[var(--color-text-primary)]"
           >
-            <option value="">{t("printers.ams.none")}</option>
+            <option value="">{t(foreign ? "printers.ams.pickSpool" : "printers.ams.none")}</option>
             {options.map((spool) => (
               <option key={spool.id} value={spool.id}>
-                {spool.materialName} {spool.colorName}
+                {label(spool)}
               </option>
             ))}
           </select>
@@ -76,7 +86,7 @@ export function AmsSlotModal({ title, slot, spools, busy, error, onAssign, onClo
           </button>
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || (foreign && !spoolId)}
             className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             style={{ backgroundColor: "var(--accent)" }}
           >

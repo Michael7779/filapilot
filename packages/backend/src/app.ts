@@ -29,7 +29,9 @@ import { spoolCleanupRouter } from "./routes/spoolCleanup.js";
 import { inventoryAuditRouter } from "./routes/inventoryAudit.js";
 import { printersRouter } from "./routes/printers.js";
 import { printerCameraRouter } from "./routes/printerCamera.js";
+import { printerAmsRouter } from "./routes/printerAms.js";
 import { printerLightRouter } from "./routes/printerLight.js";
+import { printerShareRouter } from "./routes/printerShare.js";
 import { printJobsRouter } from "./routes/printJobs.js";
 import { customFieldDefinitionsRouter } from "./routes/customFieldDefinitions.js";
 import { wishlistRouter } from "./routes/wishlist.js";
@@ -90,7 +92,7 @@ export function createApp() {
   app.use("/api/spools", ...filament, spoolsBulkRouter);
   app.use("/api/spools", ...filament, spoolLifecycleRouter);
   app.use("/api/spools", ...filament, spoolsRouter);
-  app.use("/api/printers", ...filament, printerCameraRouter, printerLightRouter, printersRouter);
+  app.use("/api/printers", ...filament, printerCameraRouter, printerLightRouter, printerShareRouter, printerAmsRouter, printersRouter);
   app.use("/api/print-jobs", ...filament, printJobsRouter);
   app.use("/api/custom-field-definitions", ...filament, customFieldDefinitionsRouter);
   app.use("/api/wishlist", ...filament, wishlistClearRouter);

@@ -33,8 +33,18 @@ export type Printer = z.infer<typeof printerSchema>;
 // Zur Kamera nur die Adresse (Cloud-Drucker) und ob sie eingerichtet ist - nie ein Access-Code.
 export const printerPublicSchema = printerSchema
   .omit({ accessCode: true })
-  .extend({ cameraIpAddress: z.string().nullable(), hasCamera: z.boolean() });
+  .extend({
+    cameraIpAddress: z.string().nullable(),
+    hasCamera: z.boolean(),
+    // Lager, dem der Drucker gehoert, und die Lager, die ihn mitnutzen
+    inventoryName: z.string(),
+    sharedInventoryIds: z.array(z.string().uuid())
+  });
 export type PrinterPublic = z.infer<typeof printerPublicSchema>;
+
+// Die Lager, die einen Drucker mitnutzen sollen (die vollstaendige Liste; leer = nicht mehr geteilt).
+export const printerSharesInputSchema = z.object({ inventoryIds: z.array(z.string().uuid()).max(20) }).strict();
+export type PrinterSharesInput = z.infer<typeof printerSharesInputSchema>;
 
 // Gemeinsame Felder fuer Anlegen und Aendern. Hier bewusst ohne Standardwert fuer connectionMode: ein `.partial()` darauf
 // wuerde den Modus sonst bei jeder Aenderung auf LOCAL zuruecksetzen.
@@ -163,6 +173,9 @@ export const amsSlotViewSchema = z.object({
   remainingPercent: z.number().min(0).max(100).nullable(),
   spoolId: z.string().uuid().nullable(),
   spoolLabel: z.string().nullable(),
+  // Lager der zugeordneten Spule (bei geteilten Druckern nicht immer das des Druckers)
+  inventoryId: z.string().uuid().optional(),
+  inventoryName: z.string().optional(),
   // Nur gesetzt (true), wenn die Zuordnung automatisch aus der Bambu-Cloud stammt
   auto: z.boolean().optional()
 });

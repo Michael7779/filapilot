@@ -8,6 +8,21 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.81.0] - 2026-12-27
+
+### Hinzugefuegt
+- Du kannst einen Drucker mit einem weiteren Lager teilen (Menü mit den drei Punkten an der Drucker-Karte, „Mit Lager teilen“). Beide Lager sehen Status, Kamera, AMS und ihre Drucke, und Verbrauch zählt im Lager der jeweiligen Spule.
+- Teilst du einen Drucker, fragt FilaPilot bei jeder neuen Spule aus der Bambu-Cloud, ob sie eine vorhandene ist oder in welches Lager sie gehört – auch bei Spulen, die aus der Wunschliste angelegt wurden.
+
+### Geändert
+- Versuchst du, denselben Drucker ein zweites Mal anzulegen, sagt dir FilaPilot, in welchem Lager es ihn schon gibt.
+
+### Behoben
+- Verschiebst du eine Spule aus der Bambu-Cloud in ein anderes Lager, wird ihr Restgewicht weiter aktualisiert.
+
+### Hinweis zum Update
+- Die Datenbank bekommt eine neue Tabelle und eine neue Spalte; das Update-Skript legt beides an, vorhandene Daten bleiben unverändert.
+
 ## [0.80.0] - 2026-12-26
 
 ### Hinzugefuegt

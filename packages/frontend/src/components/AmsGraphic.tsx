@@ -36,7 +36,9 @@ function Humidity({ percent }: { percent: number }): React.JSX.Element {
 // Die AMS (und die externe Spule) grafisch, angelehnt an die Bambu-App. Die erste Reihe enthaelt auch die externe Spule.
 export function AmsGraphic({ slots, units, activeSlotIndex, humidity, change, selectedSlotIndex, mismatches = [], onSelect }: AmsGraphicProps): React.JSX.Element {
   const bySlot = new Map(slots.map((slot) => [slot.slotIndex, slot]));
-  const view = (slotIndex: number): AmsSlotView => bySlot.get(slotIndex) ?? { slotIndex, ...EMPTY };
+  // Zeigt ein Fach die Lager-Zeile (geteilter Drucker), bekommen auch die uebrigen eine leere - sonst staenden die Rollen versetzt.
+  const shared = slots.some((slot) => slot.inventoryName !== undefined);
+  const view = (slotIndex: number): AmsSlotView => bySlot.get(slotIndex) ?? { slotIndex, ...EMPTY, ...(shared ? { inventoryName: "" } : {}) };
   const tile = (slotIndex: number): React.JSX.Element => (
     <AmsSlotTile
       key={slotIndex}

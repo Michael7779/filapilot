@@ -51,6 +51,12 @@ export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelec
       >
         {spool}
       </span>
+      {/* Nur bei geteilten Druckern (dann bei jedem Fach, damit die Rollen auf einer Hoehe bleiben) */}
+      {slot.inventoryName !== undefined && (
+        <span data-inventory-line className="h-3 w-full truncate text-center text-[9px] leading-3 text-[var(--color-text-muted)]">
+          {slot.inventoryName}
+        </span>
+      )}
       <span className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]">
         {percent !== null && (
           <span
@@ -71,7 +77,7 @@ export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelec
   );
 
   const className = "flex min-w-0 flex-col items-center gap-1 px-1";
-  const description = [code, spool, loaded ? t("printers.ams.loaded") : ""].filter(Boolean).join(", ");
+  const description = [code, spool, slot.inventoryName ?? "", loaded ? t("printers.ams.loaded") : ""].filter(Boolean).join(", ");
   return onSelect ? (
     <button
       type="button"

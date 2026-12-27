@@ -4,6 +4,7 @@ import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
+import { printersOfInventories } from "./printerSharing.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -18,8 +19,8 @@ export async function relocateSpools(tx: Tx, ids: string[], sourceId: string, ta
   await tx.spool.updateMany({ where: chosen, data: { inventoryId: targetId, lastModifiedAt: new Date() } });
   // Der Gewichtsverlauf zieht mit um, damit die Statistik des Ziel-Lagers stimmt und die des Quell-Lagers nicht doppelt zaehlt
   await tx.spoolWeightLog.updateMany({ where: { spoolId: { in: ids } }, data: { inventoryId: targetId } });
-  // Das AMS eines Druckers zeigt nur Spulen seines eigenen Lagers
-  await tx.amsSlotAssignment.deleteMany({ where: { spoolId: { in: ids }, NOT: { printer: { inventoryId: targetId } } } });
+  // Aus dem AMS kommen nur Spulen heraus, deren neues Lager den Drucker nicht nutzt (bei geteilten Druckern bleiben sie im Fach)
+  await tx.amsSlotAssignment.deleteMany({ where: { spoolId: { in: ids }, NOT: { printer: printersOfInventories([targetId]) } } });
 }
 
 // Cloud-IDs der Spulen, die aus diesem Lager (mit seinem Bambu-Konto) woanders hin verschoben wurden. Abgleich und

@@ -3,9 +3,7 @@ import { protectAccessCode, revealAccessCode } from "../lib/printerSecret.js";
 import { Router } from "express";
 import { z } from "zod";
 import {
-  assignAmsSlotInputSchema,
   createPrinterInputSchema,
-  isValidAmsSlotIndex,
   printerConnectionProblem,
   updatePrinterInputSchema,
   type UpdatePrinterInput
@@ -17,21 +15,23 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { sendData, AppError } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { toPublicPrinter } from "../lib/mappers.js";
-import { findPrinterOrThrow } from "../lib/findPrinter.js";
+import { findPrinterOrThrow, PRINTER_INCLUDE } from "../lib/findPrinter.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import {
   connectPrinter,
   disconnectPrinter,
   getLatestStatus,
+  setSharedInventories,
   whenPrinterConnectStarted
 } from "../services/printerRuntime.js";
-import { broadcastAmsChanged, refreshSocketAccess } from "../socket.js";
-import { assignAmsSlot, listAmsSlots } from "../services/amsSlotService.js";
+import { refreshSocketAccess } from "../socket.js";
 import {
   accessibleInventoryIds,
+  findInventoryRole,
   requireAccessToObjectInventory,
   requireInventoryRole
 } from "../services/inventoryAccess.js";
+import { printersOfInventories, requirePrinterRole } from "../services/printerSharing.js";
 
 export const printersRouter = Router();
 
@@ -39,13 +39,10 @@ const requireActiveUser = [requireAuth, requirePasswordAlreadyChanged] as const;
 const CONNECT_START_WAIT_MS = 3000;
 const idParamSchema = z.string().uuid();
 const listQuerySchema = z.object({ inventoryId: z.union([z.literal("all"), z.string().uuid()]) });
-const slotIndexParamSchema = z.coerce
-  .number()
-  .int()
-  .refine(isValidAmsSlotIndex, "Ungültiger Slot");
 
 // Beim Verschieben in ein anderes Lager werden die AMS-Zuordnungen im selben Schritt geleert: sie verweisen auf Spulen des alten
-// Lagers (die Pruefung "Spule im Lager des Druckers" wuerde sonst bei der Verbrauchserfassung ins Leere laufen).
+// Lagers (die Pruefung "Spule im Lager des Druckers" wuerde sonst bei der Verbrauchserfassung ins Leere laufen). Auch das Teilen
+// endet: es wurde fuer das bisherige Lager entschieden.
 async function updatePrinterRow(
   id: string,
   input: UpdatePrinterInput,
@@ -55,7 +52,7 @@ async function updatePrinterRow(
   // Frueheres aus der Druckhistorie gehoert zum bisherigen Lager/Geraet und wird nicht mehr uebernommen.
   const data = { ...omitUndefined(input), ...(restartHistory ? { historyFrom: new Date() } : {}) };
   if (moveToInventoryId === null) {
-    return prisma.printer.update({ where: { id }, data, include: { inventory: true } });
+    return prisma.printer.update({ where: { id }, data, include: PRINTER_INCLUDE });
   }
   return prisma.$transaction(async (tx) => {
     const target = await tx.inventory.findUnique({
@@ -66,7 +63,8 @@ async function updatePrinterRow(
       throw new AppError("NOT_FOUND", "Lager wurde nicht gefunden.");
     }
     await tx.amsSlotAssignment.deleteMany({ where: { printerId: id } });
-    return tx.printer.update({ where: { id }, data, include: { inventory: true } });
+    await tx.printerShare.deleteMany({ where: { printerId: id } });
+    return tx.printer.update({ where: { id }, data, include: PRINTER_INCLUDE });
   });
 }
 
@@ -97,6 +95,15 @@ function resolveConnectionFields(
   return { connectionMode, ipAddress, accessCode };
 }
 
+// Wer das Lager sehen darf, in dem es den Drucker schon gibt, erfaehrt seinen Namen und den Weg (Teilen statt neu anlegen).
+async function duplicateMessage(user: { id: string; role: "ADMIN" | "USER" }, serialNumber: string): Promise<string> {
+  const existing = await prisma.printer.findUnique({ where: { serialNumber }, select: { inventoryId: true, inventory: { select: { name: true } } } });
+  if (existing && (await findInventoryRole(user, existing.inventoryId))) {
+    return `Diesen Drucker gibt es schon im Lager „${existing.inventory.name}“. Teile ihn dort über „Mit Lager teilen“.`;
+  }
+  return "Ein Drucker mit dieser Seriennummer existiert bereits.";
+}
+
 function inventoryOf(printer: {
   inventory: { id: string; name: string } | null;
 }): { id: string; name: string } | null {
@@ -114,6 +121,7 @@ function inventoryOf(printer: {
 // weder Adresse noch Token kommen vom Client; die Seriennummer darf nur Geraete des verbundenen Kontos abonnieren (Broker-Regel).
 // Negativ-Tests dazu: Cloud-Drucker ohne Zugriff -> 404/403, IP/Access-Code bei CLOUD -> 400, LOCAL ohne beides -> 400, Token nie in
 // Antwort oder Protokoll (tests/security/printerCloudMode.test.ts).
+// Geteilte Drucker (ab 0.81.0): Liste, Status und Faecher auch fuer mitnutzende Lager (tests/security/printerShare.test.ts).
 // Negativ-Tests: kein Cookie -> 401, Fremder -> 404, Betrachter/Bearbeiter beim Schreiben -> 403, accessCode nie in einer Antwort,
 // Verschieben ohne Besitzer-Recht im Ziel -> 403/404 (tests/security/printerMove.test.ts).
 // SCOPE: user
@@ -123,14 +131,14 @@ printersRouter.get(
   asyncHandler(async (req, res) => {
     const { inventoryId } = listQuerySchema.parse(req.query);
     const user = getAuthenticatedUser(req);
-    let where: { inventoryId: string } | { inventoryId: { in: string[] } };
+    let scope: string[];
     if (inventoryId === "all") {
-      where = { inventoryId: { in: await accessibleInventoryIds(user) } };
+      scope = await accessibleInventoryIds(user);
     } else {
       await requireInventoryRole(user, inventoryId, "VIEWER");
-      where = { inventoryId };
+      scope = [inventoryId];
     }
-    const printers = await prisma.printer.findMany({ where, orderBy: { name: "asc" } });
+    const printers = await prisma.printer.findMany({ where: printersOfInventories(scope), include: PRINTER_INCLUDE, orderBy: { name: "asc" } });
     sendData(
       res,
       printers.map((printer) => toPublicPrinter(printer))
@@ -145,49 +153,8 @@ printersRouter.get(
   asyncHandler(async (req, res) => {
     const id = idParamSchema.parse(req.params.id);
     const printer = await findPrinterOrThrow(id);
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), printer.inventoryId, "VIEWER");
+    await requirePrinterRole(getAuthenticatedUser(req), printer, "VIEWER");
     sendData(res, getLatestStatus(id));
-  })
-);
-
-// Threat-Model: Ein Benutzer ohne Zugriff aufs Lager des Druckers koennte fremde AMS-Slots einer fremden Spule
-// zuordnen und so Verbrauch fremder Drucker gegen fremde Spulen buchen lassen. Serverseitig erzwungen: Lesen
-// braucht VIEWER, Zuordnen EDITOR im Lager des Druckers, und die Spule muss serverseitig geprueft im selben
-// Lager wie der Drucker liegen (sonst 400) - Zuordnen ist Tagesgeschaeft (wie Spule bearbeiten), kein Besitzer-Vorgang.
-// Negativ-Tests: kein Cookie 401, Fremder 404, Betrachter 403, Spule aus anderem Lager 400, ungueltiger Slot 400.
-// SCOPE: user
-printersRouter.get(
-  "/:id/ams-slots",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const id = idParamSchema.parse(req.params.id);
-    const printer = await findPrinterOrThrow(id);
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), printer.inventoryId, "VIEWER");
-    sendData(res, await listAmsSlots(id, getLatestStatus(id).amsSlots));
-  })
-);
-
-// SCOPE: user
-printersRouter.put(
-  "/:id/ams-slots/:slotIndex",
-  ...requireActiveUser,
-  asyncHandler(async (req, res) => {
-    const id = idParamSchema.parse(req.params.id);
-    const slotIndex = slotIndexParamSchema.parse(req.params.slotIndex);
-    const input = assignAmsSlotInputSchema.parse(req.body);
-    const printer = await findPrinterOrThrow(id);
-    await requireAccessToObjectInventory(getAuthenticatedUser(req), printer.inventoryId, "EDITOR");
-    await assignAmsSlot(id, printer.inventoryId, slotIndex, input.spoolId);
-    broadcastAmsChanged(printer.inventoryId);
-    await recordAudit({
-      actor: actorFromRequest(req),
-      action: "EVENT",
-      area: "PRINTER",
-      entityId: id,
-      inventory: inventoryOf(printer),
-      description: `${printer.name}: Slot ${slotIndex} ${input.spoolId ? "zugeordnet" : "geleert"}`
-    });
-    sendData(res, await listAmsSlots(id, getLatestStatus(id).amsSlots));
   })
 );
 
@@ -199,10 +166,10 @@ printersRouter.post(
     const input = createPrinterInputSchema.parse(req.body);
     await requireInventoryRole(getAuthenticatedUser(req), input.inventoryId, "OWNER");
     const created = await prisma.printer
-      .create({ data: { ...input, accessCode: protectAccessCode(input.accessCode ?? null) }, include: { inventory: true } })
-      .catch((err: unknown) => {
+      .create({ data: { ...input, accessCode: protectAccessCode(input.accessCode ?? null) }, include: PRINTER_INCLUDE })
+      .catch(async (err: unknown) => {
         if (isUniqueViolation(err)) {
-          throw new AppError("CONFLICT", "Ein Drucker mit dieser Seriennummer existiert bereits.");
+          throw new AppError("CONFLICT", await duplicateMessage(getAuthenticatedUser(req), input.serialNumber));
         }
         throw err;
       });
@@ -253,6 +220,9 @@ printersRouter.patch(
         throw err;
       }
     );
+    if (moving) {
+      setSharedInventories(id, []);
+    }
     connectPrinter(updated);
     if (moving) {
       // Die Live-Status-Raeume haengen am Lager: Zuhoerer des alten Lagers verlieren den Drucker sofort.

@@ -27,6 +27,8 @@ const activeConnections = new Map<string, ActiveConnection>();
 const latestStatus = new Map<string, PrinterLiveStatus>();
 const periodicTimers = new Map<string, ReturnType<typeof setInterval>>();
 const connectionIssues = new Map<string, ConnectionIssue>();
+// Mitnutzende Lager je Drucker: im Speicher, damit nicht bei jedem Status-Bericht die Datenbank gefragt wird.
+const sharedWith = new Map<string, string[]>();
 // Nutzer-ID je Lager (aus der Cloud gelesen), solange das Token dasselbe bleibt - spart eine Anfrage je Neuverbinden.
 const cloudUserIds = new Map<string, { token: string; userId: string }>();
 
@@ -53,11 +55,19 @@ export function getLatestStatus(printerId: string): PrinterLiveStatus {
 
 type RuntimePrinter = Pick<Printer, "id" | "inventoryId" | "syncMode" | "connectionMode">;
 
+export function setSharedInventories(printerId: string, inventoryIds: string[]): void {
+  sharedWith.set(printerId, [...inventoryIds]);
+}
+
+function broadcastStatus(printer: Pick<Printer, "id" | "inventoryId">, status: PrinterLiveStatus): void {
+  broadcastPrinterStatus(status, [printer.inventoryId, ...(sharedWith.get(printer.id) ?? [])]);
+}
+
 export function reportPrinterStatus(printer: RuntimePrinter, status: PrinterLiveStatus): void {
   connectionIssues.delete(printer.id);
   latestStatus.set(printer.id, status);
   if (printer.syncMode === "LIVE") {
-    broadcastPrinterStatus(status, printer.inventoryId);
+    broadcastStatus(printer, status);
   }
   // Verbrauchserkennung laeuft unabhaengig vom Sync-Modus - der Server bekommt bei beiden laufend Reports.
   void processPrinterStatus({ id: printer.id, inventoryId: printer.inventoryId, connectionMode: printer.connectionMode }, status);
@@ -67,7 +77,7 @@ export function reportPrinterStatus(printer: RuntimePrinter, status: PrinterLive
 // Netzwerk-Aussetzer ist kein Druckende. Weitere Abbrueche derselben Stoerung (Neuversuche) werden nicht erneut gemeldet.
 export function reportConnectionLost(printer: RuntimePrinter): void {
   if (latestStatus.delete(printer.id)) {
-    broadcastPrinterStatus(disconnectedStatus(printer.id), printer.inventoryId);
+    broadcastStatus(printer, disconnectedStatus(printer.id));
   }
 }
 
@@ -75,7 +85,7 @@ export function reportConnectionLost(printer: RuntimePrinter): void {
 function reportIssue(printer: RuntimePrinter, issue: ConnectionIssue): void {
   connectionIssues.set(printer.id, issue);
   latestStatus.delete(printer.id);
-  broadcastPrinterStatus(disconnectedStatus(printer.id), printer.inventoryId);
+  broadcastStatus(printer, disconnectedStatus(printer.id));
 }
 
 function connectLocal(printer: Printer): ActiveConnection | null {
@@ -198,7 +208,7 @@ export function connectPrinter(printer: Printer): void {
 
   if (printer.syncMode === "PERIODIC") {
     const timer = setInterval(
-      () => broadcastPrinterStatus(getLatestStatus(printer.id), printer.inventoryId),
+      () => broadcastStatus(printer, getLatestStatus(printer.id)),
       printer.syncIntervalSeconds * 1000
     );
     // Der Takt allein soll den Prozess nicht offen halten (in Betrieb tut das der Server selbst).
@@ -266,8 +276,9 @@ export function reconnectCloudPrintersInBackground(inventoryId: string): void {
 }
 
 export async function connectAllPrinters(): Promise<void> {
-  const printers = await prisma.printer.findMany();
-  for (const printer of printers) {
+  const printers = await prisma.printer.findMany({ include: { shares: { select: { inventoryId: true } } } });
+  for (const { shares, ...printer } of printers) {
+    setSharedInventories(printer.id, shares.map((share) => share.inventoryId));
     connectPrinter(printer);
   }
   logger.info(`${printers.length} Drucker-Verbindung(en) gestartet`);

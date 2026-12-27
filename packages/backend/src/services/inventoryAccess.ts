@@ -50,6 +50,16 @@ export async function requireAccessToObjectInventory(
   return requireInventoryRole(user, inventoryId, minimum);
 }
 
+// Lager, in denen der Benutzer bearbeiten darf (Bearbeiter oder Besitzer; Admins ueberall).
+export async function editableInventoryIds(user: Pick<User, "id" | "role">): Promise<string[]> {
+  if (user.role === "ADMIN") {
+    return accessibleInventoryIds(user);
+  }
+  return (await prisma.inventoryMember.findMany({ where: { userId: user.id, role: { in: ["OWNER", "EDITOR"] } }, select: { inventoryId: true } })).map(
+    (membership) => membership.inventoryId
+  );
+}
+
 export async function accessibleInventoryIds(user: Pick<User, "id" | "role">): Promise<string[]> {
   if (user.role === "ADMIN") {
     return (await prisma.inventory.findMany({ select: { id: true } })).map((inventory) => inventory.id);

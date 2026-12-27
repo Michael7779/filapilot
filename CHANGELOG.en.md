@@ -7,6 +7,18 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.81.0] - 2026-12-27
+
+### Added
+- You can share a printer with another inventory (three-dot menu on the printer card, "Share with another inventory"). Both inventories see status, camera, AMS and their own prints, and consumption counts in the inventory of each spool.
+- If you share a printer, FilaPilot asks for every new spool from the Bambu Cloud whether it is one you already have or which inventory it belongs to – including spools created from the wishlist.
+
+### Changed
+- If you try to add the same printer a second time, FilaPilot tells you which inventory already has it.
+
+### Fixed
+- When you move a Bambu Cloud spool to another inventory, its remaining weight keeps being updated.
+
 ## [0.80.0] - 2026-12-26
 
 ### Added

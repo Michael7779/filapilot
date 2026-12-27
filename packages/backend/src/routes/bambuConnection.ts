@@ -10,7 +10,7 @@ import { deleteConnection, getConnectionInfo, getStoredToken } from "../services
 import { createSession } from "../services/bambuImportSessions.js";
 import { runCloudSync } from "../services/bambuSyncRunner.js";
 import { reconnectCloudPrintersInBackground } from "../services/printerRuntime.js";
-import { requireInventoryRole } from "../services/inventoryAccess.js";
+import { editableInventoryIds, requireInventoryRole } from "../services/inventoryAccess.js";
 import { getInventoryRow } from "../services/inventoryService.js";
 
 // Gemountet unter /api/inventories/:id/bambu-import (vor dem Import-Router, damit "/connection" nicht als Sitzungs-ID gilt)
@@ -89,7 +89,9 @@ bambuConnectionRouter.post(
 // Threat-Model Rueckfrage: Ein Bearbeiter koennte eine Spule eines FREMDEN Lagers (oder eine schon geoeffnete/verknuepfte) als Ziel
 // angeben und so fremde Daten veraendern; ein Betrachter oder Fremder koennte antworten. Serverseitig erzwungen: EDITOR im Lager (sonst
 // 403/404), Ziel wird in der Transaktion erneut geprueft (gleiches Lager, ungeoeffnet, nicht verknuepft) - sonst wird neu angelegt und
-// die fremde Spule bleibt unberuehrt; unbekannte Cloud-IDs werden ignoriert; Body per Zod (UUID, max. 200 Eintraege).
+// die fremde Spule bleibt unberuehrt; unbekannte Cloud-IDs werden ignoriert; Body per Zod (UUID, max. 200 Eintraege). Bei geteilten
+// Druckern (ab 0.81.0) darf Ziel oder neue Spule in einem mitnutzenden Lager liegen - nur wenn der Benutzer dort bearbeiten darf
+// (sonst nicht angeboten, als Ziel-Lager 404).
 // Negativ-Tests: Betrachter 403, Fremder 404, Spule eines anderen Lagers als Ziel bleibt unveraendert, ungueltiger Body 400.
 // SCOPE: user
 bambuConnectionRouter.post(
@@ -98,8 +100,10 @@ bambuConnectionRouter.post(
   ...requireActiveUser,
   asyncHandler(async (req, res) => {
     const { id } = inventoryParamSchema.parse(req.params);
-    await requireInventoryRole(getAuthenticatedUser(req), id, "EDITOR");
-    const { decisions } = bambuSyncDecisionsSchema.parse(req.body ?? {});
-    sendData(res, await runCloudSync(id, actorFromRequest(req), false, decisions));
+    const user = getAuthenticatedUser(req);
+    await requireInventoryRole(user, id, "EDITOR");
+    const { decisions, targets } = bambuSyncDecisionsSchema.parse(req.body ?? {});
+    const editableIds = await editableInventoryIds(user);
+    sendData(res, await runCloudSync(id, actorFromRequest(req), false, decisions, { editableIds, targets }));
   })
 );

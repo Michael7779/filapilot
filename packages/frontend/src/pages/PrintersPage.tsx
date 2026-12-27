@@ -7,10 +7,12 @@ import { useCurrentInventory } from "../hooks/useCurrentInventory.js";
 import { PrinterCard } from "../components/PrinterCard.js";
 import { NewPrinterModal } from "../components/NewPrinterModal.js";
 import { PrinterMoveModal } from "../components/PrinterMoveModal.js";
+import { PrinterShareModal } from "../components/PrinterShareModal.js";
 import { PrinterConnectionModal } from "../components/PrinterConnectionModal.js";
 import { useInventoryStore } from "../stores/useInventoryStore.js";
 import { showSetupGuide } from "../lib/showSetupGuide.js";
 import { printerGridClass } from "../lib/printerLayout.js";
+import { printerInventoryNote } from "../lib/printerInventoryNote.js";
 
 function MqttSetupGuide(): React.JSX.Element {
   const { t } = useTranslation();
@@ -49,6 +51,7 @@ export function PrintersPage(): React.JSX.Element {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [movingPrinter, setMovingPrinter] = useState<PrinterPublic | null>(null);
+  const [sharingPrinter, setSharingPrinter] = useState<PrinterPublic | null>(null);
   const [connectionPrinter, setConnectionPrinter] = useState<PrinterPublic | null>(null);
 
   const load = useCallback(async () => {
@@ -122,27 +125,27 @@ export function PrintersPage(): React.JSX.Element {
         <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.empty")}</p>
       ) : (
         <div className={`grid grid-flow-row-dense grid-cols-1 gap-3 ${printerGridClass(printers.length)}`}>
-          {printers.map((printer) => (
-            <div key={printer.id} className="flex flex-col gap-1 has-[[data-camera-size=large]]:col-span-full">
-              {isAll && (
-                <span className="text-xs font-medium text-[var(--color-text-muted)]">
-                  {inventories.find((inventory) => inventory.id === printer.inventoryId)?.name ?? ""}
-                </span>
-              )}
-              <PrinterCard
-                printer={printer}
-                status={statusByPrinter[printer.id]}
-                canEdit={canEdit}
-                {...(inventories.find((inventory) => inventory.id === printer.inventoryId)?.role ===
-                "OWNER"
-                  ? {
-                      onMove: () => setMovingPrinter(printer),
-                      onChangeConnection: () => setConnectionPrinter(printer)
-                    }
-                  : {})}
-              />
-            </div>
-          ))}
+          {printers.map((printer) => {
+            const note = printerInventoryNote(printer, selectedId, inventories);
+            return (
+              <div key={printer.id} className="flex flex-col gap-1 has-[[data-camera-size=large]]:col-span-full">
+                {note && <span className="text-xs font-medium text-[var(--color-text-muted)]">{note.key ? t(note.key, { name: note.name }) : note.name}</span>}
+                <PrinterCard
+                  printer={printer}
+                  status={statusByPrinter[printer.id]}
+                  canEdit={canEdit}
+                  {...(selectedId ? { viewInventoryId: selectedId } : {})}
+                  {...(inventories.find((inventory) => inventory.id === printer.inventoryId)?.role === "OWNER"
+                    ? {
+                        onShare: () => setSharingPrinter(printer),
+                        onMove: () => setMovingPrinter(printer),
+                        onChangeConnection: () => setConnectionPrinter(printer)
+                      }
+                    : {})}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -152,6 +155,17 @@ export function PrintersPage(): React.JSX.Element {
           onClose={() => setConnectionPrinter(null)}
           onChanged={() => {
             setConnectionPrinter(null);
+            void load();
+          }}
+        />
+      )}
+
+      {sharingPrinter && (
+        <PrinterShareModal
+          printer={sharingPrinter}
+          onClose={() => setSharingPrinter(null)}
+          onSaved={() => {
+            setSharingPrinter(null);
             void load();
           }}
         />

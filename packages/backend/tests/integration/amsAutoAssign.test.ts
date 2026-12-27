@@ -60,6 +60,12 @@ async function ofMaterial(spoolId: string, name: string, colorHex: string | null
   await prisma.spool.update({ where: { id: spoolId }, data: { materialId: material.id, colorHex } });
 }
 
+// Von Hand zuordnen wie die Route, als Admin
+async function manual(printerId: string, slotIndex: number, spoolId: string): Promise<void> {
+  const printer = await prisma.printer.findUniqueOrThrow({ where: { id: printerId }, select: { id: true, inventoryId: true, shares: { select: { inventoryId: true } } } });
+  await assignAmsSlot({ id: "test-admin", role: "ADMIN" }, printer, slotIndex, spoolId);
+}
+
 async function assignments(printerId: string): Promise<[number, string | null, boolean][]> {
   const rows = await prisma.amsSlotAssignment.findMany({ where: { printerId }, orderBy: { slotIndex: "asc" } });
   return rows.map((row) => [row.slotIndex, row.spoolId, row.autoAssigned]);
@@ -136,7 +142,7 @@ describe("Automatische AMS-Zuordnung aus der Bambu-Cloud", () => {
     const { inventory, printerId, serial } = await setup("Auto-4");
     const mine = await spoolWith(inventory.id, "c-mine");
     await spoolWith(inventory.id, "c-cloud");
-    await assignAmsSlot(printerId, inventory.id, 0, mine);
+    await manual(printerId, 0, mine);
 
     await autoAssignAmsSlots(
       inventory,
@@ -223,7 +229,7 @@ describe("Automatische AMS-Zuordnung aus der Bambu-Cloud", () => {
     const other = await setup("Auto-11-fremd");
     const chosen = await spoolWith(mine.inventory.id, "c-chosen");
     await ofMaterial(chosen, "Test PETG");
-    await assignAmsSlot(mine.printerId, mine.inventory.id, 0, chosen);
+    await manual(mine.printerId, 0, chosen);
     await spoolWith(other.inventory.id, "c-foreign");
 
     await autoAssignAmsSlots(
@@ -255,7 +261,7 @@ describe("Automatische AMS-Zuordnung aus der Bambu-Cloud", () => {
     const { inventory, printerId, serial } = await setup("Auto-8");
     const spool = await spoolWith(inventory.id, "c-move");
     await autoAssignAmsSlots(inventory, [cloud("c-move", serial, 0, 0)], actor, statusWith([live(0, "PLA", "#FFFFFF")]));
-    await assignAmsSlot(printerId, inventory.id, 2, spool);
+    await manual(printerId, 2, spool);
     assert.deepEqual(await assignments(printerId), [[2, spool, false]]);
   });
 });

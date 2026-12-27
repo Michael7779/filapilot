@@ -4,6 +4,7 @@ import { logger } from "../logger.js";
 import { broadcastPrintJobsChanged } from "../socket.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { schedulePrintHistoryCheck } from "./printHistory.js";
+import { loadPrinterInventoryIds } from "./printerSharing.js";
 
 // Ein Druckauftrag ist "in Gang" bei RUNNING und PAUSE (Pause/Fortsetzen beginnt keinen neuen Auftrag und
 // wirft die Kalibrierung nicht weg). Ein Auftrag endet, sobald er das verlaesst (fertig, fehlgeschlagen, IDLE).
@@ -87,8 +88,9 @@ async function captureStart(printer: TrackedPrinter, status: PrinterLiveStatus):
     where: { printerId: printer.id, spoolId: { not: null } },
     include: { spool: true }
   });
+  const inventories = await loadPrinterInventoryIds(printer.id);
   for (const assignment of assignments) {
-    if (!assignment.spool || assignment.spool.inventoryId !== printer.inventoryId) {
+    if (!assignment.spool || !inventories.includes(assignment.spool.inventoryId)) {
       continue;
     }
     const reported = status.amsSlots.find((slot) => slot.slotIndex === assignment.slotIndex);
@@ -114,9 +116,10 @@ async function finalizeEnd(printer: TrackedPrinter, status: PrinterLiveStatus, j
     include: { spool: true }
   });
   let booked = false;
+  const inventories = await loadPrinterInventoryIds(printer.id);
   for (const assignment of assignments) {
     const spool = assignment.spool;
-    if (!spool || spool.inventoryId !== printer.inventoryId) {
+    if (!spool || !inventories.includes(spool.inventoryId)) {
       continue;
     }
     const reported = status.amsSlots.find((slot) => slot.slotIndex === assignment.slotIndex);
@@ -138,6 +141,8 @@ async function finalizeEnd(printer: TrackedPrinter, status: PrinterLiveStatus, j
           data: {
             printerId: printer.id,
             spoolId: spool.id,
+            // Geteilter Drucker: der Druck zaehlt im Lager der Spule
+            inventoryId: spool.inventoryId === printer.inventoryId ? null : spool.inventoryId,
             name: job?.name ?? "Druckauftrag",
             filamentUsedG: consumedG,
             costCents: spool.purchasePriceCents === null ? null : Math.round((consumedG / spool.initialWeightG) * spool.purchasePriceCents),
@@ -155,7 +160,9 @@ async function finalizeEnd(printer: TrackedPrinter, status: PrinterLiveStatus, j
     booked ||= consumedG > 0;
   }
   if (booked) {
-    broadcastPrintJobsChanged(printer.inventoryId);
+    for (const inventoryId of inventories) {
+      broadcastPrintJobsChanged(inventoryId);
+    }
   }
 }
 

@@ -57,7 +57,7 @@ describe("Drucker-Seite: Aenderungen werden gemeldet", () => {
 
     assert.equal(getLatestStatus(printer.id).connected, false);
     assert.equal(emissions.length, 1);
-    assert.equal(emissions[0]?.room, inventoryRoom(inventory.id));
+    assert.deepEqual(emissions[0]?.room, [inventoryRoom(inventory.id)]);
     assert.equal(emissions[0]?.event, "printer:status");
     assert.deepEqual(emissions[0]?.payload, getLatestStatus(printer.id));
   });
@@ -70,7 +70,7 @@ describe("Drucker-Seite: Aenderungen werden gemeldet", () => {
 
     assert.deepEqual(
       emissions.map((entry) => [entry.room, (entry.payload as PrinterLiveStatus).issue]),
-      [[inventoryRoom(inventory.id), "cloud_no_account"]]
+      [[[inventoryRoom(inventory.id)], "cloud_no_account"]]
     );
   });
 

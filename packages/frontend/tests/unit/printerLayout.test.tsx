@@ -19,6 +19,8 @@ const printer: PrinterPublic = {
   syncMode: "LIVE",
   syncIntervalSeconds: 60,
   inventoryId: "",
+  inventoryName: "Lager",
+  sharedInventoryIds: [],
   createdAt: new Date(),
   cameraIpAddress: null,
   hasCamera: true

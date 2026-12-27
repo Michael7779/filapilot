@@ -1,6 +1,9 @@
 import { EXTERNAL_AMS_SLOT_INDEX, type AmsSlotStatus, type AmsSlotView } from "@filapilot/shared";
+import type { User } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
+import { requireInventoryRole } from "./inventoryAccess.js";
+import { inventoriesOfPrinter, type SharedPrinter } from "./printerSharing.js";
 
 function spoolLabel(spool: { colorName: string; material: { name: string } }): string {
   return `${spool.material.name} ${spool.colorName}`;
@@ -15,7 +18,7 @@ function slotOrder(slotIndex: number): number {
 export async function listAmsSlots(printerId: string, liveSlots: readonly AmsSlotStatus[]): Promise<AmsSlotView[]> {
   const assignments = await prisma.amsSlotAssignment.findMany({
     where: { printerId },
-    include: { spool: { include: { material: true } } }
+    include: { spool: { include: { material: true, inventory: { select: { name: true } } } } }
   });
   const bySlot = new Map(assignments.map((assignment) => [assignment.slotIndex, assignment]));
   const slotIndexes = new Set([...bySlot.keys(), ...liveSlots.map((slot) => slot.slotIndex)]);
@@ -32,30 +35,48 @@ export async function listAmsSlots(printerId: string, liveSlots: readonly AmsSlo
         remainingPercent: live?.remainingPercent ?? null,
         spoolId: assignment?.spoolId ?? null,
         spoolLabel: assignment?.spool ? spoolLabel(assignment.spool) : null,
+        ...(assignment?.spool ? { inventoryId: assignment.spool.inventoryId, inventoryName: assignment.spool.inventory.name } : {}),
         ...(assignment?.spoolId && assignment.autoAssigned ? { auto: true } : {})
       };
     });
 }
 
-// Ordnet eine Spule einem Slot zu (oder loest die Zuordnung mit spoolId=null). Die Spule muss im selben Lager
-// liegen wie der Drucker - sonst koennte eine fremde Spule Verbrauch aus einem anderen Lager gebucht bekommen.
+// Ein Fach leeren darf nur, wer die Spule darin auch bearbeiten darf (bei geteilten Druckern kann sie aus einem anderen Lager
+// kommen). Eine Spule aus einem Lager, das den Drucker nicht (mehr) nutzt, darf jeder Bearbeiter des Druckers herausnehmen.
+async function clearSlot(user: Pick<User, "id" | "role">, printerId: string, inventories: string[], slotIndex: number): Promise<void> {
+  const current = await prisma.amsSlotAssignment.findUnique({
+    where: { printerId_slotIndex: { printerId, slotIndex } },
+    select: { spool: { select: { inventoryId: true } } }
+  });
+  if (current?.spool && inventories.includes(current.spool.inventoryId)) {
+    await requireInventoryRole(user, current.spool.inventoryId, "EDITOR");
+  }
+  await prisma.amsSlotAssignment.deleteMany({ where: { printerId, slotIndex } });
+}
+
+// Ordnet eine Spule einem Slot zu (oder loest die Zuordnung mit spoolId=null). Die Spule muss aus dem Lager des Druckers oder einem
+// mitnutzenden stammen und der Benutzer dort bearbeiten duerfen - sonst koennte eine fremde Spule Verbrauch gebucht bekommen.
+// Liegt im Fach noch eine Spule eines anderen Lagers, ersetzt die eigene sie (im Fach steckt immer nur eine Rolle).
 export async function assignAmsSlot(
-  printerId: string,
-  printerInventoryId: string | null,
+  user: Pick<User, "id" | "role">,
+  printer: SharedPrinter & { id: string },
   slotIndex: number,
   spoolId: string | null
 ): Promise<void> {
+  const printerId = printer.id;
+  const inventories = inventoriesOfPrinter(printer);
   if (spoolId === null) {
-    await prisma.amsSlotAssignment.deleteMany({ where: { printerId, slotIndex } });
+    await clearSlot(user, printerId, inventories, slotIndex);
     return;
   }
   const spool = await prisma.spool.findUnique({ where: { id: spoolId }, select: { inventoryId: true, archivedAt: true } });
   if (!spool) {
     throw new AppError("VALIDATION_ERROR", "Spule wurde nicht gefunden.");
   }
-  if (spool.inventoryId !== printerInventoryId) {
-    throw new AppError("VALIDATION_ERROR", "Die Spule muss im selben Lager wie der Drucker liegen.");
+  if (!inventories.includes(spool.inventoryId)) {
+    throw new AppError("VALIDATION_ERROR", "Die Spule muss aus einem Lager stammen, das diesen Drucker nutzt.");
   }
+  await requireInventoryRole(user, spool.inventoryId, "EDITOR");
   if (spool.archivedAt) {
     throw new AppError("VALIDATION_ERROR", "Eine archivierte Spule kann keinem Slot zugeordnet werden.");
   }

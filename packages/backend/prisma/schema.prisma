@@ -318,6 +318,9 @@ model Inventory {
   spools          Spool[]
   printers        Printer[]
   bambuConnection BambuConnection?
+  // Drucker anderer Lager, die dieses Lager mitnutzt, und die darauf gebuchten Drucke
+  sharedPrinters  PrinterShare[]
+  printJobs       PrintJob[]
 
   @@map("inventories")
 }
@@ -517,6 +520,7 @@ model Printer {
   createdAt           DateTime              @default(now())
   printJobs           PrintJob[]
   amsSlots            AmsSlotAssignment[]
+  shares              PrinterShare[]
   // Zwischenstand der automatischen Verbrauchserfassung (printJobTracker.ts), in der DB statt nur im Arbeitsspeicher,
   // damit ein Server-Neustart mitten im Druck die Erkennung fuer den laufenden Auftrag nicht verliert.
   lastKnownPrintState String?
@@ -531,6 +535,21 @@ model Printer {
 
   @@index([inventoryId])
   @@map("printers")
+}
+
+// Ein Drucker, den sich mehrere Lager teilen (ab 0.81.0): er gehoert weiter zu genau einem Lager (Printer.inventoryId, dort liegen
+// Verbindung und Einstellungen); hier stehen die weiteren Lager, deren Spulen in seinem AMS liegen duerfen.
+model PrinterShare {
+  id          String    @id @default(uuid())
+  printerId   String
+  printer     Printer   @relation(fields: [printerId], references: [id], onDelete: Cascade)
+  inventoryId String
+  inventory   Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([printerId, inventoryId])
+  @@index([inventoryId])
+  @@map("printer_shares")
 }
 
 model AmsSlotAssignment {
@@ -568,7 +587,11 @@ model PrintJob {
   // "<Auftrag der Bambu-Cloud>:<Slot>", damit derselbe Druck nie zweimal gebucht wird. Bewusst keine
   // Datenbank-Eindeutigkeit (siehe Spool.bambuCloudId) - die Auswertung laeuft je Lager nacheinander.
   cloudTaskKey  String?
+  // Lager, in dem der Druck zaehlt, wenn die Spule nicht aus dem Lager des Druckers kommt (geteilter Drucker); leer = Lager des Druckers
+  inventoryId   String?
+  inventory     Inventory? @relation(fields: [inventoryId], references: [id], onDelete: SetNull)
 
+  @@index([inventoryId])
   @@index([printerId])
   @@index([printerId, cloudTaskKey])
   @@index([spoolId])

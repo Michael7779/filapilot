@@ -19,6 +19,8 @@ function printer(over: Partial<PrinterPublic> = {}): PrinterPublic {
     syncMode: "LIVE",
     syncIntervalSeconds: 60,
     inventoryId: "i",
+    inventoryName: "Lager",
+    sharedInventoryIds: [],
     createdAt: new Date(),
     cameraIpAddress: null,
     hasCamera: false,

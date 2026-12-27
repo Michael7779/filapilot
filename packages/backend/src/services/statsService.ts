@@ -11,6 +11,7 @@ import {
 import { AppError } from "../lib/apiResult.js";
 import { prisma } from "../prisma.js";
 import { netCloudFluctuations } from "./cloudNetting.js";
+import { printJobsOfInventories } from "./printJobScope.js";
 
 // Obergrenze der gelesenen Verlaufs-Eintraege (Schutz vor riesigen Abfragen).
 const MAX_LOG_ROWS = 100_000;
@@ -83,7 +84,7 @@ export async function computeConsumption(
     loadConsumption(scope, previousFrom),
     prisma.spoolWeightLog.aggregate({ where: scope, _min: { at: true } }),
     prisma.printJob.findMany({
-      where: { printer: { inventoryId: { in: inventoryIds } }, startedAt: { gte: from, lte: to } },
+      where: { ...printJobsOfInventories(inventoryIds), startedAt: { gte: from, lte: to } },
       select: { filamentUsedG: true, printer: { select: { name: true } } },
       take: MAX_LOG_ROWS
     })

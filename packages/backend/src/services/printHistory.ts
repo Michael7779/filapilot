@@ -9,13 +9,14 @@ import { getInventoryRow } from "./inventoryService.js";
 import { parseTaskHistory, type HistoryFilament, type HistoryTask, type ParsedHistory } from "./printHistoryParser.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { MAX_COLOR_DISTANCE_SQUARED } from "./unopenedSpoolMatch.js";
+import { inventoriesOfPrinter } from "./printerSharing.js";
 
 // Erfasst fertige Drucke der Cloud-Drucker aus der Druckhistorie der Bambu-Cloud als Druckauftraege (ersetzt fuer Cloud-
 // Drucker die Rechnung aus den AMS-Prozenten, die an echten Geraeten nicht sinkt).
 //
 // Threat-Model: (1) Eingeloggte Benutzer koennten Buchungen wiederholt ausloesen, und falsche oder alte Eintraege der Cloud
 // koennten Verbrauch doppelt oder auf fremde Spulen buchen. (2) Serverseitig erzwungen: nur mit der Anmeldung des Lagers,
-// nur Drucker UND Spulen dieses Lagers, nur Erfolge nach Beginn der Erfassung (Printer.historyFrom), je Auftrag und Fach
+// nur Drucker dieses Lagers, nur Spulen aus Lagern, die den Drucker nutzen, nur Erfolge nach Beginn der Erfassung (Printer.historyFrom), je Auftrag und Fach
 // hoechstens einmal (nacheinander), Material und Farbe muessen zur Spule im Fach passen. (3) Negativ-Tests:
 // tests/security/printHistoryScope.test.ts, tests/integration/printHistory.test.ts.
 
@@ -30,12 +31,17 @@ interface CloudPrinter {
   name: string;
   serialNumber: string;
   historyFrom: Date;
+  inventoryId: string;
+  // Lager des Druckers und mitnutzende: nur deren Spulen zaehlen
+  inventoryIds: string[];
 }
 
 interface Run {
   inventory: { id: string; name: string };
   actor: AuditActor;
   tally: Tally;
+  // Lager, deren offene Seiten nach neuen Eintraegen neu laden
+  affected: Set<string>;
 }
 
 const spoolSelect = {
@@ -72,9 +78,9 @@ function matchesSpool(spool: SlotSpool, filament: HistoryFilament): boolean {
 }
 
 // Die Spule kann nach dem Druck in ein anderes Fach gewandert sein (oder war beim Druck noch nicht erfasst): dann zaehlt eine
-// EINDEUTIG passende Spule dieses Druckers aus demselben Lager, deren Farbe bekannt ist. Bei mehreren Treffern oder
+// EINDEUTIG passende Spule dieses Druckers, deren Farbe bekannt ist. Bei mehreren Treffern oder
 // unbekannter Farbe wird nichts gebucht (nicht raten).
-async function spoolInOtherSlot(printerId: string, inventoryId: string, filament: HistoryFilament): Promise<SlotSpool | null> {
+async function spoolInOtherSlot(printerId: string, inventoryIds: string[], filament: HistoryFilament): Promise<SlotSpool | null> {
   if (!filament.material || !filament.colorHex) {
     return null;
   }
@@ -85,7 +91,7 @@ async function spoolInOtherSlot(printerId: string, inventoryId: string, filament
   const found = new Map<string, SlotSpool>();
   for (const { spool } of assignments) {
     const knownColor = spool !== null && (spool.colorHex !== null || spool.colorHex2 !== null);
-    if (spool && knownColor && spool.inventoryId === inventoryId && matchesSpool(spool, filament)) {
+    if (spool && knownColor && inventoryIds.includes(spool.inventoryId) && matchesSpool(spool, filament)) {
       found.set(spool.id, spool);
     }
   }
@@ -107,6 +113,8 @@ async function book(printer: CloudPrinter, task: HistoryTask, filament: HistoryF
       data: {
         printerId: printer.id,
         spoolId: spool.id,
+        // Geteilter Drucker: der Druck zaehlt im Lager der Spule
+        inventoryId: spool.inventoryId === printer.inventoryId ? null : spool.inventoryId,
         name: task.name,
         filamentUsedG: filament.weightG,
         costCents:
@@ -127,8 +135,8 @@ async function recordFilament(run: Run, printer: CloudPrinter, task: HistoryTask
     return "already";
   }
   const inSlot = await spoolInSlot(printer.id, filament.slotIndex);
-  const usable = inSlot && inSlot.inventoryId === run.inventory.id ? inSlot : null;
-  const spool = usable && matchesSpool(usable, filament) ? usable : await spoolInOtherSlot(printer.id, run.inventory.id, filament);
+  const usable = inSlot && printer.inventoryIds.includes(inSlot.inventoryId) ? inSlot : null;
+  const spool = usable && matchesSpool(usable, filament) ? usable : await spoolInOtherSlot(printer.id, printer.inventoryIds, filament);
   if (!spool) {
     return usable ? "mismatch" : "noSpool";
   }
@@ -138,7 +146,8 @@ async function recordFilament(run: Run, printer: CloudPrinter, task: HistoryTask
     action: "EVENT",
     area: "PRINTER",
     entityId: printer.id,
-    inventory: run.inventory,
+    // Im Protokoll des Lagers, dessen Spule gedruckt hat
+    inventory: spool.inventoryId === run.inventory.id ? run.inventory : await getInventoryRow(spool.inventoryId),
     description: `${printer.name}: Druck erfasst (${filament.weightG} g, ${spool.material.name} ${spool.colorName})`
   });
   return "recorded";
@@ -162,10 +171,14 @@ async function recordTasks(run: Run, printers: CloudPrinter[], history: ParsedHi
 }
 
 async function checkHistory(inventoryId: string, run: Run): Promise<void> {
-  const printers = await prisma.printer.findMany({
+  const rows = await prisma.printer.findMany({
     where: { inventoryId, connectionMode: "CLOUD" },
-    select: { id: true, name: true, serialNumber: true, historyFrom: true }
+    select: { id: true, name: true, serialNumber: true, historyFrom: true, inventoryId: true, shares: { select: { inventoryId: true } } }
   });
+  const printers = rows.map((row) => ({ ...row, inventoryIds: inventoriesOfPrinter(row) }));
+  for (const id of printers.flatMap((printer) => printer.inventoryIds)) {
+    run.affected.add(id);
+  }
   const stored = printers.length > 0 ? await getStoredToken(inventoryId) : null;
   if (!stored) {
     return;
@@ -190,14 +203,17 @@ async function checkHistory(inventoryId: string, run: Run): Promise<void> {
 
 async function runCheck(inventoryId: string, actor: AuditActor): Promise<number> {
   const tally: Tally = { recorded: 0, already: 0, noSpool: 0, mismatch: 0, unknownPrinter: 0, old: 0 };
+  const affected = new Set([inventoryId]);
   try {
     const inventory = await getInventoryRow(inventoryId);
-    await checkHistory(inventoryId, { inventory, actor, tally });
+    await checkHistory(inventoryId, { inventory, actor, tally, affected });
   } catch (err) {
     logger.error("Druckhistorie konnte nicht ausgewertet werden", { inventoryId, err: err instanceof Error ? err.message : String(err) });
   }
   if (tally.recorded > 0) {
-    broadcastPrintJobsChanged(inventoryId);
+    for (const id of affected) {
+      broadcastPrintJobsChanged(id);
+    }
   }
   return tally.recorded;
 }

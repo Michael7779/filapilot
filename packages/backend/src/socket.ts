@@ -11,7 +11,7 @@ import { accessibleInventoryIds } from "./services/inventoryAccess.js";
 // Threat-Model: Ohne Pruefung bekaeme jeder, der den Socket.IO-Endpunkt erreicht, die Live-Status-Broadcasts der
 // Drucker (Druckname, Fortschritt) - auch anonym, mit abgelaufener Sitzung oder ohne Mitgliedschaft im Lager des
 // Druckers. Serverseitig erzwungen: beim Verbindungsaufbau wird das Session-Cookie geprueft (gueltig, nicht abgelaufen,
-// kein ausstehender Pflicht-Passwortwechsel); der Status eines Druckers geht nur in den Raum seines Lagers, dem eine
+// kein ausstehender Pflicht-Passwortwechsel); der Status eines Druckers geht nur in die Raeume seines Lagers und der mitnutzenden, denen eine
 // Verbindung nur beitritt, wenn der Benutzer dort Mitglied (oder Admin) ist; jede Minute und nach jeder Aenderung der
 // Mitglieder werden Verbindungen und Raeume neu abgeglichen. Negativ-Tests: kein Cookie, falsches Token, Passwortwechsel
 // offen -> abgelehnt; Raeume folgen der Mitgliedschaft. "ams:changed" traegt nur die Lager-ID (die Faecher selbst holt die
@@ -154,9 +154,10 @@ export function broadcastPrintJobsChanged(inventoryId: string | null): void {
   }
 }
 
-// Der Status geht nur an Verbindungen, die dem Lager des Druckers angehoeren.
-export function broadcastPrinterStatus(status: PrinterLiveStatus, inventoryId: string | null): void {
-  if (inventoryId) {
-    io?.to(inventoryRoom(inventoryId)).emit("printer:status", status);
+// Der Status geht nur an Verbindungen, die dem Lager des Druckers oder einem mitnutzenden Lager angehoeren. Ohne Lager geht nichts
+// raus - eine leere Raum-Liste wuerde bei Socket.IO alle Verbindungen erreichen.
+export function broadcastPrinterStatus(status: PrinterLiveStatus, inventoryIds: readonly string[]): void {
+  if (inventoryIds.length > 0) {
+    io?.to(inventoryIds.map((id) => inventoryRoom(id))).emit("printer:status", status);
   }
 }

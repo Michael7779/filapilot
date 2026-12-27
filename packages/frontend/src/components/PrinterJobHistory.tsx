@@ -12,15 +12,17 @@ const FETCHED_ENTRIES = 50;
 
 interface PrinterJobHistoryProps {
   printerId: string;
+  // Lager, dessen Drucke gezeigt werden ("all" in der Uebersicht), und alle Lager des Druckers, deren Meldungen neu laden
   inventoryId: string;
+  inventoryIds: string[];
 }
 
-function concernsInventory(change: unknown, inventoryId: string): boolean {
-  return typeof change === "object" && change !== null && "inventoryId" in change && change.inventoryId === inventoryId;
+function concernsInventory(change: unknown, inventoryIds: string[]): boolean {
+  return typeof change === "object" && change !== null && "inventoryId" in change && typeof change.inventoryId === "string" && inventoryIds.includes(change.inventoryId);
 }
 
 // Die letzten erfassten Drucke eines Druckers; laedt neu, wenn der Server neue meldet.
-export function PrinterJobHistory({ printerId, inventoryId }: PrinterJobHistoryProps): React.JSX.Element {
+export function PrinterJobHistory({ printerId, inventoryId, inventoryIds }: PrinterJobHistoryProps): React.JSX.Element {
   const { t } = useTranslation();
   const [groups, setGroups] = useState<PrintGroup[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function PrinterJobHistory({ printerId, inventoryId }: PrinterJobHistoryP
       void load();
     }
     function handleChanged(change: unknown): void {
-      if (concernsInventory(change, inventoryId)) {
+      if (concernsInventory(change, inventoryIds)) {
         reload();
       }
     }
@@ -57,7 +59,7 @@ export function PrinterJobHistory({ printerId, inventoryId }: PrinterJobHistoryP
       socket.off("printjobs:changed", handleChanged);
       socket.off("connect", reload);
     };
-  }, [load, inventoryId]);
+  }, [load, inventoryIds]);
 
   return (
     <div className="mt-3 border-t border-[var(--color-border)] pt-3">

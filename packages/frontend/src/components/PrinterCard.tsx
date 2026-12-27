@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PrinterLiveStatus, PrinterPublic } from "@filapilot/shared";
 import { useCameraView } from "../hooks/useCameraView.js";
@@ -16,13 +16,17 @@ interface PrinterCardProps {
   printer: PrinterPublic;
   status: PrinterLiveStatus | undefined;
   canEdit: boolean;
+  // Gewaehltes Lager ("all" in der Uebersicht); seine Drucke zeigt die Karte
+  viewInventoryId?: string;
   // Nur gesetzt, wenn der Nutzer im Lager des Druckers Besitzer ist
+  onShare?: () => void;
   onMove?: () => void;
   onChangeConnection?: () => void;
 }
 
-export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnection }: PrinterCardProps): React.JSX.Element {
+export function PrinterCard({ printer, status, canEdit, viewInventoryId, onShare, onMove, onChangeConnection }: PrinterCardProps): React.JSX.Element {
   const { t } = useTranslation();
+  const inventoryIds = useMemo(() => [printer.inventoryId, ...printer.sharedInventoryIds], [printer]);
   const connected = status?.connected ?? false;
   const camera = useCameraView(printer.id);
   const [saved, setSaved] = useState<PrinterPublic | null>(null);
@@ -43,6 +47,7 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
     // Lokal verbundene Drucker bringen Adresse und Access Code schon mit; einzurichten ist nur bei der Cloud.
     onCameraSettings: canConfigure && current.connectionMode === "CLOUD" ? () => setConfiguring(true) : undefined,
     onChangeConnection,
+    onShare,
     onMove
   });
   const telemetry = <PrinterTelemetry printerId={printer.id} status={status} canControl={canEdit} />;
@@ -76,8 +81,8 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
       {!connected && status?.issue && (
         <p className="mb-2 text-xs text-[var(--color-danger)]">
           {status.issue === "cloud_no_account"
-            ? t("printers.issueCloudNoAccount")
-            : t("printers.issueCloudRejected")}
+            ? t("printers.issueCloudNoAccount", { name: printer.inventoryName })
+            : t("printers.issueCloudRejected", { name: printer.inventoryName })}
         </p>
       )}
       {/* Aufbau bleibt bei jeder Groesse gleich, damit beim Umschalten nichts neu geladen wird */}
@@ -91,9 +96,11 @@ export function PrinterCard({ printer, status, canEdit, onMove, onChangeConnecti
         <div className="min-w-0">
           {hasImage && telemetry}
           {printer.inventoryId && (
-            <AmsSlotsPanel printerId={printer.id} inventoryId={printer.inventoryId} canEdit={canEdit} liveStatus={status} />
+            <AmsSlotsPanel printerId={printer.id} inventoryIds={inventoryIds} canEdit={canEdit} liveStatus={status} />
           )}
-          {printer.inventoryId && <PrinterJobHistory printerId={printer.id} inventoryId={printer.inventoryId} />}
+          {printer.inventoryId && (
+            <PrinterJobHistory printerId={printer.id} inventoryId={viewInventoryId ?? printer.inventoryId} inventoryIds={inventoryIds} />
+          )}
         </div>
       </div>
       {configuring && (

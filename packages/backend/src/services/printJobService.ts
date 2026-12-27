@@ -2,6 +2,8 @@ import type { PrintJobListQuery, PrintJobListResult, PrintJobWithNames } from "@
 import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
 import { accessibleInventoryIds, requireInventoryRole } from "./inventoryAccess.js";
+import { inventoriesOfPrinter } from "./printerSharing.js";
+import { printJobsOfInventories } from "./printJobScope.js";
 
 interface PrintJobRow {
   id: string;
@@ -13,7 +15,8 @@ interface PrintJobRow {
   succeeded: boolean;
   startedAt: Date;
   finishedAt: Date | null;
-  printer: { name: string; inventoryId: string | null; inventory: { name: string } | null };
+  inventory: { name: string } | null;
+  printer: { name: string; inventory: { name: string } };
   spool: { colorName: string; material: { name: string } };
 }
 
@@ -30,7 +33,7 @@ function toPublic(job: PrintJobRow): PrintJobWithNames {
     finishedAt: job.finishedAt,
     printerName: job.printer.name,
     spoolLabel: `${job.spool.material.name} ${job.spool.colorName}`,
-    inventoryName: job.printer.inventory?.name ?? null
+    inventoryName: job.inventory?.name ?? job.printer.inventory.name
   };
 }
 
@@ -45,8 +48,8 @@ export async function listPrintJobs(user: { id: string; role: "ADMIN" | "USER" }
   }
 
   if (query.printerId) {
-    const printer = await prisma.printer.findUnique({ where: { id: query.printerId }, select: { inventoryId: true } });
-    if (!printer || !scopeIds.includes(printer.inventoryId)) {
+    const printer = await prisma.printer.findUnique({ where: { id: query.printerId }, select: { inventoryId: true, shares: { select: { inventoryId: true } } } });
+    if (!printer || !inventoriesOfPrinter(printer).some((id) => scopeIds.includes(id))) {
       throw new AppError("NOT_FOUND", "Drucker wurde nicht gefunden.");
     }
   }
@@ -59,11 +62,15 @@ export async function listPrintJobs(user: { id: string; role: "ADMIN" | "USER" }
 
   const rows = await prisma.printJob.findMany({
     where: {
-      printer: { inventoryId: { in: scopeIds } },
+      ...printJobsOfInventories(scopeIds),
       ...(query.printerId && { printerId: query.printerId }),
       ...(query.spoolId && { spoolId: query.spoolId })
     },
-    include: { printer: { select: { name: true, inventoryId: true, inventory: { select: { name: true } } } }, spool: { select: { colorName: true, material: { select: { name: true } } } } },
+    include: {
+      inventory: { select: { name: true } },
+      printer: { select: { name: true, inventory: { select: { name: true } } } },
+      spool: { select: { colorName: true, material: { select: { name: true } } } }
+    },
     orderBy: [{ startedAt: "desc" }, { id: "desc" }],
     take: query.limit + 1,
     ...(query.cursor && { cursor: { id: query.cursor }, skip: 1 })

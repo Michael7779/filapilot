@@ -191,3 +191,22 @@ Reine Anzeige, keine neue Route; Zuordnen, Kamera, Verbindung und Verschieben la
   Test: `packages/frontend/tests/unit/printerLayout.test.tsx`, `packages/frontend/tests/unit/printerCamera.test.tsx`.
 - **R57**: Meldet der Drucker in einem Fach eine andere Materialart als die der zugeordneten Spule, ist die Spule im Fach farbig markiert, und unter der AMS steht Fach, gemeldetes Material und zugeordnete Spule. Farbabweichungen werden nicht gemeldet.
   Test: `packages/frontend/tests/unit/printerLayout.test.tsx`.
+
+## Drucker mit mehreren Lagern teilen (ab 0.81.0)
+
+Threat-Model: (1) Wer nur auf eines der Lager Zugriff hat, koennte Spulen des anderen sehen oder veraendern, fremde AMS-Faecher leeren oder den Drucker verwalten; Fremde koennten sich einen Drucker ins eigene Lager holen. (2) Serverseitig erzwungen: Teilen nur als Besitzer beider Lager; Verbindung, Kamera-Einrichtung, Verschieben und Loeschen bleiben beim Lager des Druckers; Faecher belegen und leeren sowie Spulen anlegen nur mit Bearbeitungsrecht im betroffenen Lager; Live-Meldungen nur an die beteiligten Lager. (3) Negativ-Tests: `tests/security/printerShare.test.ts`, `tests/realtime/printerShareEvents.test.ts`.
+
+Entscheidung (2026-12-27): Ein Drucker gehoert weiter zu genau einem Lager (Verbindung, Bambu-Konto) und kann mit weiteren geteilt werden (Tabelle `printer_shares`); siehe [lager.md im Entwurf](../design/lager.md). Kein zweites Anlegen derselben Seriennummer.
+
+- **R59**: Der Besitzer teilt einen Drucker ueber "Mit Lager teilen" (`PUT /api/printers/:id/shares`) mit Lagern, in denen er ebenfalls Besitzer ist. Ohne Anmeldung 401, Bearbeiter 403, ohne Zugriff auf das Drucker- oder ein neues Ziel-Lager 404, das eigene Lager oder ungueltige Eingaben 400. Herausnehmen beendet den Zugriff und nimmt die Spulen dieses Lagers aus den Faechern; Verschieben des Druckers beendet jedes Teilen.
+  Test: `packages/backend/tests/security/printerShare.test.ts`, `packages/frontend/tests/unit/printerShare.test.tsx`.
+- **R60**: Mitnutzende Lager sehen den Drucker (Liste, Status, Kamerabild, AMS, letzte Drucke, Live-Meldungen) und schalten mit Bearbeitungsrecht das Licht. Verbindung aendern, Kamera einrichten, Verschieben und Loeschen bleiben beim Lager des Druckers. Antworten enthalten keine Zugangscodes. Beim Versuch, denselben Drucker nochmal anzulegen, nennt die Meldung das Lager nur, wenn man Zugriff darauf hat.
+  Test: `packages/backend/tests/security/printerShare.test.ts`, `packages/backend/tests/realtime/printerShareEvents.test.ts`.
+- **R61**: In die Faecher kommen Spulen aus allen beteiligten Lagern, in denen man bearbeiten darf, mit Angabe des Lagers. Ein Fach leeren darf nur, wer die Spule darin bearbeiten darf; eine eigene Spule darf die eines anderen Lagers ersetzen (im Fach steckt nur eine Rolle). Ansehen koennen alle beteiligten Lager bei jedem Fach Material, Farbe und Lagername.
+  Test: `packages/backend/tests/security/printerShare.test.ts`, `packages/frontend/tests/unit/printerShare.test.tsx`.
+- **R62**: Verbrauch und Druckauftraege zaehlen im Lager der Spule (`PrintJob.inventoryId`), lokal wie ueber die Cloud-Historie; Liste und Statistik eines Lagers zeigen die Drucke seiner Spulen.
+  Test: `packages/backend/tests/integration/printerShare.test.ts`.
+- **R63**: Eine in ein anderes Lager verschobene Cloud-Spule bekommt weiter das Restgewicht aus dem Bambu-Konto ihres bisherigen Lagers (auch ohne Teilen), wird bei Entfernen in der Cloud archiviert und nicht doppelt angelegt. Nutzt das neue Lager den Drucker mit, bleibt sie beim Verschieben im Fach und wird ueber den Chip automatisch zugeordnet.
+  Test: `packages/backend/tests/integration/printerShare.test.ts`, `packages/backend/tests/integration/bambuSyncMovedSpool.test.ts`.
+- **R64**: Teilt sich das Konto-Lager einen Drucker, wird jede neue Cloud-Spule nachgefragt statt angelegt: ungeoeffnete (z.B. aus der Wunschliste angelegte) und archivierte Spulen aller beteiligten Lager mit Lagername, sonst "neu anlegen im Lager X". Nur Lager, in denen der Benutzer bearbeiten darf; ein anderes Ziel ergibt 404. Eine so verknuepfte oder angelegte Spule wird vom selben Konto weiter abgeglichen. Automatische Laeufe legen dabei nichts an.
+  Test: `packages/backend/tests/integration/printerShare.test.ts`, `packages/backend/tests/security/printerShare.test.ts`, `packages/frontend/tests/unit/printerShare.test.tsx`.

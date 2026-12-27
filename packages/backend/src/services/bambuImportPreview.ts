@@ -14,6 +14,8 @@ export interface SpoolAuditEvent {
   description: string;
   before?: Snapshot;
   after?: Snapshot;
+  // Nur gesetzt, wenn die Spule nicht im abgeglichenen Lager liegt (geteilte Drucker, verschobene Spulen)
+  inventory?: { id: string; name: string };
 }
 
 // Gleiche Feldauswahl wie das manuelle Anlegen/Aendern (spoolSnapshot), aus den beim Cloud-Import/-Abgleich bereits

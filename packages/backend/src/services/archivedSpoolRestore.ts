@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { rankByColor, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
+import { inInventories, rankByColor, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
 import { noteToAdopt, type MappedSpool } from "./bambuSpoolMapping.js";
 import { type ImportContext } from "./bambuImportService.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
@@ -17,14 +17,14 @@ export function isFullSpool(remainingG: number, totalG: number): boolean {
 // gleichem Farbabstand vorn.
 export async function findArchivedCloudCandidates(
   db: Db,
-  inventoryId: string,
+  inventoryId: string | string[],
   manufacturerId: string,
   materialId: string,
   colorHex: string | null
 ): Promise<UnopenedCandidate[]> {
   const spools = await db.spool.findMany({
-    where: { inventoryId, manufacturerId, materialId, archivedAt: { not: null }, archiveReason: "CLOUD_REMOVED", bambuCloudId: { not: null } },
-    select: { id: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
+    where: { inventoryId: inInventories(inventoryId), manufacturerId, materialId, archivedAt: { not: null }, archiveReason: "CLOUD_REMOVED", bambuCloudId: { not: null } },
+    select: { id: true, inventoryId: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true },
     orderBy: { archivedAt: "desc" },
     take: 50
   });
@@ -46,7 +46,15 @@ export async function restoreArchivedSpool(context: ImportContext, spool: Mapped
   const note = noteToAdopt(target.note, spool.note);
   await context.tx.spool.update({
     where: { id: target.id },
-    data: { bambuCloudId: spool.cloudId, archivedAt: null, archiveReason: null, remainingWeightG: remaining, lastModifiedAt: new Date(), ...(note ? { note } : {}) }
+    data: {
+      bambuCloudId: spool.cloudId,
+      archivedAt: null,
+      archiveReason: null,
+      remainingWeightG: remaining,
+      lastModifiedAt: new Date(),
+      ...(note ? { note } : {}),
+      ...(context.accountInventoryId ? { bambuAccountInventoryId: context.accountInventoryId } : {})
+    }
   });
   await recordWeightChange(
     { spoolId: target.id, inventoryId: context.inventoryId, before: target.remainingWeightG, after: remaining, source: "CLOUD_IMPORT" },
