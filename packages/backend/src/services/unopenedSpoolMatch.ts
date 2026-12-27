@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { colorDistanceSquared } from "@filapilot/shared";
+import { materialKey } from "./materialNames.js";
 
 type Db = Pick<Prisma.TransactionClient, "spool">;
 
@@ -64,6 +65,8 @@ export interface UnopenedCandidate {
   purchasedAt: Date | null;
   purchasePriceCents: number | null;
   closeColor: boolean;
+  // Nur gesetzt, wenn die Spule unter einem anderen Material steht als die Cloud meldet
+  materialName?: string;
 }
 
 // Ordnet Spulen nach Farbaehnlichkeit zur Cloud-Farbe: die naechste zuerst, deutlich andere Farben fallen weg, unbekannte Farben
@@ -98,4 +101,24 @@ export async function findUnopenedCandidates(
     take: 50
   });
   return rankByColor(spools, colorHex);
+}
+
+// Kennt die App das gemeldete Material nicht, kann dieselbe Spule unter einem anders benannten stehen. Dann werden die ungeoeffneten
+// Spulen des Herstellers mit fast gleicher Farbe angeboten, deren Material mit der Art beginnt ("ASA" passt zu "ASA Aero").
+export async function findSameColorUnopened(
+  db: Db,
+  inventoryIds: string[],
+  manufacturerId: string,
+  typeName: string,
+  colorHex: string | null
+): Promise<UnopenedCandidate[]> {
+  const spools = await db.spool.findMany({
+    where: { inventoryId: { in: inventoryIds }, manufacturerId, openedAt: null, archivedAt: null, bambuCloudId: null, spoolmanId: null },
+    select: { id: true, inventoryId: true, colorHex: true, colorName: true, location: true, purchasedAt: true, purchasePriceCents: true, material: { select: { name: true } } },
+    orderBy: { createdAt: "asc" },
+    take: 200
+  });
+  const type = materialKey(typeName);
+  const sameType = spools.flatMap(({ material, ...spool }) => (materialKey(material.name).startsWith(type) ? [{ ...spool, materialName: material.name }] : []));
+  return rankByColor(sameType, colorHex).filter((candidate) => candidate.closeColor);
 }

@@ -7,6 +7,13 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.83.1] - 2026-12-27
+
+### Fixed
+- A new spool from the Bambu cloud is matched to your unopened one again, even if the cloud spells the material differently ("ASA-Aero" instead of "ASA Aero"). Before, this created a second material with wrong temperatures and a second spool.
+- Materials that were already duplicated are merged at startup. The duplicate spool then shows up under "Tidy up stock".
+- If the app does not know a material from the cloud, it asks about unopened spools of the same colour and type instead of creating a new one without asking.
+
 ## [0.83.0] - 2026-12-27
 
 ### Added

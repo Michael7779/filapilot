@@ -9,6 +9,7 @@ import { ensureAccessCodesEncrypted } from "./services/accessCodeBackfill.js";
 import { ensureDefaultInventory } from "./services/inventoryService.js";
 import { ensureOpenedAtBackfilled } from "./services/openedAtBackfill.js";
 import { ensureSuperAdmin } from "./services/superAdminService.js";
+import { mergeMisspelledMaterials } from "./services/materialMergeService.js";
 import { startSizzleCatalogScheduler } from "./services/sizzleCatalogScheduler.js";
 import { startShopWatchScheduler } from "./services/shopWatchScheduler.js";
 import { runWithStartupRetry } from "./lib/startupRetry.js";
@@ -40,6 +41,8 @@ runWithStartupRetry(
     await ensureOpenedAtBackfilled();
     await ensureSuperAdmin();
     await ensureAccessCodesEncrypted();
+    // Frueher aus der Cloud doppelt angelegte Materialien ("ASA-Aero" neben "ASA Aero") zusammenlegen
+    await mergeMisspelledMaterials();
     // Erst nach dem Schema: auf einer frischen Installation gibt es die Tabelle vorher nicht.
     startSessionCleanup();
     await connectAllPrinters();

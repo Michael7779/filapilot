@@ -171,3 +171,9 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   laedt nach einem neuen Abgleich die Liste nach. Je Lager und Seitenaufruf wird nur einmal gefragt, erneut erst, wenn die Zahl der wartenden Spulen steigt
   (auch nach einem fehlgeschlagenen Abgleich kein Wiederholen im Takt); solange ein anderes Fenster offen ist, wartet die Rueckfrage. Keine neue Route, die
   Rechte bleiben serverseitig (Abgleich nur EDITOR). Test: `packages/frontend/tests/unit/pendingSpoolPrompt.test.ts`.
+- **R26**: Ab 0.83.1 (Befund 2026-12-27: die Cloud meldet "ASA-Aero", die Stammdaten fuehren "ASA Aero"; es entstanden ein zweites Material mit
+  Standard-Temperaturen und eine zweite Spule, die auch "Bestand aufraeumen" nicht zeigte): Materialnamen werden ohne Ruecksicht auf Gross-/Kleinschreibung,
+  Leerzeichen, Binde- und Unterstriche verglichen (Cloud-Abgleich, Import-Vorschau, Spoolman), mitgelieferte Namen haben Vorrang. Beim Start werden
+  Schreibvarianten mitgelieferter Materialien desselben Herstellers zusammengelegt (Spulen und Wuensche wandern mit, Protokoll-Eintrag SYSTEM); selbst
+  angelegte Materialien bleiben. Ist das Material ganz unbekannt, wird nach ungeoeffneten Spulen des Herstellers mit fast gleicher Farbe und derselben Art
+  gefragt (nur eigene bzw. geteilte Lager). Tests: `tests/integration/materialSpelling.test.ts`, `tests/unit/materialNames.test.ts`.

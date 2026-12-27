@@ -8,6 +8,13 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.83.1] - 2026-12-27
+
+### Behoben
+- Eine neue Spule aus der Bambu-Cloud wird wieder deiner ungeöffneten zugeordnet, auch wenn die Cloud das Material anders schreibt („ASA-Aero“ statt „ASA Aero“). Vorher entstanden ein zweites Material mit falschen Temperaturen und eine zweite Spule.
+- Schon doppelt angelegte Materialien werden beim Start zusammengelegt. Die doppelte Spule erscheint danach unter „Bestand aufräumen“.
+- Kennt die App ein Material aus der Cloud nicht, fragt sie nach ungeöffneten Spulen mit gleicher Farbe und Art, statt ohne Rückfrage neu anzulegen.
+
 ## [0.83.0] - 2026-12-27
 
 ### Hinzugefuegt

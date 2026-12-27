@@ -5,6 +5,7 @@ import { flushAuditEvents, MATERIAL_SELECT, type CatalogMaterial, type Tx } from
 import { type SpoolAuditEvent } from "./bambuImportPreview.js";
 import { recordWeightChange } from "./spoolWeightLog.js";
 import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
+import { pickMaterial } from "./materialNames.js";
 import type { AuditActor } from "./auditService.js";
 import { key, type MappedSpoolmanSpool, mapSpoolmanSpool, describeSpoolman } from "./spoolmanMapping.js";
 
@@ -62,10 +63,7 @@ async function ensureSpoolmanManufacturer(context: SpoolmanImportContext, spool:
 }
 
 async function ensureSpoolmanMaterial(context: SpoolmanImportContext, spool: MappedSpoolmanSpool, manufacturerId: string): Promise<CatalogMaterial> {
-  const wantedName = key(spool.materialName);
-  const found =
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === manufacturerId) ??
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === null);
+  const found = pickMaterial(context.materials, manufacturerId, spool.materialName);
   if (found) {
     return found;
   }

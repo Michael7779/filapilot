@@ -3,15 +3,19 @@ import { createSpoolFromCloud, findCatalogMaterial, findManufacturerId, linkExis
 import { type MappedSpool } from "./bambuSpoolMapping.js";
 import { findArchivedCloudCandidates, isFullSpool, restoreArchivedSpool } from "./archivedSpoolRestore.js";
 import type { SyncTargets } from "./bambuSyncTargets.js";
-import { findUnopenedCandidates, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
+import { findSameColorUnopened, findUnopenedCandidates, type UnopenedCandidate } from "./unopenedSpoolMatch.js";
 
 type Candidate = { entry: UnopenedCandidate; archived: boolean };
 
 async function candidatesFor(context: ImportContext, spool: MappedSpool, inventoryIds: string[]): Promise<Candidate[]> {
   const manufacturerId = findManufacturerId(context, spool);
   const material = manufacturerId ? findCatalogMaterial(context, spool, manufacturerId) : undefined;
-  if (!manufacturerId || !material) {
+  if (!manufacturerId) {
     return [];
+  }
+  if (!material) {
+    const similar = await findSameColorUnopened(context.tx, inventoryIds, manufacturerId, spool.typeName, spool.colorHex);
+    return similar.map((entry) => ({ entry, archived: false }));
   }
   const unopened = await findUnopenedCandidates(context.tx, inventoryIds, manufacturerId, material.id, spool.colorHex);
   // Eine angebrochene Cloud-Spule kann auch eine zurueckgekehrte sein, die in der Cloud geloescht und deshalb archiviert wurde
@@ -36,7 +40,7 @@ export async function questionForNewSpool(context: ImportContext, spool: MappedS
     totalG: spool.totalG,
     candidates: candidates.map(({ entry, archived }) => ({
       spoolId: entry.id,
-      label: entry.colorName,
+      label: entry.materialName ? `${entry.materialName} ${entry.colorName}` : entry.colorName,
       colorHex: entry.colorHex,
       closeColor: entry.closeColor,
       location: entry.location,

@@ -1,6 +1,7 @@
 import { bambuSpoolSchema, importColorName, normalizeHexColor, type BambuSpool } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
 import { BambuCloudError } from "./bambuCloudClient.js";
+import { catalogMaterialName } from "./materialNames.js";
 
 export const DEFAULT_TOTAL_G = 1000;
 
@@ -82,7 +83,9 @@ export function clean(value: string | null | undefined): string {
 
 export function mapBambuSpool(spool: BambuSpool): MappedSpool {
   const typeName = clean(spool.filamentType);
-  const materialName = clean(spool.filamentName) || typeName || "Filament";
+  const cloudName = clean(spool.filamentName) || typeName || "Filament";
+  // Mitgelieferte Materialien heissen immer wie in den Stammdaten (auch fuer Farbnamen und Shop-Zuordnung)
+  const materialName = catalogMaterialName(clean(spool.filamentVendor), cloudName) ?? cloudName;
   const total = spool.totalNetWeight && spool.totalNetWeight > 0 ? Math.round(spool.totalNetWeight) : DEFAULT_TOTAL_G;
   const remaining = Math.min(total, Math.max(0, Math.round(spool.netWeight ?? total)));
   const colorHex = normalizeHexColor(spool.color);

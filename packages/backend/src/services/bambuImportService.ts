@@ -7,6 +7,7 @@ import type { ImportSession } from "./bambuImportSessions.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { defaultsForNewSpool } from "./spoolDefaults.js";
 import { type MappedSpool, mapBambuSpool, noteToAdopt, key } from "./bambuSpoolMapping.js";
+import { pickMaterial } from "./materialNames.js";
 import { type SpoolAuditEvent, cloudSpoolSnapshot } from "./bambuImportPreview.js";
 
 const DEFAULT_TEMPS = { min: 190, max: 230, bed: 60 } as const;
@@ -45,11 +46,7 @@ export function findManufacturerId(context: ImportContext, spool: MappedSpool): 
 }
 
 export function findCatalogMaterial(context: ImportContext, spool: MappedSpool, manufacturerId: string): CatalogMaterial | undefined {
-  const wantedName = key(spool.materialName);
-  return (
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === manufacturerId) ??
-    context.materials.find((entry) => key(entry.name) === wantedName && entry.manufacturerId === null)
-  );
+  return pickMaterial(context.materials, manufacturerId, spool.materialName);
 }
 
 export async function ensureManufacturer(context: ImportContext, spool: MappedSpool): Promise<string> {

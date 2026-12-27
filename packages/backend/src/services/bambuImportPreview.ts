@@ -5,6 +5,7 @@ import type { ImportSession } from "./bambuImportSessions.js";
 import { type Snapshot } from "./auditService.js";
 import { findUnopenedMatch } from "./unopenedSpoolMatch.js";
 import { type MappedSpool, mapBambuSpool, key } from "./bambuSpoolMapping.js";
+import { pickMaterial } from "./materialNames.js";
 
 // Ein Protokoll-Eintrag fuer EINE Spule, gesammelt waehrend der Transaktion und erst danach geschrieben (siehe unten) -
 // so bleibt "alles in einer Transaktion" auch fuers Protokoll wahr: schlaegt die Transaktion fehl, gibt es keinen verwaisten Eintrag.
@@ -52,11 +53,7 @@ export async function buildPreview(inventoryId: string, session: ImportSession):
     spools.map(async (spool) => {
       const mapped = mapBambuSpool(spool);
       const manufacturerId = manufacturerByName.get(key(mapped.vendor)) ?? null;
-      const material = materials.find(
-        (entry) =>
-          key(entry.name) === key(mapped.materialName) &&
-          (entry.manufacturerId === null || (manufacturerId !== null && entry.manufacturerId === manufacturerId))
-      );
+      const material = pickMaterial(materials, manufacturerId, mapped.materialName);
       const alreadyImported = importedIds.has(mapped.cloudId);
       const match =
         !alreadyImported && manufacturerId && material
