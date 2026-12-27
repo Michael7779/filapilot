@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.83.0] - 2026-12-27
+
+### Added
+- You can print a stock-take list (Spools page, "Print stock-take list"): a box to tick for each spool, sorted by storage location, with room for spools missing in the app. The print dialog also creates a PDF.
+
 ## [0.82.0] - 2026-12-27
 
 ### Added

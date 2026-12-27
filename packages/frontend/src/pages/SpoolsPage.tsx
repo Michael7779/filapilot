@@ -41,6 +41,7 @@ import { SpoolPageDialogs } from "../components/spools/SpoolPageDialogs.js";
 import { useSpoolMove } from "../hooks/useSpoolMove.js";
 import { useSpoolSelection } from "../hooks/useSpoolSelection.js";
 import { SpoolSelectionPanel } from "../components/spools/SpoolSelectionPanel.js";
+import { InventorySheetModal } from "../components/spools/InventorySheetModal.js";
 
 export function SpoolsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -78,6 +79,7 @@ export function SpoolsPage(): React.JSX.Element {
   const [spoolmanImportOpen, setSpoolmanImportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const { selectedId, isAll, canEdit, isOwner, inventory } = useCurrentInventory();
   const inventories = useInventoryStore((state) => state.inventories);
   const editableInventories = inventories.filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR");
@@ -228,6 +230,7 @@ export function SpoolsPage(): React.JSX.Element {
         setView={setView}
         density={density}
         setDensity={setDensity}
+        onPrintSheet={() => setSheetOpen(true)}
       />
       {exportError && <p className="text-sm text-[var(--color-danger)]">{exportError}</p>}
       {actionNotice && <p className="text-sm text-[var(--color-text-secondary)]">{actionNotice}</p>}
@@ -324,6 +327,15 @@ export function SpoolsPage(): React.JSX.Element {
         setActionNotice={setActionNotice}
       />
       {move.dialog}
+      {sheetOpen && (
+        <InventorySheetModal
+          spools={visibleSpools}
+          allSpools={spools}
+          isAll={isAll}
+          title={inventory?.name ?? t("spools.sheet.allInventories")}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </div>
   );
 }

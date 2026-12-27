@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.83.0] - 2026-12-27
+
+### Hinzugefuegt
+- Du kannst eine Inventurliste drucken (Seite „Spulen“, „Inventurliste drucken“): je Spule ein Kästchen zum Abhaken, nach Lagerort sortiert, mit Platz für Spulen, die in der App fehlen. Über den Druckdialog geht auch eine PDF-Datei.
+
 ## [0.82.0] - 2026-12-27
 
 ### Hinzugefuegt

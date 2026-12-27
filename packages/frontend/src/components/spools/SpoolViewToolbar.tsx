@@ -16,6 +16,7 @@ interface SpoolViewToolbarProps {
   setView: Preferences["setView"];
   density: Density["density"];
   setDensity: Density["setDensity"];
+  onPrintSheet: () => void;
 }
 
 export function SpoolViewToolbar({
@@ -27,7 +28,8 @@ export function SpoolViewToolbar({
   view,
   setView,
   density,
-  setDensity
+  setDensity,
+  onPrintSheet
 }: SpoolViewToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
   return (
@@ -56,6 +58,9 @@ export function SpoolViewToolbar({
             ))}
           </span>
         )}
+        <button type="button" onClick={onPrintSheet} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
+          {t("spools.sheet.button")}
+        </button>
         {view === "list" && <SpoolDensitySwitch density={density} onChange={setDensity} />}
         <SpoolViewSwitch view={view} onChange={setView} />
       </div>

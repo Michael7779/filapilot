@@ -85,6 +85,21 @@ button:disabled {
   }
 }
 
+/* Mehrseitiger Ausdruck (z.B. Inventurliste): das Element haengt direkt an <body>, alles andere wird ganz ausgeblendet. */
+@media print {
+  /* sonst druckt der graue Seitenhintergrund unter dem Ende der Liste mit */
+  body:has(> .print-sheet) {
+    background: white;
+  }
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+}
+
 /* Smartphone / installierte PWA */
 html {
   -webkit-text-size-adjust: 100%;

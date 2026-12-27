@@ -326,3 +326,9 @@
   wirkt nur auf Spulen, die noch nicht in dem Zustand sind, mit denselben Regeln und Protokoll-Eintraegen wie bei einer einzelnen Spule. Ist eine
   Spule nicht in diesem Lager, wird nichts geaendert (404). Negativ-Tests: 401, Fremder 404, Betrachter 403, ungueltige Eingaben 400.
   Test: `packages/backend/tests/security/spoolBulkState.test.ts`
+- **R52**: Ab 0.83.0: "Inventurliste drucken" auf der Spulen-Seite (auch fuer Betrachter und in "Alle Lager") oeffnet eine Vorschau der gefilterten Spulen
+  ohne archivierte: je angebrochener Spule eine Zeile, gleiche ungeoeffnete (Hersteller, Material, Farbe, Lieferform) zusammengefasst mit Stueckzahl und
+  Feld "gezaehlt"; sortiert nach Lager (nur "Alle Lager"), Lagerort (ohne Lagerort dahinter nach Material), Material und Farbe; Kaestchen zum Abhaken,
+  Notiz als Bemerkung, sechs Leerzeilen fuer Fundstuecke; im Kopf Lager, Datum, Anzahl ("x von y" bei Filter) und Unterschriftsfelder. Beim Drucken wird
+  nur das Blatt ausgegeben, ueber mehrere Seiten mit wiederholter Kopfzeile und Seitenzahl. Keine neue Route, keine neue Abfrage.
+  Test: `packages/frontend/tests/unit/inventorySheet.test.tsx`; Vorschau im Browser und Ausdruck als PDF mit Edge geprueft.
