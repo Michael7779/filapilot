@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { BambuConnectionInfo, Manufacturer, SpoolWithRelations } from "@filapilot/shared";
 import { SpoolBulkEdit } from "../SpoolBulkEdit.js";
 import { SpoolCleanup } from "../SpoolCleanup.js";
+import { useInventoryStore } from "../../stores/useInventoryStore.js";
 
 interface SpoolPageHeaderProps {
   canEdit: boolean;
@@ -33,6 +34,8 @@ export function SpoolPageHeader({
   openCreate
 }: SpoolPageHeaderProps): React.JSX.Element {
   const { t } = useTranslation();
+  // Importe und Aufraeumen bleiben beim Besitzer des Lagers
+  const own = useInventoryStore((state) => state.remote === null);
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="text-lg font-bold">{t("spools.title")}</h2>
@@ -48,6 +51,8 @@ export function SpoolPageHeader({
               {syncing ? t("bambu.syncing") : t("bambu.syncFromCloud")}
             </button>
           )}
+          {own && (
+            <>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -62,6 +67,8 @@ export function SpoolPageHeader({
           >
             {t("spoolman.open")}
           </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setBulkOpen(true)}
@@ -70,7 +77,7 @@ export function SpoolPageHeader({
             {t("spools.bulk.open")}
           </button>
           <SpoolBulkEdit inventoryId={selectedId ?? ""} spools={spools} manufacturers={manufacturers} onChanged={() => void load(true)} />
-          <SpoolCleanup inventoryId={selectedId ?? ""} onChanged={() => void load(true)} />
+          {own && <SpoolCleanup inventoryId={selectedId ?? ""} onChanged={() => void load(true)} />}
           <button
             type="button"
             onClick={openCreate}

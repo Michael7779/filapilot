@@ -7,6 +7,20 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.85.0] - 2026-12-29
+
+### Added
+- You can connect your FilaPilot with other FilaPilot installations (Settings → Connections): one side creates an invitation code, the other enters it.
+- An inventory can be shared with a person in the other installation, to view or to edit, optionally with printer, AMS slots, camera image and chamber light. You set every permission separately and can end it at any time.
+- Group orders across installations: on the wishlist and for SizzleBrothers you switch between your own list and the shared one, send your wishes there and take the delivered spools into your inventory.
+- Spools and whole inventories can be moved to another installation, over the connection or as a file, with photos and optionally with usage history and printer.
+
+### Changed
+- Handed-over spools and printers no longer count towards the stock of an inventory. In the archive the spools are marked as handed over.
+
+### Fixed
+- The custom fields page now shows an understandable text if loading fails.
+
 ## [0.84.1] - 2026-12-29
 
 ### Changed

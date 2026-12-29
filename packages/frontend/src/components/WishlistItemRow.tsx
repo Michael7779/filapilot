@@ -12,6 +12,8 @@ import { WishlistAccessoryTag } from "./WishlistAccessoryTag.js";
 interface WishlistItemRowProps {
   item: WishlistItem;
   canEdit: boolean;
+  // false: der Status ist nur zu sehen (fremder Wunsch in der Sammelbestellung bei einer Verbindung)
+  canManage?: boolean;
   // Optionales Element vor dem Inhalt, z.B. die Auswahl-Checkbox der Bestellliste
   leading?: ReactNode;
   // Zeigt in der Wunschliste, dass der Eintrag zur Bestellliste gehoert
@@ -30,7 +32,7 @@ function toStatus(value: string): WishlistStatus {
 }
 
 // Eine Zeile der Wunsch- bzw. Bestellliste; beide Ansichten zeigen denselben Eintrag und denselben Status.
-export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, shopInfo, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
+export function WishlistItemRow({ item, canEdit, canManage = true, leading, showInOrderBadge, shopInfo, extra, onStatus, onEdit, onRemove }: WishlistItemRowProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3">
@@ -83,6 +85,7 @@ export function WishlistItemRow({ item, canEdit, leading, showInOrderBadge, shop
         {extra}
       </div>
       <select
+        disabled={!canManage}
         value={item.status}
         aria-label={t("wishlist.statusLabel")}
         onChange={(event) => onStatus(item, toStatus(event.target.value))}

@@ -22,7 +22,7 @@ import { AppError } from "../lib/apiResult.js";
 import { logger } from "../logger.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
-import { ensureManufacturer, ensureMaterial, findManufacturerByName, findMaterialByName } from "./catalogMatch.js";
+import { ensureManufacturer, ensureMaterial } from "./catalogMatch.js";
 import { requireInventoryRole } from "./inventoryAccess.js";
 import { peerJson } from "./peerClient.js";
 import { toPublicProduct } from "./sizzleCatalogService.js";

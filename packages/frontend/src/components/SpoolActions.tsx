@@ -110,7 +110,9 @@ export function SpoolActions({
   }, [open]);
 
   const items: ActionItem[] = [];
-  if (canEdit) {
+  // Abgegebene Spulen (in einer anderen Installation) bleiben nur fuer Verlauf und Statistik: ansehen oder loeschen
+  const gone = spool.archiveReason === "TRANSFERRED";
+  if (canEdit && !gone) {
     items.push({ key: "edit", label: t("common.edit"), run: () => onEdit(spool) });
     items.push({
       key: "archive",
@@ -119,13 +121,15 @@ export function SpoolActions({
     });
   }
   // Nur anbieten, wenn es ein anderes Lager mit Schreibrecht gibt
-  if (canEdit && moveTargets(inventories, spool.inventoryId ?? "", "de").length > 0) {
+  if (canEdit && !gone && moveTargets(inventories, spool.inventoryId ?? "", "de").length > 0) {
     items.push({ key: "move", label: t("spools.move.action"), run: () => onMove(spool) });
   }
   items.push({ key: "label", label: t("spools.qrLabel"), run: () => onLabel(spool) });
   items.push({ key: "history", label: t("spools.history.action"), run: () => onHistory(spool) });
-  items.push({ key: "drying", label: t("spools.drying.action"), run: () => onDrying(spool) });
-  if (canWeigh) {
+  if (!gone) {
+    items.push({ key: "drying", label: t("spools.drying.action"), run: () => onDrying(spool) });
+  }
+  if (canWeigh && !gone) {
     items.push({ key: "weigh", label: t("spools.weigh.action"), run: () => onWeigh(spool) });
   }
   if (canEdit && !spool.archivedAt && !spool.openedAt) {

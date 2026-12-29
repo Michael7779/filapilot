@@ -214,12 +214,17 @@ export async function deleteConnection(id: string): Promise<PeerConnection> {
       () => undefined
     );
     await prisma.peerConnection.delete({ where: { id } });
-    return connection;
+  } else {
+    await deleteWithGuests(id);
   }
+  return connection;
+}
+
+// Gastgeber: mit der Verbindung verschwinden auch die Gastkonten
+async function deleteWithGuests(id: string): Promise<void> {
   const guests = await prisma.peerPerson.findMany({ where: { connectionId: id }, select: { userId: true } });
   await prisma.$transaction([
     prisma.user.deleteMany({ where: { id: { in: guests.map((guest) => guest.userId) }, isGuest: true } }),
     prisma.peerConnection.delete({ where: { id } })
   ]);
-  return connection;
 }

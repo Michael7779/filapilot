@@ -21,7 +21,7 @@ const linkButton = "text-xs font-medium";
 // Einstellungen -> Lager: eigene Lager ansehen, anlegen, umbenennen, Mitglieder verwalten, loeschen.
 export function InventorySettings(): React.JSX.Element {
   const { t } = useTranslation();
-  const inventories = useInventoryStore((state) => state.inventories);
+  const inventories = useInventoryStore((state) => state.ownInventories);
   const load = useInventoryStore((state) => state.load);
   const select = useInventoryStore((state) => state.select);
   const [dialog, setDialog] = useState<Dialog | null>(null);

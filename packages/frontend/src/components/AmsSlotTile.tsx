@@ -20,7 +20,9 @@ export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelec
   const { t } = useTranslation();
   const code = amsSlotCode(slot.slotIndex);
   const color = slot.reportedColorHex;
-  const spool = slot.spoolLabel ?? t("printers.ams.none");
+  // Fremde Faecher eines geteilten Druckers: man sieht nur, dass dort etwas liegt
+  const occupied = slot.occupied === true;
+  const spool = occupied ? t("printers.ams.occupied") : (slot.spoolLabel ?? t("printers.ams.none"));
   const percent = slot.remainingPercent === null ? null : Math.round(slot.remainingPercent);
 
   // Wie in Bambu Studio heisst der gruene Rahmen nur "ausgewaehlt"; geladen zeigt der Weg zur Duese.
@@ -70,7 +72,7 @@ export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelec
         style={{ backgroundColor: color ?? "#FFFFFF", color: readableTextColor(color) }}
       >
         <span className="h-3 opacity-80">{slot.auto ? t("printers.ams.auto") : ""}</span>
-        <span className="max-w-full truncate px-0.5 text-xs font-bold">{slot.reportedMaterial ?? t("printers.ams.emptySlot")}</span>
+        <span className="max-w-full truncate px-0.5 text-xs font-bold">{occupied ? t("printers.ams.occupied") : (slot.reportedMaterial ?? t("printers.ams.emptySlot"))}</span>
         <span className="h-3 opacity-80">{percent === null ? "" : `${percent} %`}</span>
       </span>
     </>
@@ -78,7 +80,7 @@ export function AmsSlotTile({ slot, loaded, pending, selected, mismatch, onSelec
 
   const className = "flex min-w-0 flex-col items-center gap-1 px-1";
   const description = [code, spool, slot.inventoryName ?? "", loaded ? t("printers.ams.loaded") : ""].filter(Boolean).join(", ");
-  return onSelect ? (
+  return onSelect && !occupied ? (
     <button
       type="button"
       className={`${className} cursor-pointer`}

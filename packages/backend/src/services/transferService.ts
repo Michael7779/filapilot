@@ -97,12 +97,13 @@ export async function createTransfer(user: Actor, input: CreateTransferInput, ac
       }
     });
   });
+  const way = connection ? "„" + connection.name + "“" : "als Datei";
   await recordAudit({
     actor,
     action: "EVENT",
     area: "SPOOL",
     inventory: { id: inventory.id, name: inventory.name },
-    description: `Verschieben von ${transfer.spoolCount} Spulen in eine andere Installation begonnen${connection ? ` („${connection.name}“)` : " (als Datei)"}`
+    description: `Verschieben von ${transfer.spoolCount} Spulen in eine andere Installation begonnen (${way})`
   });
   return transfer;
 }

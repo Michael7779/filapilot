@@ -36,6 +36,7 @@ export function WishlistStockList({ preview, choices, onChoose }: WishlistStockL
                 .filter(Boolean)
                 .join(" · ")}
             </div>
+            {entry.fromGuest && <div className="text-xs text-[var(--color-warning)]">{t("wishlist.stock.fromGuest")}</div>}
             {entry.blockReason && <div className="text-xs text-[var(--color-danger)]">{t(`wishlist.stock.block.${entry.blockReason}`)}</div>}
           </div>
           {entry.blockReason === null && (

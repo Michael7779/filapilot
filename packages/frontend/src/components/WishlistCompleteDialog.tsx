@@ -4,6 +4,8 @@ import type { CompletionPlan } from "../lib/wishlistCompletion.js";
 
 interface WishlistCompleteDialogProps {
   plan: CompletionPlan;
+  // Noch nicht abgeholte Artikel von Gaesten verbundener Installationen
+  guests?: { count: number; include: boolean; onInclude: (include: boolean) => void };
   busy: boolean;
   error: string | null;
   onDelete: () => void;
@@ -12,7 +14,7 @@ interface WishlistCompleteDialogProps {
 }
 
 // Letzte Rueckfrage von "Bestellung erledigt": bestellte und abgerechnete Eintraege loeschen? ESC und "Behalten" aendern nichts.
-export function WishlistCompleteDialog({ plan, busy, error, onDelete, onKeep, onSaveCsv }: WishlistCompleteDialogProps): React.JSX.Element {
+export function WishlistCompleteDialog({ plan, guests, busy, error, onDelete, onKeep, onSaveCsv }: WishlistCompleteDialogProps): React.JSX.Element {
   const { t } = useTranslation();
   const count = plan.deleteIds.length;
 
@@ -37,6 +39,15 @@ export function WishlistCompleteDialog({ plan, busy, error, onDelete, onKeep, on
             <p className="text-sm font-medium">{t("wishlist.complete.question", { count })}</p>
             <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.complete.warning")}</p>
           </>
+        )}
+        {guests && guests.count > 0 && (
+          <div className="flex flex-col gap-1 text-sm">
+            <p className="text-[var(--color-warning)]">{t("wishlist.complete.guests", { count: guests.count })}</p>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={guests.include} onChange={(event) => guests.onInclude(event.target.checked)} />
+              {t("wishlist.complete.includeGuests")}
+            </label>
+          </div>
         )}
         {plan.unstockedIds.length > 0 && <p className="text-sm text-[var(--color-danger)]">{t("wishlist.complete.unstocked", { count: plan.unstockedIds.length })}</p>}
         {plan.openCount > 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.complete.open", { count: plan.openCount })}</p>}

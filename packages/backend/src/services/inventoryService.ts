@@ -43,8 +43,15 @@ export function ensureDefaultInventory(): Promise<void> {
   return running;
 }
 
+// Abgegebene Spulen und Drucker (in einer anderen Installation) zaehlen nicht mehr zum Bestand
 const INVENTORY_LIST_INCLUDE = {
-  _count: { select: { spools: true, printers: true, members: true } }
+  _count: {
+    select: {
+      spools: { where: { OR: [{ archiveReason: null }, { archiveReason: { not: "TRANSFERRED" } }] } },
+      printers: { where: { transferredAt: null } },
+      members: true
+    }
+  }
 } satisfies Prisma.InventoryInclude;
 
 function toInventory(

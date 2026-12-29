@@ -47,3 +47,13 @@ frei, **Mitnutzer** ist die Installation bzw. Person, die es mitbenutzt.
 | V23 | Kein Drucker-Zugangscode im Paket; die Cloud-Kennung nur bei gemeinsamem Bambu-Konto | erfüllt | `tests/security/transfers.test.ts` |
 | V24 | Zurückkehrende Spulen beleben ihren alten Eintrag, nur mit Bearbeiten-Recht in dessen Lager | erfüllt | `tests/security/transfers.test.ts` |
 | V25 | Nach dem Wiederherstellen einer Sicherung bleiben alle Verbindungen aus, bis ein Admin sie einschaltet | erfüllt | `tests/integration/restoreService.test.ts` |
+
+## Oberfläche
+
+| ID | Anforderung | Status | Test |
+|---|---|---|---|
+| V26 | Der Lager-Umschalter zeigt die Lager verbundener Installationen getrennt nach Installation; ist sie nicht erreichbar, erscheinen wieder die eigenen | erfüllt | `tests/unit/connectionsUi.test.tsx` |
+| V27 | Umgeleitet werden nur die Aufrufe der Lager- bzw. Wunschlisten-Seiten; Einstellungen und Konto bleiben immer bei der eigenen Installation | erfüllt | `tests/unit/apiPath.test.ts` |
+| V28 | Bei fremden Lagern und Listen ist nur bedienbar, was freigegeben ist (belegte Fächer, fremde Wünsche, Bestellliste beim Gastgeber) | erfüllt | `tests/unit/connectionsUi.test.tsx` |
+| V29 | Abgegebene Spulen heißen „abgegeben", lassen sich nicht wiederherstellen und zählen nicht zum Bestand des Lagers | erfüllt | `tests/unit/connectionsUi.test.tsx`, `tests/security/transfers.test.ts` |
+| V30 | Eine Umzugsdatei wird vor dem Einspielen geprüft; fremde Dateien und eingeschleuste Fotos werden abgewiesen | erfüllt | `tests/unit/connectionsUi.test.tsx` |

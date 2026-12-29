@@ -30,6 +30,6 @@ export function summarizeSelection(spools: readonly SpoolWithRelations[], select
     hidden: chosen.filter((spool) => !shown.has(spool.id)).length,
     openable: chosen.filter((spool) => !spool.openedAt),
     archivable: chosen.filter((spool) => !spool.archivedAt),
-    restorable: chosen.filter((spool) => spool.archivedAt)
+    restorable: chosen.filter((spool) => spool.archivedAt && spool.archiveReason !== "TRANSFERRED")
   };
 }

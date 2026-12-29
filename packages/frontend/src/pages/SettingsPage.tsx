@@ -8,6 +8,8 @@ import { BackupManager } from "../components/BackupManager.js";
 import { AuditLogView } from "../components/AuditLogView.js";
 import { InventorySettings } from "../components/InventorySettings.js";
 import { MaterialProfileSettings } from "../components/MaterialProfileSettings.js";
+import { ConnectionsSettings } from "../components/connections/ConnectionsSettings.js";
+import { TransferSettings } from "../components/connections/TransferSettings.js";
 import { useAccess } from "../hooks/useAccess.js";
 import type { Settings } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
@@ -17,12 +19,14 @@ import { GeneralSettingsSection } from "../components/settings/GeneralSettingsSe
 import { SmtpSettingsSection } from "../components/settings/SmtpSettingsSection.js";
 import { UserManagementSection } from "../components/settings/UserManagementSection.js";
 
-type SettingsTab = "konto" | "lager" | "benutzer" | "filamente" | "system" | "protokoll";
+type SettingsTab = "konto" | "lager" | "verbindungen" | "benutzer" | "filamente" | "system" | "protokoll";
 
 // area: Lager und Filament-Stammdaten gibt es nur mit Freigabe der Filamentverwaltung
 const TABS: { key: SettingsTab; labelKey: string; adminOnly: boolean; area: "filament" | null }[] = [
   { key: "konto", labelKey: "settings.tabAccount", adminOnly: false, area: null },
   { key: "lager", labelKey: "settings.tabInventories", adminOnly: false, area: "filament" },
+  // Umziehen koennen alle mit eigenen Lagern, Verbindungen verwalten nur Admins
+  { key: "verbindungen", labelKey: "settings.tabConnections", adminOnly: false, area: "filament" },
   { key: "benutzer", labelKey: "settings.tabUsers", adminOnly: true, area: null },
   { key: "filamente", labelKey: "settings.tabFilaments", adminOnly: true, area: "filament" },
   { key: "system", labelKey: "settings.tabSystem", adminOnly: true, area: null },
@@ -82,6 +86,12 @@ export function SettingsPage(): React.JSX.Element {
       )}
       {active.key === "konto" && <OwnAccountSection />}
       {active.key === "lager" && <InventorySettings />}
+      {active.key === "verbindungen" && (
+        <div className="flex flex-col gap-4">
+          {isAdmin && <ConnectionsSettings />}
+          <TransferSettings />
+        </div>
+      )}
       {active.key === "benutzer" && <UserManagementSection />}
       {active.key === "filamente" && (
         <div className="flex flex-col gap-4">

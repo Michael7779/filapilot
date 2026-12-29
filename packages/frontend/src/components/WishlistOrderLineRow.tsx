@@ -13,6 +13,8 @@ import type { BulkPatch } from "./WishlistOrderView.js";
 interface WishlistOrderLineRowProps {
   line: WishlistOrderLine<WishlistItem>;
   canEdit: (item: WishlistItem) => boolean;
+  // Welche Wuensche der Position man aendern darf (Auswahl, Status, Preis, Lieferform)
+  canManage?: (item: WishlistItem) => boolean;
   // Richtpreis des Materials passend zur Lieferform der Position (Spule oder Nachfuellung)
   suggestionCents: number | null;
   onBulk: (ids: string[], patch: BulkPatch) => void;
@@ -32,10 +34,11 @@ function toStatus(value: string): WishlistStatus | null {
 
 // Eine Position der Bestellliste: gleiche Wuensche mehrerer Personen (gleicher Hersteller, gleiches Material, gleiche
 // Farbe) sind zusammengefasst. Auswahl, Status und Preis gelten fuer alle zugehoerigen Wuensche auf einmal.
-export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, onEdit, onRemove }: WishlistOrderLineRowProps): React.JSX.Element {
+export function WishlistOrderLineRow({ line, canEdit, canManage = () => true, suggestionCents, onBulk, onEdit, onRemove }: WishlistOrderLineRowProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const checkbox = useRef<HTMLInputElement>(null);
-  const ids = line.items.map((item) => item.id);
+  const ids = line.items.filter(canManage).map((item) => item.id);
+  const locked = ids.length === 0;
   const isAccessory = line.kind === "ACCESSORY";
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
       <input
         ref={checkbox}
         type="checkbox"
+        disabled={locked}
         checked={line.selection === "all"}
         aria-label={t("wishlist.order.select", { title: line.title })}
         onChange={(event) => onBulk(ids, { inOrder: event.target.checked })}
@@ -98,7 +102,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
             </li>
           ))}
         </ul>
-        {line.selection !== "none" && (
+        {ids.length === line.items.length && line.selection !== "none" && (
           <WishlistPriceField
             label={t(isAccessory ? "wishlist.price.labelPiece" : "wishlist.price.label")}
             quantity={line.selectedQuantity}
@@ -111,6 +115,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
       </div>
       {!isAccessory && (
         <select
+          disabled={locked}
           value={line.delivery}
           aria-label={t("wishlist.delivery.label")}
           onChange={(event) => {
@@ -134,6 +139,7 @@ export function WishlistOrderLineRow({ line, canEdit, suggestionCents, onBulk, o
         </select>
       )}
       <select
+        disabled={locked}
         value={line.status}
         aria-label={t("wishlist.statusLabel")}
         onChange={(event) => {

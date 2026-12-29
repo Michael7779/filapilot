@@ -7,6 +7,7 @@ import { SpoolListDetail } from "./SpoolListDetail.js";
 import { SpoolListSiblings } from "./SpoolListSiblings.js";
 import { SpoolListSortBar } from "./SpoolListSortBar.js";
 import { ColorDot, WeightBar, type SpoolSelection, type SpoolViewProps } from "./SpoolViews.js";
+import { archivedLabelKey } from "../lib/archivedLabel.js";
 
 const headClass = "whitespace-nowrap px-3 py-2 text-left text-xs font-medium text-[var(--color-text-secondary)]";
 
@@ -24,7 +25,7 @@ function SortIcon({ direction }: { direction: "asc" | "desc" | null }): React.JS
 
 function statusKey(spool: SpoolWithRelations): string {
   if (spool.archivedAt) {
-    return spool.archiveReason === "CLOUD_REMOVED" ? "spools.archivedCloud" : "spools.archived";
+    return archivedLabelKey(spool.archiveReason);
   }
   return spool.openedAt ? "spools.list.active" : "spools.unopened";
 }

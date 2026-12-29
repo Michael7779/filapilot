@@ -143,6 +143,8 @@ describe("Spulen in eine andere Installation verschieben - Negativ-Tests", () =>
     const gone = await spool();
     assert.equal(gone.archiveReason, "TRANSFERRED");
     assert.ok(gone.archivedAt);
+    // Abgegebenes zaehlt nicht mehr im Bestand des Lagers
+    assert.equal((await get("/api/inventories", owner)).body.data[0].spoolCount, 1);
     assert.equal((await post(`/api/spools/${spoolId}/unarchive`, owner)).status, 409);
     assert.equal((await post("/api/spools/bulk/state", owner, { inventoryId: source, spoolIds: [spoolId], action: "unarchive" })).status, 409);
     assert.equal((await post(`/api/transfers/${id}/complete`, owner)).status, 409);

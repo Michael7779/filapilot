@@ -50,7 +50,8 @@ function useBackupSignal(isAdmin: boolean): BackupSignal | null {
 // Gemerkte Bambu-Cloud-Verbindungen des gewaehlten Lagers (bei "Alle Lager": aller eigenen Lager). Die Route verlangt mindestens
 // die Betrachter-Rolle im Lager, ein Lager ohne Zugriff wird serverseitig abgewiesen und hier ausgelassen.
 function useBambuSignals(selectedId: string | null): InventoryBambuSignal[] {
-  const inventories = useInventoryStore((state) => state.inventories);
+  // Den Cloud-Abgleich einer verbundenen Installation ueberwacht deren Besitzer selbst
+  const inventories = useInventoryStore((state) => state.ownInventories);
   const [signals, setSignals] = useState<InventoryBambuSignal[]>([]);
   useEffect(() => {
     const targets = inventories.filter((inventory) => selectedId === ALL_INVENTORIES || inventory.id === selectedId);

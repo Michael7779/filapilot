@@ -12,6 +12,7 @@ import type {
 } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { fetchSpoolFormDefaults } from "../lib/spoolPhoto.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 
 // Alles, was die Spulenseite vom Server laedt (samt Bambu-Verbindung des Lagers), und das Anlegen neuer Katalog-Eintraege.
 export function useSpoolPageData(selectedId: string | null, showArchived: boolean) {
@@ -70,7 +71,8 @@ export function useSpoolPageData(selectedId: string | null, showArchived: boolea
   }, [load]);
 
   const loadConnection = useCallback(async () => {
-    if (!selectedId || selectedId === "all") {
+    // Der Cloud-Abgleich eines Lagers aus einer verbundenen Installation bleibt bei deren Besitzer
+    if (!selectedId || selectedId === "all" || useInventoryStore.getState().remote) {
       return;
     }
     try {

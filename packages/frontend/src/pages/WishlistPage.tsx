@@ -17,6 +17,9 @@ import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { deliverableWishes, shopInfoOfItem } from "../lib/wishlistAvailability.js";
 import { STATUS_ORDER } from "../lib/wishlistStatus.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+import { useGroupOrder, type GroupOrder } from "../hooks/useGroupOrder.js";
+import { GroupOrderBar } from "../components/groupOrder/GroupOrderBar.js";
+import { WishlistGroupDialogs, type GroupDialog } from "../components/groupOrder/WishlistGroupDialogs.js";
 import { WishlistClearActions } from "../components/WishlistClearActions.js";
 import { WishlistAvailabilityBar } from "../components/WishlistAvailabilityBar.js";
 import { WishlistFilterBar } from "../components/WishlistFilterBar.js";
@@ -36,7 +39,16 @@ function withCost(costs: readonly WishlistOrderCost[], saved: WishlistOrderCost)
 // Status setzen; Titel/Notiz/Menge aendern oder loeschen darf nur, wer den Eintrag hinzugefuegt hat, oder ein Admin.
 // Die Bestellliste ist dieselbe Liste, nach Hersteller gruppiert, mit Auswahl (inOrder) fuer die tatsaechliche Bestellung.
 export function WishlistPage(): React.JSX.Element {
+  const order = useGroupOrder("filamentOrder");
+  // Je Liste neu aufgebaut, damit nichts von der anderen stehen bleibt
+  return <WishlistContent key={order.group?.connectionId ?? "own"} order={order} />;
+}
+
+function WishlistContent({ order }: { order: GroupOrder }): React.JSX.Element {
   const { t } = useTranslation();
+  // Sammelbestellung bei einer Verbindung: man ist dort Gast, mit oder ohne "mitverwalten"
+  const group = order.group;
+  const [groupDialog, setGroupDialog] = useState<GroupDialog>(null);
   const user = useAuthStore((state) => state.user);
   const [items, setItems] = useState<WishlistItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,8 +81,16 @@ export function WishlistPage(): React.JSX.Element {
     apiRequest<BambuShopState>("/wishlist/availability").then(setShop).catch(() => setShop(null));
   }, []);
 
+  const isAdmin = !group && user?.role === "ADMIN";
+  const manages = !group || group.me.filamentOrderManage;
+
   function canEditContent(item: WishlistItem): boolean {
-    return user?.role === "ADMIN" || user?.id === item.addedByUserId;
+    return isAdmin || (group ? group.me.userId : user?.id) === item.addedByUserId;
+  }
+
+  // Status, Auswahl und Preis: Gaeste ohne "mitverwalten" nur bei eigenen Wuenschen
+  function canManage(item: WishlistItem): boolean {
+    return manages || group?.me.userId === item.addedByUserId;
   }
 
   // Fehler bei Aktionen anzeigen statt sie zu verschlucken
@@ -199,9 +219,14 @@ export function WishlistPage(): React.JSX.Element {
         <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.hint")}</p>
       </div>
 
+      <GroupOrderBar
+        order={order}
+        action={{ label: t(group ? "groupOrder.takeover" : "groupOrder.sendAction"), onClick: () => setGroupDialog(group ? "takeover" : "send") }}
+      />
+
       <WishlistTabBar tab={tab} setTab={setTab} orderCount={orderCount} startAdd={startAdd} />
 
-      {formOpen && <WishlistForm editing={editing} onSaved={async () => { closeForm(); await load(); }} onClose={closeForm} />}
+      {formOpen && <WishlistForm ownOnly={group !== null} editing={editing} onSaved={async () => { closeForm(); await load(); }} onClose={closeForm} />}
 
       {items && items.length > 0 && tab !== "settlement" && <WishlistFilterBar items={items} filter={filter} onChange={setFilter} />}
 
@@ -211,7 +236,7 @@ export function WishlistPage(): React.JSX.Element {
       {items && items.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.empty")}</p>}
       {items && items.length > 0 && tab !== "settlement" && visible.length === 0 && <p className="text-sm text-[var(--color-text-secondary)]">{t("wishlist.filter.noMatch")}</p>}
 
-      {tab === "list" && items && items.length > 0 && (
+      {!group && tab === "list" && items && items.length > 0 && (
         <WishlistAvailabilityBar
           state={shop}
           busy={shopBusy}
@@ -224,9 +249,9 @@ export function WishlistPage(): React.JSX.Element {
 
       {tab === "list" && (
         <WishlistClearActions
-          isAdmin={user?.role === "ADMIN"}
+          isAdmin={isAdmin}
           total={items?.length ?? 0}
-          done={doneCount}
+          done={manages ? doneCount : 0}
           onClearDone={() => void clearList("done")}
           onClearAll={() => void clearList("all")}
         />
@@ -239,6 +264,7 @@ export function WishlistPage(): React.JSX.Element {
               key={item.id}
               item={item}
               canEdit={canEditContent(item)}
+              canManage={canManage(item)}
               showInOrderBadge
               shopInfo={shopInfoOfItem(item, shop)}
               onStatus={(entry, status) => void patchItem(entry, { status })}
@@ -249,7 +275,7 @@ export function WishlistPage(): React.JSX.Element {
         </ul>
       )}
 
-      {tab === "order" && (
+      {!group && tab === "order" && (
         <button type="button" onClick={() => setImportOpen(true)} className="self-start rounded-lg border px-3 py-1.5 text-sm font-medium" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
           {t("wishlist.orderImport.button")}
         </button>
@@ -263,6 +289,9 @@ export function WishlistPage(): React.JSX.Element {
           materials={materials}
           shop={shop}
           canEdit={canEditContent}
+          canManage={canManage}
+          canManageCosts={manages}
+          canStock={!group}
           onCosts={(manufacturerId, shipping, discount) => void saveCosts(manufacturerId, shipping, discount)}
           onStocked={(result) => void handleStocked(result)}
           onBulk={(ids, patch) => void bulk(ids, patch)}
@@ -275,9 +304,10 @@ export function WishlistPage(): React.JSX.Element {
         <WishlistSettlementView
           items={items}
           costs={costs}
-          actions={{ isAdmin: user?.role === "ADMIN", onStocked: (result) => void handleStocked(result), onCompleted: (deleted) => void handleCompleted(deleted) }}
+          actions={group ? undefined : { isAdmin, onStocked: (result) => void handleStocked(result), onCompleted: (deleted) => void handleCompleted(deleted) }}
         />
       )}
+      <WishlistGroupDialogs dialog={groupDialog} order={order} items={items ?? []} onClose={() => setGroupDialog(null)} onDone={() => void load()} />
     </div>
   );
 }

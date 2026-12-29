@@ -1,6 +1,9 @@
 # Entwurf: Mehrere FilaPilot-Installationen verbinden
 
-Stand: **Vorschlag vom 2026-12-29, noch nicht abgestimmt, nichts davon ist gebaut.** Grundlage ist der Code von Version 0.84.1.
+Stand: **umgesetzt mit Version 0.85.0** (Vorschlag vom 2026-12-29 auf Grundlage von 0.84.1, Entscheidungen in Abschnitt 14).
+Die Anforderungen stehen in [docs/requirements/verbindungen.md](../requirements/verbindungen.md), die Bedienung in der
+[Installationsanleitung](../installation/synology.md). Geprüft mit zwei Installationen auf einem Rechner; ein Test mit zwei
+echten DiskStations und einem echten Drucker steht noch aus.
 
 ## 1. Ziel
 
@@ -76,7 +79,7 @@ der Abrechnung nicht zweimal auftaucht.
 | Drucker dieses Lagers | ja oder nein |
 | Kamerabild | ja oder nein, Standard **nein** |
 | Kammerlicht | ja oder nein, Standard nein |
-| Sammelbestellung Filament | ja oder nein |
+| Sammelbestellung Filament | ja oder nein, zusätzlich „mitverwalten" (Status, Preise, Versand) |
 | Sammelbestellung SizzleBrothers | ja oder nein |
 
 Jede Freigabe und jede ganze Verbindung lässt sich jederzeit beenden.
@@ -183,7 +186,7 @@ Zwei Wege, gleicher Inhalt:
 
 - **Per Datei:** herunterladen, weitergeben, in der anderen Installation hochladen. Braucht keine Netzverbindung zwischen den
   DiskStations. Die Datei ließe sich in zwei verschiedene Installationen einspielen, die Sperre gilt nur je Empfänger.
-- **Über die Verbindung:** direkt, mit Bestätigung auf beiden Seiten.
+- **Über die Verbindung:** direkt, mit Bestätigung auf beiden Seiten. Nur Admins.
 
 ### Was mitgeht
 
@@ -270,7 +273,8 @@ Die Lager-Rollen selbst laufen über die vorhandene Tabelle der Mitgliedschaften
   Versionsnummer, wird nur ergänzt und meldet verständlich „bitte zuerst aktualisieren“.
 - **Sicherung und Wiederherstellung:** Eine alte Sicherung könnte beendete Freigaben wieder aufleben lassen oder eine
   abgegebene Spule zurückbringen. Nach einer Wiederherstellung bleiben deshalb alle Verbindungen aus, bis ein Admin sie
-  bestätigt, und Übergaben werden mit der Gegenseite abgeglichen.
+  einschaltet. Einen automatischen Abgleich früherer Übergaben gibt es nicht: Tauchen abgegebene Spulen wieder auf,
+  verschiebt man sie erneut per Datei und schließt ab, ohne die Datei einzuspielen.
 - **Umzug auf eine neue DiskStation:** Verbindungsschlüssel sind wie das E-Mail-Passwort an die alte Installation gebunden,
   Verbindungen werden neu eingerichtet. Ändert sich die Adresse, muss sie bei den Mitnutzern geändert werden.
 - **Löschen:** Wird beim Gastgeber ein Lager, ein Gastkonto oder eine Verbindung gelöscht, sieht der Mitnutzer „nicht mehr
@@ -282,23 +286,12 @@ Die Lager-Rollen selbst laufen über die vorhandene Tabelle der Mitgliedschaften
 
 ## 13. Reihenfolge
 
-Jede Stufe ist ein eigenes Release und für sich benutzbar.
+Alles erscheint gemeinsam in Version 0.85.0, ohne Zwischen-Releases.
 
-| Stufe | Inhalt | Umfang |
-|---|---|---|
-| 0 | Gastkonto und Zugriff von außen ausprobieren (Abschnitt 2) | ohne Code |
-| 1 | Verbindung herstellen, Lager und Drucker **ansehen**, Kamerabild | groß |
-| 2 | Fremdes Lager bearbeiten, wiegen, AMS, Kammerlicht | mittel |
-| 3 | Sammelbestellung Filament und SizzleBrothers, Übernahme ins eigene Lager | groß |
-| 4 | Spulen und Lager verschieben, per Datei und über die Verbindung | mittel bis groß |
+## 14. Entscheidungen
 
-Stufe 4 hängt für den Weg per Datei von keiner anderen ab und kann vorgezogen werden.
-
-## 14. Entscheidungen vor dem Bau
-
-1. **Sammelbestellung:** ein Gastgeber mit gemeinsamer Liste (Empfehlung) oder weiterhin getrennte Listen mit Abgleich?
-2. **Erreichbarkeit:** Haben die beteiligten Anschlüsse eine öffentliche IPv4-Adresse? Wenn nicht, muss vor Stufe 1 der Weg
-   über ein privates Netz geprüft werden.
-3. **Eigene Spulen im fremden Drucker** mit Verbrauch in der eigenen Installation: gebraucht? Empfehlung: erst einmal nicht.
-4. **Kaufpreise** im geteilten Lager sichtbar? Empfehlung: ja, ohne eigenen Schalter.
-5. **Reihenfolge:** wie in Abschnitt 13 (Empfehlung) oder das Verschieben zuerst?
+1. **Sammelbestellung:** ein Gastgeber mit gemeinsamer Liste, kein Abgleich getrennter Listen.
+2. **Erreichbarkeit:** noch offen, weil es noch keine zweite Installation gibt. Vor dem ersten Verbinden an den echten
+   Anschlüssen prüfen (Abschnitt 3). Der Weg per Datei geht in jedem Fall.
+3. **Eigene Spulen im fremden Drucker** mit Verbrauch in der eigenen Installation: nicht gebaut.
+4. **Kaufpreise** im geteilten Lager sind sichtbar.

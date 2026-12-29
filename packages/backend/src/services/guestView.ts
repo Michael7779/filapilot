@@ -9,7 +9,7 @@ import { accessibleInventoryIds } from "./inventoryAccess.js";
 
 type Viewer = Pick<User, "id" | "role" | "isGuest">;
 
-export async function printersFor(user: Viewer, printers: PrinterPublic[]): Promise<PrinterPublic[]> {
+export async function printersFor(user: Viewer, printers: PrinterPublic[], camera: boolean): Promise<PrinterPublic[]> {
   if (!user.isGuest) {
     return printers;
   }
@@ -18,6 +18,8 @@ export async function printersFor(user: Viewer, printers: PrinterPublic[]): Prom
     ...printer,
     ipAddress: null,
     cameraIpAddress: null,
+    // Ohne Freigabe zeigt die Karte gar kein Kamerafeld
+    hasCamera: camera && printer.hasCamera,
     serialNumber: "",
     inventoryName: visible.has(printer.inventoryId) ? printer.inventoryName : "",
     sharedInventoryIds: printer.sharedInventoryIds.filter((id) => visible.has(id))

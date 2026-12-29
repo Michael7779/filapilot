@@ -18,12 +18,13 @@ function toProxyRequest(req: Request): ProxyRequest {
   const image = Buffer.isBuffer(raw);
   const body = image ? raw : JSON.stringify(raw ?? {});
   const withBody = WITH_BODY.has(req.method);
+  const contentType = image ? String(req.headers["content-type"]) : "application/json";
   return {
     method: req.method,
     path,
     query: query.length > 0 ? `?${query.join("?")}` : "",
     body: withBody ? body : undefined,
-    contentType: withBody ? (image ? String(req.headers["content-type"]) : "application/json") : undefined
+    contentType: withBody ? contentType : undefined
   };
 }
 

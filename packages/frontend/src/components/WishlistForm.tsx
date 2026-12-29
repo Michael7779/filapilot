@@ -24,7 +24,7 @@ import { WISHLIST_INPUT_CLASS, DELIVERY_OPTIONS, toDelivery, type WishlistFormPr
 
 // Dialog zum Hinzufuegen bzw. (wenn `editing` gesetzt ist) Aendern eines Wunsches. Wird nur eingehaengt, solange er offen ist;
 // ESC und "Abbrechen" schliessen ihn ohne zu speichern.
-export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): React.JSX.Element {
+export function WishlistForm({ editing, onSaved, onClose, ownOnly = false }: WishlistFormProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const myId = useAuthStore((state) => state.user?.id ?? null);
   // Bisheriger Besitzer: beim Bearbeiten der eingetragene, beim Anlegen man selbst
@@ -279,7 +279,7 @@ export function WishlistForm({ editing, onSaved, onClose }: WishlistFormProps): 
             {t("wishlist.note")}
             <input type="text" value={note} onChange={(event) => setNote(event.target.value)} className={WISHLIST_INPUT_CLASS} />
           </label>
-          <WishlistPersonSelect people={people} value={wisherId} formerName={editing?.addedByName ?? null} onChange={setWisherId} className={WISHLIST_INPUT_CLASS} />
+          <WishlistPersonSelect people={ownOnly ? [] : people} value={wisherId} formerName={editing?.addedByName ?? null} onChange={setWisherId} className={WISHLIST_INPUT_CLASS} />
         </div>
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
         <div className="flex justify-end gap-2">

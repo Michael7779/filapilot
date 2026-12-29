@@ -8,6 +8,24 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.85.0] - 2026-12-29
+
+### Hinzugefuegt
+- Du kannst dein FilaPilot mit anderen FilaPilot-Installationen verbinden (Einstellungen → Verbindungen): Eine Seite erzeugt einen Einladungscode, die andere gibt ihn ein.
+- Ein Lager lässt sich für eine Person in der anderen Installation freigeben, zum Ansehen oder Bearbeiten, auf Wunsch mit Drucker, AMS-Fächern, Kamerabild und Kammerlicht. Du legst jede Freigabe einzeln fest und kannst sie jederzeit beenden.
+- Sammelbestellungen über mehrere Installationen: Auf der Wunschliste und bei SizzleBrothers wechselst du zwischen deiner Liste und der gemeinsamen, schickst eigene Wünsche dorthin und übernimmst die gelieferten Spulen in dein Lager.
+- Spulen und ganze Lager kannst du in eine andere Installation verschieben, über die Verbindung oder per Datei, mit Fotos und auf Wunsch mit Verbrauchsverlauf und Drucker.
+
+### Geändert
+- Abgegebene Spulen und Drucker zählen nicht mehr zum Bestand eines Lagers. Im Archiv steht bei den Spulen „abgegeben“.
+
+### Behoben
+- Auf der Seite mit den Zusatzfeldern erscheint bei einem Ladefehler jetzt ein verständlicher Text.
+
+### Hinweis zum Update
+- Die Datenbank bekommt neue Tabellen und Spalten; die Update-Aufgabe erledigt das selbst, es geht nichts verloren.
+- Wer Lager oder Drucker für andere freigeben will, braucht den Zugriff von außen über https (Installationsanleitung, Teil F).
+
 ## [0.84.1] - 2026-12-29
 
 ### Geändert

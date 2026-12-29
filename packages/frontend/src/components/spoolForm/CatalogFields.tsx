@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Manufacturer, Material } from "@filapilot/shared";
 import { sortAlphabetically } from "../../lib/sortAlphabetically.js";
 import type { useNewCatalogEntries } from "../../hooks/useNewCatalogEntries.js";
+import { useInventoryStore } from "../../stores/useInventoryStore.js";
 import { LABEL_CLASS, SELECT_CLASS, SMALL_INPUT_CLASS } from "./formClasses.js";
 
 interface CatalogFieldsProps {
@@ -24,6 +25,8 @@ export function CatalogFields(props: CatalogFieldsProps): React.JSX.Element {
   const { showNewMaterial, setShowNewMaterial, newMaterial, setNewMaterial } = entries;
   const { showNewManufacturer, setShowNewManufacturer, newManufacturerName, setNewManufacturerName } = entries;
   const { t, i18n } = useTranslation();
+  // Stammdaten einer verbundenen Installation pflegt deren Besitzer
+  const canCreate = useInventoryStore((state) => state.remote === null);
   return (
     <>
         <label className={LABEL_CLASS}>
@@ -43,13 +46,15 @@ export function CatalogFields(props: CatalogFieldsProps): React.JSX.Element {
           </select>
         </label>
 
-        <button
-          type="button"
-          onClick={() => setShowNewManufacturer((value) => !value)}
-          className="self-start text-xs font-medium text-[var(--accent)]"
-        >
-          {t("spools.newManufacturerToggle")}
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setShowNewManufacturer((value) => !value)}
+            className="self-start text-xs font-medium text-[var(--accent)]"
+          >
+            {t("spools.newManufacturerToggle")}
+          </button>
+        )}
 
         {showNewManufacturer && (
           <input
@@ -92,13 +97,15 @@ export function CatalogFields(props: CatalogFieldsProps): React.JSX.Element {
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={() => setShowNewMaterial((value) => !value)}
-          className="self-start text-xs font-medium text-[var(--accent)]"
-        >
-          {t("spools.newMaterialToggle")}
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setShowNewMaterial((value) => !value)}
+            className="self-start text-xs font-medium text-[var(--accent)]"
+          >
+            {t("spools.newMaterialToggle")}
+          </button>
+        )}
 
         {showNewMaterial && (
           <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] p-3">

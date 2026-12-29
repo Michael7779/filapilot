@@ -1,5 +1,6 @@
-import { catalogColorFor, type SpoolWithRelations, type WishlistDelivery } from "@filapilot/shared";
-import { apiRequest } from "./api.js";
+import { catalogColorFor, type Manufacturer, type Material, type SpoolWithRelations, type WishlistDelivery } from "@filapilot/shared";
+import { apiRequest, localApiRequest } from "./api.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 
 // Die Lieferform kennt man nur bei einer ungeoeffneten Spule; bei einer angebrochenen bleibt sie offen (egal).
 function wishlistDeliveryOf(spool: SpoolWithRelations): WishlistDelivery {
@@ -7,6 +8,21 @@ function wishlistDeliveryOf(spool: SpoolWithRelations): WishlistDelivery {
     return "ANY";
   }
   return spool.isRefill ? "REFILL" : "SPOOL";
+}
+
+const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// Die Spule aus einer verbundenen Installation traegt deren Kennungen. Der Wunsch kommt in die eigene Liste, deshalb zaehlen die
+// Namen; was es hier nicht gibt, bleibt leer (der Titel nennt es trotzdem).
+async function ownCatalogIds(spool: SpoolWithRelations): Promise<{ manufacturerId: string | null; materialId: string | null }> {
+  if (!useInventoryStore.getState().remote) {
+    return { manufacturerId: spool.manufacturerId, materialId: spool.materialId };
+  }
+  const [manufacturers, materials] = await Promise.all([localApiRequest<Manufacturer[]>("/manufacturers"), localApiRequest<Material[]>("/materials")]);
+  const manufacturerId = manufacturers.find((entry) => sameName(entry.name, spool.manufacturerName))?.id ?? null;
+  const fitting = materials.filter((entry) => sameName(entry.name, spool.materialName) && (entry.manufacturerId === null || entry.manufacturerId === manufacturerId));
+  const material = fitting.find((entry) => entry.manufacturerId !== null) ?? fitting[0];
+  return { manufacturerId, materialId: manufacturerId ? (material?.id ?? null) : null };
 }
 
 export async function addSpoolToWishlist(spool: SpoolWithRelations): Promise<void> {
@@ -17,8 +33,7 @@ export async function addSpoolToWishlist(spool: SpoolWithRelations): Promise<voi
     method: "POST",
     body: JSON.stringify({
       title: `${spool.manufacturerName} ${spool.materialName} ${colorName}`,
-      manufacturerId: spool.manufacturerId,
-      materialId: spool.materialId,
+      ...(await ownCatalogIds(spool)),
       colorName,
       colorHex: catalogColor?.hex ?? spool.colorHex,
       delivery: wishlistDeliveryOf(spool)

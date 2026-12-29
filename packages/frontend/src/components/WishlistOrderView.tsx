@@ -32,6 +32,10 @@ interface WishlistOrderViewProps {
   // Stand der Lieferbarkeit im Shop (Preisvorschlag fuer Zubehoer); ohne ihn gibt es keinen
   shop: BambuShopState | null;
   canEdit: (item: WishlistItem) => boolean;
+  // Sammelbestellung bei einer Verbindung: was man aendern darf, ob Versand und Bestand dazugehoeren
+  canManage?: (item: WishlistItem) => boolean;
+  canManageCosts?: boolean;
+  canStock?: boolean;
   onBulk: (ids: string[], patch: BulkPatch) => void;
   onCosts: (manufacturerId: string, shippingCents: number, discountCents: number) => void;
   // Aus Wuenschen der Bestellliste wurden Spulen im Bestand angelegt (oder es wurde nichts angelegt)
@@ -53,7 +57,11 @@ const GROUP_BUTTON_CLASS = "rounded-lg border border-[var(--color-border)] px-2.
 // Bestellliste der Sammelbestellung: alle Wuensche aller Nutzer, nach Hersteller gruppiert, gleiche Wuensche zu einer
 // Position zusammengefasst. Per Checkbox waehlt man aus, was wirklich bestellt wird; der Status ist derselbe wie in der
 // Wunschliste (eine Aenderung gilt fuer beide Ansichten).
-export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBulk, onCosts, onStocked, onEdit, onRemove }: WishlistOrderViewProps): React.JSX.Element {
+const everyItem = (): boolean => true;
+
+export function WishlistOrderView(props: WishlistOrderViewProps): React.JSX.Element {
+  const { items, costs, materials, shop, canEdit, onBulk, onCosts, onStocked, onEdit, onRemove } = props;
+  const { canManage = everyItem, canManageCosts = true, canStock = true } = props;
   const { t, i18n } = useTranslation();
   const [onlySelected, setOnlySelected] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
@@ -108,7 +116,7 @@ export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBu
           <p className="text-xs text-[var(--color-text-muted)]">{t("wishlist.order.hint")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {stockable > 0 && (
+          {canStock && stockable > 0 && (
             <button type="button" onClick={() => setStockOpen(true)} className="rounded-lg border px-3 py-1.5 text-sm font-medium" style={{ color: "var(--accent)", borderColor: "var(--accent)" }}>
               {t("wishlist.stock.button", { count: stockable })}
             </button>
@@ -125,8 +133,9 @@ export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBu
       )}
 
       {groups.map((group) => {
-        const selected = group.items.filter((item) => item.inOrder);
-        const unselectedIds = group.items.filter((item) => !item.inOrder).map((item) => item.id);
+        const manageable = group.items.filter(canManage);
+        const selected = manageable.filter((item) => item.inOrder);
+        const unselectedIds = manageable.filter((item) => !item.inOrder).map((item) => item.id);
         const toOrderIds = selected.filter((item) => item.status !== "ORDERED").map((item) => item.id);
         const toDoneIds = selected.filter((item) => item.status !== "DONE").map((item) => item.id);
         const selectedLines = group.lines.filter((line) => line.selection !== "none").length;
@@ -154,7 +163,7 @@ export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBu
                 </button>
               </div>
             </div>
-            {group.manufacturerId && group.selectedCount > 0 && (
+            {canManageCosts && group.manufacturerId && group.selectedCount > 0 && (
               <WishlistGroupCosts
                 cost={costs.find((entry) => entry.manufacturerId === group.manufacturerId)}
                 onSave={(shipping, discount) => onCosts(group.manufacturerId ?? "", shipping, discount)}
@@ -166,6 +175,7 @@ export function WishlistOrderView({ items, costs, materials, shop, canEdit, onBu
                   key={line.key}
                   line={line}
                   canEdit={canEdit}
+                  canManage={canManage}
                   suggestionCents={line.kind === "ACCESSORY" ? accessoryShopPrice(line.items, shop) : suggestedPrice(materials.find((material) => material.id === line.items[0]?.materialId), line.delivery)}
                   onBulk={requestBulk}
                   onEdit={onEdit}

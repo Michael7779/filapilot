@@ -7,6 +7,9 @@ import { EMPTY_SIZZLE_FILTER, matchesSizzleFilter, type SizzleWishFilter } from 
 import { sizzleOrderActions } from "../lib/sizzleOrderFinish.js";
 import { sortAlphabetically } from "../lib/sortAlphabetically.js";
 import { useAuthStore } from "../stores/useAuthStore.js";
+import { useGroupOrder, type GroupOrder } from "../hooks/useGroupOrder.js";
+import { GroupOrderBar } from "../components/groupOrder/GroupOrderBar.js";
+import { SendSizzleDialog } from "../components/groupOrder/SendSizzleDialog.js";
 import { useSizzleRefresh } from "../hooks/useSizzleRefresh.js";
 import { SizzleFilterBar } from "../components/SizzleFilterBar.js";
 import { SizzleCatalogModal } from "../components/SizzleCatalogModal.js";
@@ -22,7 +25,16 @@ type SizzleTab = "list" | "order" | "settlement";
 // SizzleBrothers-Sammelbestellung: Wunschliste (alle sehen, wer was moechte), Bestellliste (gewaehlte Produkte mit aenderbarem
 // Preis, z.B. wegen eines Rabatts) und Abrechnung je Person. Die Produkte samt Bild und Preis kommen aus dem Shop.
 export function SizzlePage(): React.JSX.Element {
+  const order = useGroupOrder("sizzleOrder");
+  // Je Liste neu aufgebaut, damit nichts von der anderen stehen bleibt
+  return <SizzleContent key={order.group?.connectionId ?? "own"} order={order} />;
+}
+
+function SizzleContent({ order }: { order: GroupOrder }): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  // Sammelbestellung bei einer Verbindung: eigene Wuensche pflegen, den Rest macht der Gastgeber
+  const group = order.group;
+  const [sending, setSending] = useState(false);
   const user = useAuthStore((state) => state.user);
   const [wishes, setWishes] = useState<SizzleWish[] | null>(null);
   const [cost, setCost] = useState<SizzleOrderCost>({ shippingCents: 0, discountCents: 0, discountBp: 0 });
@@ -67,8 +79,11 @@ export function SizzlePage(): React.JSX.Element {
   useEffect(() => {
     void loadWishes();
     void loadCatalog();
-    void startRefresh(true);
-  }, [loadWishes, loadCatalog, startRefresh]);
+    // Den Katalog der anderen Installation gleicht sie selbst ab
+    if (!group) {
+      void startRefresh(true);
+    }
+  }, [loadWishes, loadCatalog, startRefresh, group === null]);
 
   // Fehler bei Aktionen anzeigen statt sie zu verschlucken; im Auswahldialog dort, sonst auf der Seite
   async function guarded(action: () => Promise<void>): Promise<void> {
@@ -160,16 +175,17 @@ export function SizzlePage(): React.JSX.Element {
     });
   }
 
-  const canEdit = (wish: SizzleWish): boolean => user?.role === "ADMIN" || user?.id === wish.addedByUserId;
+  const myId = group ? group.me.userId : user?.id;
+  const canEdit = (wish: SizzleWish): boolean => (!group && user?.role === "ADMIN") || myId === wish.addedByUserId;
   const mineByVariant = useMemo(() => {
     const mine = new Map<string, number>();
     for (const wish of wishes ?? []) {
-      if (wish.addedByUserId === user?.id && wish.status === "OPEN" && !wish.inOrder) {
+      if (wish.addedByUserId === myId && wish.status === "OPEN" && !wish.inOrder) {
         mine.set(wish.product.id, (mine.get(wish.product.id) ?? 0) + wish.quantity);
       }
     }
     return mine;
-  }, [wishes, user?.id]);
+  }, [wishes, myId]);
 
   const visible = (wishes ?? []).filter((wish) => matchesSizzleFilter(wish, filter));
   const sorted = [...visible].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
@@ -202,18 +218,24 @@ export function SizzlePage(): React.JSX.Element {
           <button type="button" onClick={() => setPickerOpen(true)} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: "var(--accent)" }}>
             {t("sizzle.pick")}
           </button>
-          <div className="md:hidden">
-            <SizzleRefreshChip view={refresh} syncedAt={catalog?.syncedAt ?? null} onRefresh={() => void startRefresh(false)} onCancel={refresh.cancel} />
-          </div>
+          {!group && (
+            <div className="md:hidden">
+              <SizzleRefreshChip view={refresh} syncedAt={catalog?.syncedAt ?? null} onRefresh={() => void startRefresh(false)} onCancel={refresh.cancel} />
+            </div>
+          )}
         </div>
       </div>
-      <div className="hidden md:block">
-        <SizzleRefreshCard view={refresh} syncedAt={catalog?.syncedAt ?? null} onRefresh={() => void startRefresh(false)} onCancel={refresh.cancel} />
-      </div>
+      {!group && (
+        <div className="hidden md:block">
+          <SizzleRefreshCard view={refresh} syncedAt={catalog?.syncedAt ?? null} onRefresh={() => void startRefresh(false)} onCancel={refresh.cancel} />
+        </div>
+      )}
+
+      <GroupOrderBar order={order} action={group ? undefined : { label: t("groupOrder.sendAction"), onClick: () => setSending(true) }} />
 
       <div role="tablist" className="flex gap-1 self-start rounded-xl border border-[var(--color-border)] bg-white p-1">
         {tabButton("list", t("sizzle.tabs.list"))}
-        {tabButton("order", t("sizzle.tabs.order", { count: orderCount }))}
+        {!group && tabButton("order", t("sizzle.tabs.order", { count: orderCount }))}
         {tabButton("settlement", t("sizzle.tabs.settlement"))}
       </div>
 
@@ -233,12 +255,12 @@ export function SizzlePage(): React.JSX.Element {
             <SizzleFilterBar filter={filter} people={people} onChange={setFilter} />
           )}
           <div className="flex flex-wrap gap-4">
-            {openOutside.length > 0 && (
+            {!group && openOutside.length > 0 && (
               <button type="button" onClick={() => void bulk(openOutside.map((wish) => wish.id), { inOrder: true })} className="text-sm font-medium" style={{ color: "var(--accent)" }}>
                 {t("sizzle.allToOrder", { count: openOutside.length })}
               </button>
             )}
-            {doneCount > 0 && (
+            {!group && doneCount > 0 && (
               <button type="button" onClick={() => void clearDone()} className="text-sm font-medium" style={{ color: "var(--accent)" }}>
                 {t("wishlist.clearDone", { count: doneCount })}
               </button>
@@ -251,6 +273,7 @@ export function SizzlePage(): React.JSX.Element {
                 key={wish.id}
                 wish={wish}
                 canEdit={canEdit(wish)}
+                readOnlyOrder={group !== null}
                 onStatus={(entry, status) => void patchWish(entry, { status })}
                 onInOrder={(entry, inOrder) => void patchWish(entry, { inOrder })}
                 onEdit={setEditing}
@@ -274,6 +297,7 @@ export function SizzlePage(): React.JSX.Element {
           onClose={() => setPickerOpen(false)}
         />
       )}
+      {sending && <SendSizzleDialog order={order} wishes={wishes ?? []} onClose={() => setSending(false)} onDone={() => void loadWishes()} />}
       {editing && <SizzleWishEditModal wish={editing} onSave={(quantity, note) => saveEdit(editing, quantity, note)} onClose={() => setEditing(null)} />}
     </div>
   );

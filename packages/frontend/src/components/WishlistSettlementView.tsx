@@ -20,7 +20,7 @@ interface WishlistSettlementViewProps {
   items: readonly WishlistItem[];
   costs: readonly WishlistOrderCost[];
   // Spulen anlegen und "Bestellung erledigt"; ohne Angabe zeigt die Abrechnung nur die Zahlen
-  actions?: Omit<WishlistOrderCompletionProps, "items" | "onSaveCsv">;
+  actions?: Omit<WishlistOrderCompletionProps, "items" | "onSaveCsv"> | undefined;
 }
 
 type CopyState = "idle" | "copied" | "failed";

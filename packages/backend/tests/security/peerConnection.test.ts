@@ -205,6 +205,11 @@ describe("Verbundene Installationen - Negativ-Tests", () => {
     await grant(app, admin, pairing, anna, { inventories: [{ inventoryId: sharedId, role: "EDITOR" }], printers: true });
     assert.equal((await remote("get", `/printers/${printerId}/camera/frame`, anna)).status, 403);
     assert.equal((await remote("post", `/printers/${printerId}/light`, anna, { on: true })).status, 403);
+    // Ohne Kamera-Freigabe zeigt die Karte drueben gar kein Kamerafeld
+    await prisma.printer.update({ where: { id: printerId }, data: { cameraIpAddress: "192.168.5.78", accessCode: "12345678" } });
+    assert.equal((await remote("get", `/printers?inventoryId=${sharedId}`, anna)).body.data[0].hasCamera, false);
+    await grant(app, admin, pairing, anna, { inventories: [{ inventoryId: sharedId, role: "EDITOR" }], printers: true, camera: true });
+    assert.equal((await remote("get", `/printers?inventoryId=${sharedId}`, anna)).body.data[0].hasCamera, true);
   });
 
   it("laesst ein Gastkonto sich nicht anmelden und nirgends als Konto auftauchen", async () => {

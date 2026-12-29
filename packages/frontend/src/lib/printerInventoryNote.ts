@@ -13,6 +13,10 @@ export function printerInventoryNote(
   }
   const quoted = (name: string): string => t("printers.quotedName", { name });
   if (printer.inventoryId !== selectedId) {
+    // Ein Lager, das einem nicht freigegeben ist, hat keinen Namen - dann keine Zeile
+    if (!printer.inventoryName) {
+      return null;
+    }
     return t("printers.sharedFrom", { name: quoted(printer.inventoryName) });
   }
   const names = inventories.filter((inventory) => printer.sharedInventoryIds.includes(inventory.id)).map((inventory) => inventory.name);

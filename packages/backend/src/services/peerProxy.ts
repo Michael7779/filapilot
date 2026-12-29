@@ -12,6 +12,8 @@ import { detectImageType } from "./spoolPhotoService.js";
 // wenige Dateiarten zum Herunterladen; Adressfelder nur als https bzw. als eigener Foto-Pfad.
 
 const LIST_TIMEOUT_MS = 5000;
+// Ein stummer Drucker wird beim Gastgeber erst nach 15-20 s aufgegeben; frueher abzubrechen hiesse faelschlich "Gastgeber weg"
+const CAMERA_TIMEOUT_MS = 30_000;
 const CAMERA_FRAME_MS = 2500;
 // So lange darf eine Person ein fremd abgeholtes Kamerabild mitbenutzen, bevor ihre Berechtigung neu geprueft wird.
 const CAMERA_GRANT_MS = 10_000;
@@ -128,6 +130,11 @@ async function cameraFrame(connection: PeerConnection, userId: string, printerId
   return answer;
 }
 
+// Wartezeit beim Weiterreichen; undefined = die uebliche
+export function forwardTimeoutMs(path: string): number | undefined {
+  return CAMERA_PATH.test(path) ? CAMERA_TIMEOUT_MS : undefined;
+}
+
 export async function forwardToHost(connection: PeerConnection, userId: string, request: ProxyRequest): Promise<ProxyAnswer> {
   if (!isPlainPath(request.path)) {
     throw new AppError("NOT_FOUND", "Das gibt es nicht.");
@@ -137,7 +144,8 @@ export async function forwardToHost(connection: PeerConnection, userId: string, 
       method: request.method,
       path: `/api/peer/v1/as/${userId}${request.path}${request.query}`,
       body: request.body,
-      contentType: request.contentType
+      contentType: request.contentType,
+      timeoutMs: forwardTimeoutMs(request.path)
     });
     return toAnswer(response, request.path, connection.id);
   };

@@ -1,4 +1,5 @@
 import type { ApiResult } from "@filapilot/shared";
+import { apiPath } from "./apiPath.js";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -11,6 +12,15 @@ export class ApiRequestError extends Error {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return send<T>(apiPath(path), init);
+}
+
+// Immer beim eigenen Server, auch waehrend ein Lager einer verbundenen Installation gewaehlt ist
+export async function localApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return send<T>(path, init);
+}
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
     ...init,
     credentials: "include",

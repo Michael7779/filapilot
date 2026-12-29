@@ -94,6 +94,7 @@ function AppContent(): React.JSX.Element {
   const location: Location = useLocation();
   const loaded = useInventoryStore((state) => state.loaded);
   const hasInventories = useInventoryStore((state) => state.inventories.length > 0);
+  const remoteId = useInventoryStore((state) => state.remote?.connectionId ?? null);
   const access = useAccess();
 
   // Die Lager gibt es nur mit Freigabe der Filamentverwaltung; ohne sie wird nichts geladen und nicht darauf gewartet.
@@ -110,8 +111,9 @@ function AppContent(): React.JSX.Element {
     return <NoInventory />;
   }
   // Nicht freigegebene Bereiche gibt es hier gar nicht (der Server verweigert sie ohnehin) - wer dort landet, kommt auf die Startseite.
+  // Der Schluessel: beim Wechsel zu einer anderen Installation werden die Seiten neu aufgebaut (keine Stammdaten von der falschen).
   return (
-    <Routes>
+    <Routes key={remoteId ?? "local"}>
       {access.filament && <Route path="/" element={<DashboardPage />} />}
       {access.filament && <Route path="/spools" element={<SpoolsPage />} />}
       {access.filament && <Route path="/printers" element={<PrintersPage />} />}
@@ -127,13 +129,12 @@ function AppContent(): React.JSX.Element {
 
 function AppShell(): React.JSX.Element {
   const load = useInventoryStore((state) => state.load);
+  const loadSources = useInventoryStore((state) => state.loadSources);
   const filamentAccess = useAccess().filament;
 
   useEffect(() => {
-    if (filamentAccess) {
-      load().catch(() => undefined);
-    }
-  }, [load, filamentAccess]);
+    (filamentAccess ? load() : loadSources()).catch(() => undefined);
+  }, [load, loadSources, filamentAccess]);
 
   return (
     <div className="flex h-dvh bg-[var(--color-bg)] text-[var(--color-text-primary)]">

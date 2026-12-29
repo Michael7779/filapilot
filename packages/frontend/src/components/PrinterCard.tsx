@@ -11,6 +11,7 @@ import { PrinterCameraModal } from "./PrinterCameraModal.js";
 import { PrinterCardMenu } from "./PrinterCardMenu.js";
 import { PrinterTelemetry } from "./PrinterTelemetry.js";
 import { PrinterJobHistory } from "./PrinterJobHistory.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
 
 interface PrinterCardProps {
   printer: PrinterPublic;
@@ -24,11 +25,21 @@ interface PrinterCardProps {
   onChangeConnection?: () => void;
 }
 
+// Bei einem Drucker einer verbundenen Installation steht deren Name statt der Adresse, und das Kammerlicht braucht eine eigene Freigabe
+function useRemoteCard(printer: PrinterPublic, canEdit: boolean): { canSwitchLight: boolean; origin: string | null } {
+  const remote = useInventoryStore((state) => state.remote);
+  if (remote) {
+    return { canSwitchLight: canEdit && remote.me?.light === true, origin: remote.name };
+  }
+  return { canSwitchLight: canEdit, origin: printer.ipAddress };
+}
+
 export function PrinterCard({ printer, status, canEdit, viewInventoryId, onShare, onMove, onChangeConnection }: PrinterCardProps): React.JSX.Element {
   const { t } = useTranslation();
   const inventoryIds = useMemo(() => [printer.inventoryId, ...printer.sharedInventoryIds], [printer]);
   const connected = status?.connected ?? false;
   const camera = useCameraView(printer.id);
+  const { canSwitchLight, origin } = useRemoteCard(printer, canEdit);
   const [saved, setSaved] = useState<PrinterPublic | null>(null);
   const [configuring, setConfiguring] = useState(false);
   const current = saved ?? printer;
@@ -50,7 +61,7 @@ export function PrinterCard({ printer, status, canEdit, viewInventoryId, onShare
     onShare,
     onMove
   });
-  const telemetry = <PrinterTelemetry printerId={printer.id} status={status} canControl={canEdit} />;
+  const telemetry = <PrinterTelemetry printerId={printer.id} status={status} canControl={canSwitchLight} />;
 
   return (
     <div data-camera-size={large ? "large" : undefined} className="@container rounded-xl border border-[var(--color-border)] bg-white p-4">
@@ -58,7 +69,7 @@ export function PrinterCard({ printer, status, canEdit, viewInventoryId, onShare
         <div className="min-w-0">
           <div className="text-sm font-semibold">{printer.name}</div>
           <div className="text-xs text-[var(--color-text-muted)]">
-            {printer.ipAddress ?? t("printers.viaCloud")} ·{" "}
+            {origin ?? t("printers.viaCloud")} ·{" "}
             <span title={t("printers.syncMode")}>
               {printer.syncMode === "LIVE" ? t("printers.syncModeLive") : t("printers.syncModePeriodic")}
             </span>

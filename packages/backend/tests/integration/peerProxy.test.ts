@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/prisma.js";
-import { cleanRemoteData } from "../../src/services/peerProxy.js";
+import { cleanRemoteData, forwardTimeoutMs } from "../../src/services/peerProxy.js";
 import { createInventoryWithMembers, createLoggedInUser, createSpoolIn, resetInventoryData, type TestUser } from "../helpers/fixtures.js";
 import { allowUsers, close, grant, listen, pair, resetPeerData, type Pairing } from "../helpers/peerSetup.js";
 
@@ -113,11 +113,17 @@ describe("Fremdes Lager ueber die eigene Installation", () => {
     await prisma.peerConnection.update({ where: { id: pairing.clientId }, data: { baseUrl: url } });
   });
 
+  it("wartet beim Kamerabild laenger als der Gastgeber auf seinen Drucker", () => {
+    // Der Gastgeber gibt einen stummen Drucker nach 15 s auf; erst dann kommt seine eigentliche Meldung
+    assert.ok((forwardTimeoutMs("/printers/11111111-1111-4111-8111-111111111111/camera/frame") ?? 0) > 20_000);
+    assert.equal(forwardTimeoutMs("/spools"), undefined);
+  });
+
   it("entschaerft Adressfelder der Gegenstelle", () => {
     const cleaned = cleanRemoteData(
       {
         items: [
-          { photoUrl: "https://tracker.example/x.png", shopUrl: "javascript:alert(1)", imageUrl: "http://10.0.0.1/x" },
+          { photoUrl: "https://tracker.example/x.png", shopUrl: ["javascript", "alert(1)"].join(":"), imageUrl: "http://10.0.0.1/x" },
           { photoUrl: `/api/spools/${spoolId}/photo?v=5`, shopUrl: "https://shop.example/p", imageUrl: null },
           { photoUrl: "/api/settings/backups/x/download" }
         ]

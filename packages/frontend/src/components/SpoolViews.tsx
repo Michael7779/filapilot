@@ -13,6 +13,7 @@ import { PackagingIcon } from "./PackagingIcon.js";
 import { SpoolActions, type SpoolHandlers } from "./SpoolActions.js";
 import { formatBedTemp } from "../lib/formatTemps.js";
 import type { SpoolDensity } from "../hooks/useSpoolDensity.js";
+import { archivedLabelKey } from "../lib/archivedLabel.js";
 
 export interface SpoolViewProps extends SpoolHandlers {
   spools: readonly SpoolWithRelations[];
@@ -73,7 +74,7 @@ function StatusBadge({ spool }: { spool: SpoolWithRelations }): React.JSX.Elemen
   if (spool.archivedAt) {
     return (
       <span className="shrink-0 rounded-full bg-[var(--color-bg)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
-        {spool.archiveReason === "CLOUD_REMOVED" ? t("spools.archivedCloud") : t("spools.archived")}
+        {t(archivedLabelKey(spool.archiveReason))}
       </span>
     );
   }

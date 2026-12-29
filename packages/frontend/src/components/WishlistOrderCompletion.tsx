@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WishlistItem, WishlistStockResult } from "@filapilot/shared";
+import type { WishlistItem, WishlistStockPreview, WishlistStockResult } from "@filapilot/shared";
 import { apiRequest, ApiRequestError } from "../lib/api.js";
 import { completionPlan } from "../lib/wishlistCompletion.js";
 import { WishlistCompleteDialog } from "./WishlistCompleteDialog.js";
@@ -26,12 +26,26 @@ export function WishlistOrderCompletion({ items, isAdmin, onStocked, onCompleted
   const [error, setError] = useState<string | null>(null);
   const plan = completionPlan(items);
   const stockable = items.filter((item) => item.kind === "FILAMENT" && item.inOrder && !item.stockedAt).length;
+  // Artikel von Gaesten, die sie noch nicht abgeholt haben: die bleiben stehen, ausser man will sie ausdruecklich mit entfernen
+  const [guestCount, setGuestCount] = useState(0);
+  const [includeGuests, setIncludeGuests] = useState(false);
+
+  useEffect(() => {
+    if (step !== "confirm") {
+      return;
+    }
+    setIncludeGuests(false);
+    apiRequest<WishlistStockPreview>("/wishlist/stock-preview")
+      .then((preview) => setGuestCount(preview.entries.filter((entry) => entry.fromGuest && plan.deleteIds.includes(entry.itemId)).length))
+      .catch(() => setGuestCount(0));
+    // beim Oeffnen der Rueckfrage
+  }, [step]);
 
   async function deleteOrder(): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      const result = await apiRequest<{ deleted: number }>("/wishlist/complete-order", { method: "POST", body: JSON.stringify({ itemIds: plan.deleteIds }) });
+      const result = await apiRequest<{ deleted: number }>("/wishlist/complete-order", { method: "POST", body: JSON.stringify({ itemIds: plan.deleteIds, includeGuests }) });
       setStep("idle");
       onCompleted(result.deleted);
     } catch (err) {
@@ -69,7 +83,7 @@ export function WishlistOrderCompletion({ items, isAdmin, onStocked, onCompleted
       {step === "stock" && <WishlistStockModal onClose={() => setStep("idle")} onDone={stocked} />}
       {step === "check" && <WishlistStockModal onlyItemIds={plan.unstockedIds} onSkip={() => setStep("confirm")} onClose={() => setStep("idle")} onDone={stocked} />}
       {step === "confirm" && (
-        <WishlistCompleteDialog plan={plan} busy={busy} error={error} onDelete={() => void deleteOrder()} onKeep={() => setStep("idle")} onSaveCsv={onSaveCsv} />
+        <WishlistCompleteDialog guests={{ count: guestCount, include: includeGuests, onInclude: setIncludeGuests }} plan={plan} busy={busy} error={error} onDelete={() => void deleteOrder()} onKeep={() => setStep("idle")} onSaveCsv={onSaveCsv} />
       )}
     </div>
   );

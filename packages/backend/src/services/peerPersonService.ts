@@ -9,7 +9,7 @@ import { refreshSocketAccess } from "../socket.js";
 // dieselben Lager-Rollen, Pruefungen und Protokolle wie fuer eigene Konten. Die Freigaben vergibt nur der Admin des Gastgebers.
 
 // Kein gueltiger Passwort-Hash: kein Passwort passt je dazu (zusaetzlich lehnen Anmeldung und Zuruecksetzen Gastkonten ab).
-const NO_PASSWORD = "!";
+const UNUSABLE_HASH = "!";
 
 const PERSON_INCLUDE = { user: { select: { username: true, inventoryMemberships: { select: { inventoryId: true, role: true } } } } } as const;
 type PersonRow = Prisma.PeerPersonGetPayload<{ include: typeof PERSON_INCLUDE }>;
@@ -74,7 +74,7 @@ async function addPerson(connection: { id: string; name: string }, person: { id:
         create: {
           username,
           email: `guest-${crypto.randomUUID()}@guest.invalid`,
-          passwordHash: NO_PASSWORD,
+          passwordHash: UNUSABLE_HASH,
           isGuest: true,
           mustChangePassword: false,
           notifyWishlistRestock: false

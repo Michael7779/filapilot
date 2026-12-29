@@ -8,6 +8,8 @@ import { WISHLIST_INPUT_CLASS } from "./wishlistFormParts.js";
 interface SizzleWishRowProps {
   wish: SizzleWish;
   canEdit: boolean;
+  // Sammelbestellung bei einer Verbindung: Status und Bestellliste setzt der Gastgeber
+  readOnlyOrder?: boolean;
   onStatus: (wish: SizzleWish, status: WishlistStatus) => void;
   onInOrder: (wish: SizzleWish, inOrder: boolean) => void;
   onEdit: (wish: SizzleWish) => void;
@@ -19,7 +21,7 @@ function toStatus(value: string): WishlistStatus {
 }
 
 // Eine Zeile der Wunschliste: Bild, Produkt, Menge, Preis (Shop-Preis, in der Bestellliste der dort gueltige) und Ersteller.
-export function SizzleWishRow({ wish, canEdit, onStatus, onInOrder, onEdit, onRemove }: SizzleWishRowProps): React.JSX.Element {
+export function SizzleWishRow({ wish, canEdit, readOnlyOrder = false, onStatus, onInOrder, onEdit, onRemove }: SizzleWishRowProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const unitCents = sizzleWishPriceCents(wish);
   return (
@@ -53,11 +55,13 @@ export function SizzleWishRow({ wish, canEdit, onStatus, onInOrder, onEdit, onRe
           {wish.updatedByName && wish.updatedByName !== wish.addedByName ? ` · ${t("wishlist.updatedBy", { name: wish.updatedByName })}` : ""}
         </div>
       </div>
-      <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-        <input type="checkbox" checked={wish.inOrder} onChange={(event) => onInOrder(wish, event.target.checked)} className="h-4 w-4" />
-        {t("sizzle.orderCheckbox")}
-      </label>
-      <select value={wish.status} aria-label={t("wishlist.statusLabel")} onChange={(event) => onStatus(wish, toStatus(event.target.value))} className={WISHLIST_INPUT_CLASS}>
+      {!readOnlyOrder && (
+        <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+          <input type="checkbox" checked={wish.inOrder} onChange={(event) => onInOrder(wish, event.target.checked)} className="h-4 w-4" />
+          {t("sizzle.orderCheckbox")}
+        </label>
+      )}
+      <select disabled={readOnlyOrder} value={wish.status} aria-label={t("wishlist.statusLabel")} onChange={(event) => onStatus(wish, toStatus(event.target.value))} className={WISHLIST_INPUT_CLASS}>
         {STATUS_ORDER.map((status) => (
           <option key={status} value={status}>
             {t(`wishlist.status.${status}`)}

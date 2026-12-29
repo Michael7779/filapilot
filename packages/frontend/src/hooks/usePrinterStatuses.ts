@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { PrinterLiveStatus, PrinterPublic } from "@filapilot/shared";
 import { apiRequest } from "../lib/api.js";
 import { getSocket } from "../lib/socket.js";
+import { useInventoryStore } from "../stores/useInventoryStore.js";
+
+// Drucker einer verbundenen Installation melden sich nicht ueber die Live-Verbindung: waehrend die Seite offen ist, wird nachgefragt
+const REMOTE_POLL_MS = 5000;
 
 export interface PrinterStatuses {
   statusByPrinter: Record<string, PrinterLiveStatus>;
@@ -13,6 +17,8 @@ export interface PrinterStatuses {
 // (z.B. Handy im Standby oder Neustart des Servers).
 export function usePrinterStatuses(printers: PrinterPublic[]): PrinterStatuses {
   const [statusByPrinter, setStatusByPrinter] = useState<Record<string, PrinterLiveStatus>>({});
+
+  const isRemote = useInventoryStore((state) => state.remote !== null);
 
   const refreshStatuses = useCallback(async (list: PrinterPublic[]) => {
     const statuses = await Promise.all(
@@ -38,6 +44,20 @@ export function usePrinterStatuses(printers: PrinterPublic[]): PrinterStatuses {
       socket.off("connect", handleConnect);
     };
   }, [printers, refreshStatuses]);
+
+  useEffect(() => {
+    if (!isRemote || printers.length === 0) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        refreshStatuses(printers).catch((error: unknown) => {
+          console.error("Druckerstatus konnte nicht geladen werden", error);
+        });
+      }
+    }, REMOTE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [isRemote, printers, refreshStatuses]);
 
   return { statusByPrinter, refreshStatuses };
 }

@@ -9,6 +9,8 @@ export function toDelivery(value: string): WishlistDelivery {
 }
 
 export interface WishlistFormProps {
+  // Sammelbestellung bei einer Verbindung: dort traegt man nur fuer sich selbst ein
+  ownOnly?: boolean;
   editing: WishlistItem | null;
   onSaved: () => Promise<void>;
   onClose: () => void;

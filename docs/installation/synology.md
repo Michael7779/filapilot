@@ -6,7 +6,7 @@ description: FilaPilot Schritt für Schritt auf einer Synology-NAS installieren,
 # Installationsanleitung für Synology DiskStation
 
 FilaPilot ist eine selbst gehostete Filament-Verwaltung für 3D-Drucker. Jede Installation ist eine eigene,
-unabhängige Instanz auf deiner eigenen NAS — deine Daten verlassen dein Zuhause nicht. Diese Anleitung führt dich
+unabhängige Instanz auf deiner eigenen NAS — deine Daten bleiben dort, solange du nichts freigibst oder verschiebst. Diese Anleitung führt dich
 Schritt für Schritt von der leeren DiskStation bis zur fertigen App. Du brauchst dafür keine Programmierkenntnisse:
 Alles passiert über die Oberfläche von DSM (Paketzentrum, Aufgabenplaner, Container Manager).
 
@@ -396,6 +396,39 @@ Zugang verschlüsselt gemerkt (jedes Lager hat seine eigene Verbindung), und auf
 ohne Auswahl mit der Cloud abgleicht. Der Zugang gilt etwa 90 Tage, danach meldest du dich einmal neu an. Er nutzt die inoffizielle Schnittstelle von Bambu und kann
 jederzeit aufhören zu funktionieren. Klappt die Anmeldung nicht, gibt es unten im Dialog den Weg über eine JSON-Datei.
 
+### Mit anderen FilaPilot-Installationen verbinden
+
+Zwei Installationen auf verschiedenen DiskStations können sich verbinden, ab Version 0.85.0 auf beiden Seiten. Damit teilst
+du ein Lager samt Drucker und Kamerabild, bestellt ihr gemeinsam oder verschiebt Spulen und ganze Lager von der einen in die
+andere Installation. Alles dazu steht unter **Einstellungen → Verbindungen**.
+
+**Voraussetzung:** Wer etwas **freigibt** (der Gastgeber), muss von außen per `https://` erreichbar sein, also Teil F
+eingerichtet haben. Wer nur **mitnutzt**, braucht nichts zu öffnen. Hat der Internetanschluss keine eigene öffentliche
+IPv4-Adresse (DS-Lite, häufig bei Kabelanschlüssen), funktioniert die Portfreigabe nicht; dann braucht es ein privates Netz
+zwischen den beiden DiskStations (zum Beispiel VPN), oder du verschiebst Spulen per Datei.
+
+1. **Gastgeber:** **Einladen**, den Namen der anderen Installation und die eigene Adresse von außen eintragen, **Code
+   erzeugen**. Der Code gilt einmal und 24 Stunden.
+2. **Mitnutzer:** **Code eingeben**, einfügen, **Verbinden**. Danach unter **Konten wählen** festlegen, wer die Verbindung
+   benutzen darf.
+3. **Gastgeber:** bei jeder Person auf **Freigaben**: Lager (ansehen oder bearbeiten), Drucker, Kamerabild, Kammerlicht und
+   die Sammelbestellungen. Ohne Häkchen sieht die Person nichts.
+
+Danach findet der Mitnutzer das fremde Lager oben links im Lager-Umschalter unter „bei …“. Auf der Wunschliste und bei
+SizzleBrothers schaltet er zwischen **Meine Liste** und **Sammelbestellung bei …** um.
+
+**Spulen oder ein Lager verschieben:** unter **Spulen umziehen** auf **Verschieben …**, entweder **über die Verbindung**
+(die andere Seite bestätigt) oder **per Datei** (herunterladen, dort über **Umzugsdatei einspielen …** hochladen, danach
+hier **Abschließen**). Ein Drucker-Access-Code wird nie mitgegeben und muss dort neu eingegeben werden.
+
+> **Vertrauen**
+>
+> Wer die andere DiskStation verwaltet, kann alles tun, was irgendeiner ihrer Personen freigegeben ist. Gib nur
+> Installationen frei, deren Betreiber du vertraust. **Anhalten** und **Trennen** wirken sofort.
+
+Nach dem Wiederherstellen einer Sicherung sind alle Verbindungen angehalten; schalte sie mit **Fortsetzen** wieder ein.
+Nach dem Umzug auf eine neue DiskStation müssen Verbindungen neu eingerichtet werden.
+
 ### Sicherungen
 
 FilaPilot legt jede Nacht automatisch eine Sicherung an (Datenbank und Fotos) und behält die letzten 14 (einstellbar
@@ -439,7 +472,8 @@ bleibt alles unverändert.
 3. Unter **Einstellungen → System → Sicherung hochladen** die `.tar`-Datei hochladen, dann bei der Sicherung auf
    **Wiederherstellen** klicken und mit den Zugangsdaten der **alten** Installation anmelden.
 4. Das E-Mail-Passwort, die Zugangscodes der lokal angebundenen Drucker und eine gemerkte Bambu-Cloud-Verbindung einmal
-   neu eintragen (sie sind mit einem Schlüssel der alten Installation verschlüsselt).
+   neu eintragen (sie sind mit einem Schlüssel der alten Installation verschlüsselt). Verbindungen zu anderen
+   Installationen richtest du ebenfalls neu ein.
 
 ---
 

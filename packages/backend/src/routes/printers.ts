@@ -140,7 +140,7 @@ printersRouter.get(
       scope = [inventoryId];
     }
     const printers = await prisma.printer.findMany({ where: printersOfInventories(scope), include: PRINTER_INCLUDE, orderBy: { name: "asc" } });
-    sendData(res, await printersFor(user, printers.map((printer) => toPublicPrinter(printer))));
+    sendData(res, await printersFor(user, printers.map((printer) => toPublicPrinter(printer)), req.peer?.camera === true));
   })
 );
 

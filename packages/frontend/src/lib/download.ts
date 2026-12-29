@@ -1,8 +1,10 @@
+import { apiPath } from "./apiPath.js";
+
 // Laedt eine Datei ueber die API herunter (statt eines <a href>-Links): der Service Worker der PWA faengt sonst
 // jede direkte Navigation zu /api/... ab und liefert die App-Huelle zurueck (leere Seite) statt die Datei.
 // Ausserdem laesst sich so ein echter Fehler (401/404) anzeigen, statt dass der Browser eine Fehlerseite oeffnet.
 export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
-  const response = await fetch(`/api${path}`, { credentials: "include" });
+  const response = await fetch(`/api${apiPath(path)}`, { credentials: "include" });
   if (!response.ok) {
     throw new Error(`Herunterladen fehlgeschlagen (${response.status})`);
   }

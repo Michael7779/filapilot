@@ -21,6 +21,7 @@ function entry(over: Partial<WishlistStockEntry>): WishlistStockEntry {
     orderedAt: null,
     blockReason: null,
     suggestedInventoryId: null,
+    fromGuest: false,
     ...over
   };
 }

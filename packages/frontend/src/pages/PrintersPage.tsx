@@ -45,6 +45,8 @@ export function PrintersPage(): React.JSX.Element {
   const { t } = useTranslation();
   const { selectedId, isAll, isOwner, canEdit } = useCurrentInventory();
   const inventories = useInventoryStore((state) => state.inventories);
+  // Drucker einer verbundenen Installation richtet deren Besitzer ein
+  const isRemote = useInventoryStore((state) => state.remote !== null);
   const [printers, setPrinters] = useState<PrinterPublic[]>([]);
   const { statusByPrinter, refreshStatuses } = usePrinterStatuses(printers);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,7 @@ export function PrintersPage(): React.JSX.Element {
         </div>
       )}
 
-      {showSetupGuide(printers, statusByPrinter) && <MqttSetupGuide />}
+      {!isRemote && showSetupGuide(printers, statusByPrinter) && <MqttSetupGuide />}
 
       {printers.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t("printers.empty")}</p>

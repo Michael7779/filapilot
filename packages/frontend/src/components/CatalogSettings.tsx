@@ -40,7 +40,7 @@ function RowActions({
 
 export function CatalogSection(): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const showTare = useInventoryStore((state) => anyTareEnabled(state.inventories));
+  const showTare = useInventoryStore((state) => anyTareEnabled(state.ownInventories));
   const [manufacturers, setManufacturers] = useState<Manufacturer[] | null>(null);
   const [materials, setMaterials] = useState<Material[] | null>(null);
   const [filter, setFilter] = useState(ALL);

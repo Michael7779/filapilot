@@ -48,7 +48,8 @@ export function normalizePeerUrl(value: string): string | null {
   if (scheme === "http" && !isPrivateHost(host)) {
     return null;
   }
-  return `${scheme}://${host}${port === undefined ? "" : `:${port}`}`;
+  const suffix = port === undefined ? "" : `:${port}`;
+  return `${scheme}://${host}${suffix}`;
 }
 
 export const peerUrlSchema = z

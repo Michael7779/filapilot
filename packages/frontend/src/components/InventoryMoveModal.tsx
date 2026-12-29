@@ -14,7 +14,7 @@ interface InventoryMoveModalProps {
 // Alle Spulen (auch archivierte) des Lagers in ein anderes Lager verschieben, in dem man bearbeiten darf.
 export function InventoryMoveModal({ inventory, onClose, onMoved }: InventoryMoveModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const inventories = useInventoryStore((state) => state.inventories);
+  const inventories = useInventoryStore((state) => state.ownInventories);
   const targets = sortAlphabetically(
     inventories.filter((other) => other.id !== inventory.id && (other.role === "OWNER" || other.role === "EDITOR")),
     (other) => other.name,
