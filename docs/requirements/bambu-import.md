@@ -191,3 +191,8 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   Tests: `tests/integration/spoolRecognition.test.ts`, `tests/unit/spoolRecognition.test.ts`, `tests/security/bambuSyncDecisions.test.ts`,
   `tests/security/bambuImport.test.ts`, `tests/security/spoolCleanup.test.ts`, `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`,
   `packages/frontend/tests/unit/importLinks.test.tsx`; Dialog im Browser (Desktop und Handy-Breite) geprueft.
+- **R28**: Ab 0.85.1: Farbwerte mit Deckkraft 0 (`00000000`, so meldet Bambu durchsichtiges Filament) werden als Hellgrau `#E0E0E0` mit dem
+  Herstellernamen der durchsichtigen Farbe bzw. "Transparent" gelesen - beim Cloud-Abgleich und -Import, beim Spoolman-Import und in den
+  AMS-Faechern (leeres Fach ohne Material: keine Farbe). Der Abgleich berichtigt fruehere Importe nur, wenn Farbwert und Name noch genau dem
+  damaligen Ergebnis entsprechen. Tests: `tests/unit/bambuMapping.test.ts`, `tests/unit/bambuConnector.test.ts`,
+  `tests/integration/bambuSyncService.test.ts`.

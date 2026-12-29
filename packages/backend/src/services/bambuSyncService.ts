@@ -22,6 +22,7 @@ interface LinkedSpool {
   // Gesetzt, solange die Spule gerade in eine andere Installation verschoben wird
   transferId: string | null;
   colorName: string;
+  colorHex: string | null;
   note: string | null;
   manufacturer: { name: string };
   material: { name: string };
@@ -51,6 +52,16 @@ function recordSpoolUpdate(
   });
 }
 
+// Durchsichtiges Filament wurde bis 0.85.0 ohne Deckkraft gespeichert (meist "Schwarz"). Berichtigt wird nur, wenn Farbwert
+// und Name noch genau dem damaligen Import entsprechen - eigene Angaben bleiben.
+function colorCorrection(existing: LinkedSpool, spool: MappedSpool): { colorHex: string | null; colorName: string } | null {
+  const former = spool.formerColor;
+  if (!former || existing.colorHex !== former.colorHex || existing.colorName !== former.colorName) {
+    return null;
+  }
+  return { colorHex: spool.colorHex, colorName: spool.colorName };
+}
+
 // Ab dieser Menge (und mehr als die Haelfte der aktiven Cloud-Spulen) gilt "fehlt in der Cloud" als verdaechtig.
 const SUSPICIOUS_MISSING_COUNT = 5;
 
@@ -76,7 +87,8 @@ async function syncOne(
   const restore = existing.archivedAt !== null;
   const changed = remaining !== existing.remainingWeightG;
   const note = noteToAdopt(existing.note, spool.note);
-  if (!changed && !restore && !note) {
+  const color = colorCorrection(existing, spool);
+  if (!changed && !restore && !note && !color) {
     summary.unchanged += 1;
     return;
   }
@@ -86,7 +98,8 @@ async function syncOne(
       remainingWeightG: remaining,
       lastModifiedAt: new Date(),
       ...(restore ? { archivedAt: null, archiveReason: null } : {}),
-      ...(note ? { note } : {})
+      ...(note ? { note } : {}),
+      ...color
     }
   });
   await recordWeightChange(
@@ -105,7 +118,13 @@ async function syncOne(
       after: { note }
     });
   }
-  summary.updated += changed || note ? 1 : 0;
+  if (color) {
+    recordSpoolUpdate(context, existing, "Durchsichtiges Filament berichtigt", {
+      before: { colorName: existing.colorName, colorHex: existing.colorHex },
+      after: color
+    });
+  }
+  summary.updated += changed || note || color ? 1 : 0;
   if (restore) {
     context.auditEvents.push({
       spoolId: existing.id,
@@ -206,6 +225,7 @@ export async function syncInventoryFromCloud(
           archivedAt: true,
           archiveReason: true,
           colorName: true,
+          colorHex: true,
           note: true,
           manufacturer: { select: { name: true } },
           material: { select: { name: true } }

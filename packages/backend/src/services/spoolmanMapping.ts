@@ -1,4 +1,4 @@
-import { nearestColorName, normalizeHexColor, spoolmanSpoolSchema, type SpoolmanSpool } from "@filapilot/shared";
+import { clearColorName, isClearColor, nearestColorName, normalizeHexColor, spoolmanSpoolSchema, type SpoolmanSpool } from "@filapilot/shared";
 
 export const DEFAULT_TOTAL_G = 1000;
 
@@ -76,7 +76,7 @@ export function mapSpoolmanSpool(raw: SpoolmanSpool): MappedSpoolmanSpool {
     vendor,
     materialName,
     colorHex,
-    colorName: nearestColorName(colorHex),
+    colorName: isClearColor(rawHex) ? clearColorName(vendor, materialName) : nearestColorName(colorHex),
     remainingG: remaining,
     totalG: total,
     tareWeightG: tare !== null ? Math.max(0, Math.round(tare)) : null,

@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.85.1] - 2026-12-29
+
+### Fixed
+- Transparent filament from the Bambu cloud is now shown as “Transparent” instead of black. Spools already imported wrongly are corrected by the next sync, as long as you have not changed their color or name.
+
 ## [0.85.0] - 2026-12-29
 
 ### Added

@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { importColorName, legacyNearestColorName, nearestColorName, normalizeHexColor } from "@filapilot/shared";
 import { mapBambuSpool, parseBambuHits } from "../../src/services/bambuSpoolMapping.js";
+import { mapSpoolmanSpool } from "../../src/services/spoolmanMapping.js";
 
 describe("Bambu-Import: Notiz der Spule", () => {
   it("uebernimmt die Notiz getrimmt, leere Notizen werden zu null", () => {
@@ -144,5 +145,29 @@ describe("Farbnamen", () => {
     // kein exakter Treffer -> allgemeiner Name; anderer Hersteller -> nie ein fremder Herstellername
     assert.equal(mapBambuSpool({ ...base, color: "#61C680FF" }).colorName, "Hellgrün");
     assert.equal(mapBambuSpool({ ...base, filamentVendor: "eSun", color: "#00AE42FF" }).colorName, "Grün");
+  });
+});
+
+describe("Bambu-Import: durchsichtiges Filament", () => {
+  it("liest Deckkraft 0 als durchsichtig, nicht als Schwarz", () => {
+    assert.equal(normalizeHexColor("00000000"), "#E0E0E0");
+    assert.equal(normalizeHexColor("#FFFFFF00"), "#E0E0E0");
+    assert.equal(normalizeHexColor("000000FF"), "#000000");
+    assert.equal(normalizeHexColor("000000"), "#000000");
+  });
+
+  it("nennt die Spule Transparent, auch ohne hinterlegte Herstellerfarbe", () => {
+    const known = mapBambuSpool({ id: "t1", filamentVendor: "Bambu Lab", filamentName: "PETG Translucent", color: "00000000" });
+    assert.equal(known.colorHex, "#E0E0E0");
+    assert.equal(known.colorName, "Transparent");
+    const other = mapBambuSpool({ id: "t2", filamentVendor: "Test Hersteller", filamentName: "Test PETG", color: "00000000" });
+    assert.equal(other.colorName, "Transparent");
+    assert.equal(mapBambuSpool({ id: "t3", filamentName: "Test PETG", color: "000000FF" }).colorName, "Schwarz");
+  });
+
+  it("erkennt durchsichtiges Filament auch beim Spoolman-Import", () => {
+    const spool = mapSpoolmanSpool({ id: 1, filament: { material: "PETG", color_hex: "00000000" } });
+    assert.equal(spool.colorHex, "#E0E0E0");
+    assert.equal(spool.colorName, "Transparent");
   });
 });

@@ -41,14 +41,33 @@ const COLOR_NAMES: { name: string; hex: string }[] = [
 
 const HEX_DIGITS = /^[0-9a-fA-F]+$/;
 
-// "#RRGGBBAA", "#RRGGBB" oder dasselbe ohne Raute (so meldet die Bambu-Cloud z.B. "000000FF") -> "#RRGGBB" (gross), sonst null
-export function normalizeHexColor(value: string | null | undefined): string | null {
+// Durchsichtiges Filament: Bambu meldet Deckkraft 0 (z.B. "00000000"). FilaPilot zeigt es wie in der Herstellerliste hellgrau.
+const CLEAR_COLOR_HEX = "#E0E0E0";
+
+function hexDigits(value: string | null | undefined): string | null {
   const text = value?.trim() ?? "";
   const digits = text.startsWith("#") ? text.slice(1) : text;
-  if ((digits.length !== 6 && digits.length !== 8) || !HEX_DIGITS.test(digits)) {
+  return (digits.length === 6 || digits.length === 8) && HEX_DIGITS.test(digits) ? digits.toUpperCase() : null;
+}
+
+export function isClearColor(value: string | null | undefined): boolean {
+  const digits = hexDigits(value);
+  return digits?.length === 8 && digits.endsWith("00");
+}
+
+// "#RRGGBBAA", "#RRGGBB" oder dasselbe ohne Raute (so meldet die Bambu-Cloud z.B. "000000FF") -> "#RRGGBB" (gross), sonst null
+export function normalizeHexColor(value: string | null | undefined): string | null {
+  const digits = hexDigits(value);
+  if (!digits) {
     return null;
   }
-  return `#${digits.slice(0, 6).toUpperCase()}`;
+  return isClearColor(digits) ? CLEAR_COLOR_HEX : `#${digits.slice(0, 6)}`;
+}
+
+// Name fuer durchsichtiges Filament: der Name des Herstellers, falls hinterlegt, sonst "Transparent".
+export function clearColorName(vendor: string, materialName: string): string {
+  const preset = getColorPresets(vendor, materialName).find((entry) => entry.hex.toUpperCase() === CLEAR_COLOR_HEX);
+  return preset?.name ?? "Transparent";
 }
 
 function channels(hex: string): [number, number, number] {

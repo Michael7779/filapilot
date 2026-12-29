@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.85.1] - 2026-12-29
+
+### Behoben
+- Durchsichtiges Filament aus der Bambu-Cloud wird als „Transparent“ angezeigt und nicht mehr als „Schwarz“. Schon falsch übernommene Spulen berichtigt der nächste Abgleich von selbst, sofern du Farbe und Name nicht geändert hast.
+
 ## [0.85.0] - 2026-12-29
 
 ### Hinzugefuegt

@@ -148,3 +148,47 @@ describe("Bambu-Cloud-Abgleich: lastModifiedAt nur bei echter Aenderung (R26)", 
     assert.equal(after.remainingWeightG, 400);
   });
 });
+
+describe("Bambu-Cloud-Abgleich: früher als Schwarz importiertes durchsichtiges Filament", () => {
+  const actor = { id: null, username: "system" };
+
+  before(async () => {
+    await resetInventoryData();
+  });
+
+  after(async () => {
+    await resetInventoryData();
+    await prisma.$disconnect();
+  });
+
+  it("berichtigt nur die unverändert importierte Farbe, eigene Angaben bleiben", async () => {
+    const { materialId, manufacturerId } = await createCatalogEntries();
+    const inventory = await createInventoryWithMembers("Klar-Lager", []);
+    const base = { materialId, manufacturerId, inventoryId: inventory.id, initialWeightG: 1000, remainingWeightG: 500 };
+    const create = (bambuCloudId: string, colorName: string, colorHex: string) =>
+      prisma.spool.create({ data: { ...base, bambuCloudId, colorName, colorHex } });
+    const imported = await create("clear-1", "Schwarz", "#000000");
+    const renamed = await create("clear-2", "Rauchglas", "#000000");
+    const recolored = await create("clear-3", "Schwarz", "#111111");
+    const black = await create("black-1", "Schwarz", "#000000");
+    const cloud = [
+      cloudSpool({ id: "clear-1", color: "00000000" }),
+      cloudSpool({ id: "clear-2", color: "00000000" }),
+      cloudSpool({ id: "clear-3", color: "00000000" }),
+      cloudSpool({ id: "black-1", color: "000000FF" })
+    ];
+
+    const summary = await syncInventoryFromCloud(inventory.id, cloud, actor, inventory);
+
+    const colorOf = async (id: string): Promise<string> => {
+      const spool = await prisma.spool.findUniqueOrThrow({ where: { id } });
+      return spool.colorName + " " + spool.colorHex;
+    };
+    assert.equal(await colorOf(imported.id), "Transparent #E0E0E0");
+    assert.equal(await colorOf(renamed.id), "Rauchglas #000000");
+    assert.equal(await colorOf(recolored.id), "Schwarz #111111");
+    assert.equal(await colorOf(black.id), "Schwarz #000000");
+    assert.equal(summary.updated, 1);
+    assert.equal(summary.unchanged, 3);
+  });
+});

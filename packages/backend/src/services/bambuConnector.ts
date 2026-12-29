@@ -1,7 +1,9 @@
 import {
   AMS_SLOTS_PER_UNIT,
   EXTERNAL_AMS_SLOT_INDEX,
+  isClearColor,
   MAX_AMS_UNITS,
+  normalizeHexColor,
   type AmsSlotStatus,
   type PrinterLiveStatus,
   type PrintState
@@ -22,9 +24,13 @@ function toPrintState(value: unknown): PrintState {
   return (typeof value === "string" ? GCODE_STATE_MAP[value] : undefined) ?? "unknown";
 }
 
-// "FFFFFFFF" (RRGGBBAA, wie vom Drucker gemeldet) zu "#RRGGBB" - ohne Alpha-Kanal, den FilaPilot nicht nutzt.
-function toColorHex(value: unknown): string | null {
-  return typeof value === "string" && /^[0-9a-fA-F]{6,8}$/.test(value) ? `#${value.slice(0, 6).toUpperCase()}` : null;
+// "FFFFFFFF" (RRGGBBAA, wie vom Drucker gemeldet) zu "#RRGGBB". Deckkraft 0 heisst durchsichtig - in einem Fach ohne
+// Material dagegen "keine Farbe".
+function toColorHex(value: unknown, loaded: boolean): string | null {
+  if (typeof value !== "string" || (!loaded && isClearColor(value))) {
+    return null;
+  }
+  return normalizeHexColor(value);
 }
 
 // -1 (bzw. jeder Wert ausserhalb 0-100) heisst beim Drucker "nicht kalibriert/unbekannt".
@@ -38,10 +44,11 @@ function parseTray(raw: unknown, slotIndex: number): AmsSlotStatus | null {
     return null;
   }
   const tray = raw as Record<string, unknown>;
+  const material = typeof tray.tray_type === "string" && tray.tray_type !== "" ? tray.tray_type : null;
   return {
     slotIndex,
-    reportedMaterial: typeof tray.tray_type === "string" && tray.tray_type !== "" ? tray.tray_type : null,
-    reportedColorHex: toColorHex(tray.tray_color),
+    reportedMaterial: material,
+    reportedColorHex: toColorHex(tray.tray_color, material !== null),
     // Die externe Spule hat keinen Chip-Leser: eine 0 heisst dort "unbekannt", nicht "leer".
     remainingPercent:
       slotIndex === EXTERNAL_AMS_SLOT_INDEX && tray.remain === 0 ? null : toRemainPercent(tray.remain)

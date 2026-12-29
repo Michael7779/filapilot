@@ -1,4 +1,4 @@
-import { bambuSpoolSchema, importColorName, normalizeHexColor, type BambuSpool } from "@filapilot/shared";
+import { bambuSpoolSchema, clearColorName, importColorName, isClearColor, normalizeHexColor, type BambuSpool } from "@filapilot/shared";
 import { AppError } from "../lib/apiResult.js";
 import { BambuCloudError } from "./bambuCloudClient.js";
 import { catalogMaterialName } from "./materialNames.js";
@@ -17,6 +17,8 @@ export interface MappedSpool {
   typeName: string;
   colorHex: string | null;
   colorName: string;
+  // Nur bei durchsichtigem Filament: was FilaPilot bis 0.85.0 daraus gemacht hat (Deckkraft abgeschnitten).
+  formerColor: { colorHex: string; colorName: string } | null;
   remainingG: number;
   totalG: number;
   status: number | null;
@@ -88,14 +90,19 @@ export function mapBambuSpool(spool: BambuSpool): MappedSpool {
   const materialName = catalogMaterialName(clean(spool.filamentVendor), cloudName) ?? cloudName;
   const total = spool.totalNetWeight && spool.totalNetWeight > 0 ? Math.round(spool.totalNetWeight) : DEFAULT_TOTAL_G;
   const remaining = Math.min(total, Math.max(0, Math.round(spool.netWeight ?? total)));
+  const vendor = clean(spool.filamentVendor);
   const colorHex = normalizeHexColor(spool.color);
+  const clear = isClearColor(spool.color);
+  // Ohne Alpha-Anteil gelesen: genau so wurde durchsichtiges Filament frueher gespeichert
+  const opaqueHex = clear ? normalizeHexColor(spool.color?.trim().replace(/^#/, "").slice(0, 6)) : null;
   return {
     cloudId: spool.id,
-    vendor: clean(spool.filamentVendor) || UNKNOWN_VENDOR,
+    vendor: vendor || UNKNOWN_VENDOR,
     materialName,
     typeName: typeName || materialName,
     colorHex,
-    colorName: importColorName(colorHex, clean(spool.filamentVendor), materialName),
+    colorName: clear ? clearColorName(vendor, materialName) : importColorName(colorHex, vendor, materialName),
+    formerColor: opaqueHex ? { colorHex: opaqueHex, colorName: importColorName(opaqueHex, vendor, materialName) } : null,
     remainingG: remaining,
     totalG: total,
     status: spool.status ?? null,

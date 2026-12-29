@@ -173,3 +173,14 @@ describe("parseBambuReport", () => {
     assert.deepEqual([change({ ams }), change({ ams_status: 0, stg_cur: 255, ams }), change({ ams_status: 0x0300, stg_cur: 0, ams }), change({})], [null, null, null, null]);
   });
 });
+
+describe("parseBambuReport: durchsichtiges Filament", () => {
+  it("meldet durchsichtig als helles Grau und ein leeres Fach ohne Farbe", () => {
+    const tray = [
+      { id: "0", tray_type: "PETG", tray_color: "00000000", remain: 90 },
+      { id: "1", tray_type: "", tray_color: "00000000" }
+    ];
+    const status = parseBambuReport("printer-1", { print: { ams: { ams: [{ id: "0", tray }] } } });
+    assert.deepEqual(status?.amsSlots?.map((slot) => slot.reportedColorHex), ["#E0E0E0", null]);
+  });
+});
