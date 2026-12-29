@@ -45,7 +45,8 @@ bash scripts/update-synology.sh
    `localhost`, Port aus Schritt 2. Unter **Benutzerdefinierte Kopfzeile** die Vorlage **WebSocket** hinzufügen.
 4. **Sicherheit → Zertifikat → Einstellungen:** der neuen Adresse das Zertifikat zuweisen.
 5. Im Router denselben Port (TCP) an die DiskStation weiterleiten.
-6. FilaPilot die Adresse mitteilen (einmalige Aufgabe, bei Port 9443 mit `:9443` am Ende):
+6. FilaPilot die Adresse mitteilen: eine weitere Aufgabe wie in Schritt 2 anlegen (Benutzer **root**, **Nicht wiederholen**)
+   und einmal **Ausführen** (bei Port 9443 mit `:9443` am Ende):
 
 ```
 cd /volume1/docker/filapilot
