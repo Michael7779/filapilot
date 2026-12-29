@@ -30,7 +30,7 @@ Dann sofort die Adresse aus Schritt 2 im Browser öffnen und den ersten Administ
 
 ## 4. Updates
 
-Zweite Aufgabe wie in Schritt 2, aber mit Zeitplan **wöchentlich**:
+Zweite Aufgabe wie in Schritt 2, aber mit Zeitplan **täglich** (Uhrzeit z. B. 03:30):
 
 ```
 cd /volume1/docker/filapilot
