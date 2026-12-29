@@ -210,3 +210,5 @@ Entscheidung (2026-12-27): Ein Drucker gehoert weiter zu genau einem Lager (Verb
   Test: `packages/backend/tests/integration/printerShare.test.ts`, `packages/backend/tests/integration/bambuSyncMovedSpool.test.ts`.
 - **R64**: Teilt sich das Konto-Lager einen Drucker, wird jede neue Cloud-Spule nachgefragt statt angelegt: ungeoeffnete (z.B. aus der Wunschliste angelegte) und archivierte Spulen aller beteiligten Lager mit Lagername, sonst "neu anlegen im Lager X". Nur Lager, in denen der Benutzer bearbeiten darf; ein anderes Ziel ergibt 404. Eine so verknuepfte oder angelegte Spule wird vom selben Konto weiter abgeglichen. Automatische Laeufe legen dabei nichts an.
   Test: `packages/backend/tests/integration/printerShare.test.ts`, `packages/backend/tests/security/printerShare.test.ts`, `packages/frontend/tests/unit/printerShare.test.tsx`.
+- **R65**: Ueber der Drucker-Karte nennt der Hinweis beim Besitzer und beim Mitnutzer das Wort "Lager" und jeden Lagernamen in Anfuehrungszeichen ("Geteilt mit Lager" bzw. "Lagern", "Geteilt aus Lager").
+  Test: `packages/frontend/tests/unit/printerShare.test.tsx`.

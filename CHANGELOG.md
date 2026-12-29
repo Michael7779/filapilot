@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.84.1] - 2026-12-29
+
+### Geändert
+- Über einem geteilten Drucker steht jetzt „Geteilt mit Lager „Name““ statt „Geteilt mit: Name“, passend zu „Geteilt aus Lager“.
+
 ## [0.84.0] - 2026-12-27
 
 ### Geändert

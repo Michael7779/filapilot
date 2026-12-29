@@ -126,10 +126,10 @@ export function PrintersPage(): React.JSX.Element {
       ) : (
         <div className={`grid grid-flow-row-dense grid-cols-1 gap-3 ${printerGridClass(printers.length)}`}>
           {printers.map((printer) => {
-            const note = printerInventoryNote(printer, selectedId, inventories);
+            const note = printerInventoryNote(printer, selectedId, inventories, t);
             return (
               <div key={printer.id} className="flex flex-col gap-1 has-[[data-camera-size=large]]:col-span-full">
-                {note && <span className="text-xs font-medium text-[var(--color-text-muted)]">{note.key ? t(note.key, { name: note.name }) : note.name}</span>}
+                {note && <span className="text-xs font-medium text-[var(--color-text-muted)]">{note}</span>}
                 <PrinterCard
                   printer={printer}
                   status={statusByPrinter[printer.id]}

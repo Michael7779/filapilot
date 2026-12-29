@@ -2,13 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AmsSlotView, BambuSyncQuestion, PrinterPublic, SpoolWithRelations } from "@filapilot/shared";
-import "../../src/i18n/index.js";
+import i18n from "../../src/i18n/index.js";
 import { AmsGraphic } from "../../src/components/AmsGraphic.js";
 import { AmsSlotModal } from "../../src/components/AmsSlotModal.js";
 import { BambuSyncQuestionsModal } from "../../src/components/BambuSyncQuestionsModal.js";
 import { printerMenuItems } from "../../src/lib/printerMenu.js";
 import { initialChoices, toAnswers } from "../../src/lib/syncChoices.js";
 import { shareOptions } from "../../src/lib/shareOptions.js";
+import { printerInventoryNote } from "../../src/lib/printerInventoryNote.js";
 
 const nothing = (): void => undefined;
 
@@ -135,5 +136,29 @@ describe("Teilen-Dialog und Menue", () => {
     const base = { hasCamera: false, cameraHidden: false, onHideCamera: nothing };
     assert.deepEqual(printerMenuItems(base), []);
     assert.deepEqual(printerMenuItems({ ...base, onChangeConnection: nothing, onShare: nothing, onMove: nothing }).map((item) => item.key), ["changeConnection", "share", "move"]);
+  });
+});
+
+describe("Zeile ueber der Drucker-Karte", () => {
+  const inventories = [
+    { id: "micky", name: "Micky" },
+    { id: "petra", name: "Petra" },
+    { id: "gast", name: "Gast" }
+  ];
+  const line = (selectedId: string, sharedInventoryIds: string[]): string | null =>
+    printerInventoryNote({ inventoryId: "micky", inventoryName: "Micky", sharedInventoryIds }, selectedId, inventories, i18n.t);
+
+  it("nennt beim Besitzer wie beim Mitnutzer das Wort Lager und den Namen in Anfuehrungszeichen", () => {
+    assert.equal(line("micky", ["petra"]), "Geteilt mit Lager „Petra“");
+    assert.equal(line("petra", ["petra"]), "Geteilt aus Lager „Micky“");
+  });
+
+  it("setzt bei mehreren Lagern die Mehrzahl und jeden Namen einzeln in Anfuehrungszeichen", () => {
+    assert.equal(line("micky", ["petra", "gast"]), "Geteilt mit Lagern „Petra“, „Gast“");
+  });
+
+  it("zeigt in der Uebersicht nur den Lagernamen und ohne Teilen nichts", () => {
+    assert.equal(line("all", ["petra"]), "Micky");
+    assert.equal(line("micky", []), null);
   });
 });
