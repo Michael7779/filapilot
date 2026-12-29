@@ -30,7 +30,8 @@ Grenzen dieses Wegs:
   Materialien hinzufügen.
 - Spulen lassen sich damit nicht in die eigene Installation verschieben.
 
-Der Weg eignet sich auch als Probe: Klappt der Zugriff von außen, klappt später auch die Verbindung zwischen den Installationen.
+Der Weg eignet sich auch als Probe: Klappt der Zugriff von außen, ist die wichtigste Voraussetzung für die Verbindung zwischen
+den Installationen erfüllt.
 
 ## 3. Voraussetzung: Erreichbarkeit
 
@@ -40,7 +41,7 @@ Der Weg eignet sich auch als Probe: Klappt der Zugriff von außen, klappt späte
 - Manche Internetanschlüsse haben keine eigene öffentliche IPv4-Adresse (DS-Lite, CGNAT, häufig bei Kabelanschlüssen). Dann
   funktioniert die Portfreigabe nicht. Ausweg ist ein privates Netz zwischen den DiskStations, zum Beispiel Tailscale oder
   WireGuard. Ob ein Docker-Container auf der Synology darüber nach außen kommt, muss vorher an den echten Geräten geprüft werden.
-- Synology QuickConnect reicht nicht, es leitet nur DSM-Anwendungen weiter.
+- Synology QuickConnect reicht nicht, es leitet nur Synologys eigene Dienste weiter.
 - Die Kamera funktioniert wie heute nur, wenn die DiskStation des Gastgebers im selben Netz wie der Drucker steht.
 - Achtung beim Umstellen auf HTTPS: Die Anmeldung über die alte `http://IP:Port`-Adresse klappt danach nicht mehr.
 
@@ -213,11 +214,11 @@ verschwänden.
 
 ### Stolperfallen mit der Bambu-Cloud (im Code nachgeprüft)
 
-- **Beim Absender:** Der Abgleich holt heute jede archivierte Spule zurück, die nicht von Hand archiviert wurde. Ohne
-  Anpassung käme eine abgegebene Spule beim nächsten Abgleich wieder in den Bestand. „Abgegeben“ muss vom Abgleich, vom
+- **Beim Absender:** Der Abgleich holt heute jede archivierte Spule zurück, die noch in der Cloud steht und nicht von Hand
+  archiviert wurde. Ohne Anpassung käme eine abgegebene Spule beim nächsten Abgleich wieder in den Bestand. „Abgegeben“ muss vom Abgleich, vom
   Wiederherstellen (einzeln und gesammelt), von der Rückfrage „Welche Spule ist das?“ und vom Aufräumen ausgenommen sein.
-- **Beim Empfänger:** Behielte die Spule die Cloud-Kennung des alten Bambu-Kontos, würde der erste Abgleich sie als „in der
-  Cloud entfernt“ archivieren. Die Kennung wird deshalb entfernt. Legt der Empfänger die Rolle ein, greift die vorhandene
+- **Beim Empfänger:** Behielte die Spule die Cloud-Kennung des alten Bambu-Kontos und ist dort ein anderes Konto verbunden,
+  würde der erste Abgleich sie als „in der Cloud entfernt“ archivieren. Die Kennung wird deshalb entfernt. Legt der Empfänger die Rolle ein, greift die vorhandene
   Rückfrage „Welche Spule ist das?“ und verknüpft sie neu.
 - Nutzen beide dasselbe Bambu-Konto, muss die Kennung bleiben. Das wird beim Übergeben gefragt.
 - Kommt eine Spule später zurück, wird ihr alter Eintrag wiederbelebt statt ein zweiter angelegt.
