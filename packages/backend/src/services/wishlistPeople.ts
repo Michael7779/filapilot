@@ -3,7 +3,8 @@ import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
 
 // Nur Konten mit Zugriff auf die Filamentverwaltung (wie userAccess): nur sie sehen die Wunschliste ueberhaupt
-const HAS_FILAMENT_ACCESS = { OR: [{ isSuperAdmin: true }, { canUseFilament: true }] };
+// Gaeste verbundener Installationen tragen ihre Wuensche selbst ein und stehen nicht zur Auswahl.
+const HAS_FILAMENT_ACCESS = { isGuest: false, OR: [{ isSuperAdmin: true }, { canUseFilament: true }] };
 
 // Die Personen, fuer die ein Wunsch eingetragen werden kann - bewusst nur id und Benutzername
 export async function listWishlistPeople(): Promise<WishlistPerson[]> {

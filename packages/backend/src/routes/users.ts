@@ -18,6 +18,7 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { toPublicUser } from "../lib/mappers.js";
 import { assertUserOwnsNoInventoryAlone } from "../services/inventoryService.js";
 import { refreshSocketAccess } from "../socket.js";
+import { pushPersonsToAll } from "../services/peerConnectionService.js";
 import { assertMaySetAccess, assertMayManage, removingSuperAdmin, findUserOrThrow, assertAnotherAdminExists } from "../services/userGuards.js";
 
 export const usersRouter = Router();
@@ -155,7 +156,7 @@ usersRouter.get(
   requirePasswordAlreadyChanged,
   requireRole("ADMIN"),
   asyncHandler(async (_req, res) => {
-    const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
+    const users = await prisma.user.findMany({ where: { isGuest: false }, orderBy: { createdAt: "asc" } });
     sendData(
       res,
       users.map((user) => toPublicUser(user))
@@ -245,6 +246,8 @@ usersRouter.delete(
     }
     // Mit dem Benutzer verschwinden seine Mitgliedschaften - ein Lager, in dem er der einzige Besitzer ist, bliebe sonst ohne Besitzer.
     await assertUserOwnsNoInventoryAlone(id);
+    // Verbindungen, die das Konto benutzt hat: dem jeweiligen Gastgeber danach melden, dass es das Konto nicht mehr gibt
+    const usedConnections = (await prisma.peerUser.findMany({ where: { userId: id }, select: { connectionId: true } })).map((use) => use.connectionId);
     if (target.isSuperAdmin) {
       await removingSuperAdmin(id, (tx) => tx.user.delete({ where: { id } }));
     } else {
@@ -258,6 +261,7 @@ usersRouter.delete(
       description: target.username,
       before: userSnapshot(target)
     });
+    void pushPersonsToAll(usedConnections);
     sendData(res, { deleted: true });
   })
 );

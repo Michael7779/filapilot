@@ -36,7 +36,8 @@ authRouter.post("/login", loginRateLimiter, async (req, res, next) => {
     });
     const passwordOk = user ? await verifyPassword(input.password, user.passwordHash) : false;
 
-    if (!user || !passwordOk) {
+    // Gastkonten verbundener Installationen koennen sich nie anmelden (sie haben auch keinen gueltigen Passwort-Hash).
+    if (!user || user.isGuest || !passwordOk) {
       throw new AppError("UNAUTHORIZED", "Benutzername oder Passwort ist falsch.");
     }
 
@@ -119,7 +120,7 @@ authRouter.post("/request-password-reset", async (req, res, next) => {
     const user = await prisma.user.findFirst({
       where: { email: { equals: input.email, mode: "insensitive" } }
     });
-    if (user) {
+    if (user && !user.isGuest) {
       const rawToken = await createPasswordResetToken(user.id);
       await sendPasswordResetEmail(user.email, rawToken);
     }

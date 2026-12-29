@@ -7,6 +7,7 @@ import { findPrinterOrThrow } from "../lib/findPrinter.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { actorFromRequest, recordAudit } from "../services/auditService.js";
 import { assignAmsSlot, listAmsSlots } from "../services/amsSlotService.js";
+import { amsSlotsFor, assertGuestMayUseSlot } from "../services/guestView.js";
 import { getLatestStatus } from "../services/printerRuntime.js";
 import { inventoriesOfPrinter, requirePrinterRole } from "../services/printerSharing.js";
 import { broadcastAmsChanged } from "../socket.js";
@@ -34,7 +35,7 @@ printerAmsRouter.get(
     const id = idParamSchema.parse(req.params.id);
     const printer = await findPrinterOrThrow(id);
     await requirePrinterRole(getAuthenticatedUser(req), printer, "VIEWER");
-    sendData(res, await listAmsSlots(id, getLatestStatus(id).amsSlots));
+    sendData(res, await amsSlotsFor(getAuthenticatedUser(req), id, await listAmsSlots(id, getLatestStatus(id).amsSlots)));
   })
 );
 
@@ -49,6 +50,7 @@ printerAmsRouter.put(
     const printer = await findPrinterOrThrow(id);
     const user = getAuthenticatedUser(req);
     await requirePrinterRole(user, printer, "EDITOR");
+    await assertGuestMayUseSlot(user, id, slotIndex);
     await assignAmsSlot(user, printer, slotIndex, input.spoolId);
     for (const inventoryId of inventoriesOfPrinter(printer)) {
       broadcastAmsChanged(inventoryId);
@@ -61,6 +63,6 @@ printerAmsRouter.put(
       inventory: { id: printer.inventory.id, name: printer.inventory.name },
       description: `${printer.name}: Slot ${slotIndex} ${input.spoolId ? "zugeordnet" : "geleert"}`
     });
-    sendData(res, await listAmsSlots(id, getLatestStatus(id).amsSlots));
+    sendData(res, await amsSlotsFor(user, id, await listAmsSlots(id, getLatestStatus(id).amsSlots)));
   })
 );

@@ -14,6 +14,15 @@ export const apiRateLimiter = rateLimit({
   legacyHeaders: false
 });
 
+// Schnittstelle fuer verbundene Installationen: nur abgelehnte Aufrufe zaehlen (Raten von Schluesseln und Codes).
+export const peerFailureLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: process.env.NODE_ENV === "test" ? 100_000 : 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true
+});
+
 // Anmeldeversuche bei der Bambu-Cloud ueber FilaPilot: streng begrenzt, damit sich der Import nicht zum Durchprobieren von
 // Bambu-Passwoertern missbrauchen laesst. Eine Fabrik, damit sich die Begrenzung mit kleinem Limit testen laesst.
 export function createBambuRateLimiter(limit: number) {

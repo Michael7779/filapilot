@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.84.1] - 2026-12-29
+
+### Changed
+- Above a shared printer it now says "Shared with inventory "name"" instead of "Shared with: name", matching "Shared from inventory".
+
 ## [0.84.0] - 2026-12-27
 
 ### Changed

@@ -25,7 +25,7 @@ async function seedDefaultInventory(): Promise<void> {
   if (await prisma.inventory.findFirst({ select: { id: true } })) {
     return;
   }
-  const users = await prisma.user.findMany({ select: { id: true, role: true } });
+  const users = await prisma.user.findMany({ where: { isGuest: false }, select: { id: true, role: true } });
   await prisma.inventory.create({
     data: {
       name: DEFAULT_INVENTORY_NAME,
@@ -168,14 +168,15 @@ export async function listMembers(inventoryId: string): Promise<InventoryMember[
 
 export async function listMemberCandidates(inventoryId: string): Promise<MemberCandidate[]> {
   const users = await prisma.user.findMany({
-    where: { inventoryMemberships: { none: { inventoryId } } },
+    where: { isGuest: false, inventoryMemberships: { none: { inventoryId } } },
     select: { id: true, username: true }
   });
   return users.sort((a, b) => a.username.localeCompare(b.username, "de"));
 }
 
 export async function addMember(inventoryId: string, userId: string, role: InventoryRole): Promise<InventoryMember> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, username: true } });
+  // Gastkonten bekommen Lager nur ueber ihre Verbindung (nie als Besitzer)
+  const user = await prisma.user.findFirst({ where: { id: userId, isGuest: false }, select: { id: true, username: true } });
   if (!user) {
     throw new AppError("NOT_FOUND", "Benutzer wurde nicht gefunden.");
   }
@@ -232,9 +233,9 @@ async function assertNotLastOwner(inventoryId: string, userId: string): Promise<
 export async function changeMemberRole(inventoryId: string, userId: string, role: InventoryRole): Promise<InventoryMember> {
   const current = await prisma.inventoryMember.findUnique({
     where: { inventoryId_userId: { inventoryId, userId } },
-    include: { user: { select: { username: true } } }
+    include: { user: { select: { username: true, isGuest: true } } }
   });
-  if (!current) {
+  if (!current || current.user.isGuest) {
     throw new AppError("NOT_FOUND", "Mitglied wurde nicht gefunden.");
   }
   if (role !== "OWNER") {

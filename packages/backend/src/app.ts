@@ -3,7 +3,11 @@ import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { env } from "./env.js";
-import { authRateLimiter, apiRateLimiter } from "./middleware/rateLimit.js";
+import { authRateLimiter, apiRateLimiter, peerFailureLimiter } from "./middleware/rateLimit.js";
+import { peerGateway } from "./middleware/peerGateway.js";
+import { peerRouter } from "./routes/peer.js";
+import { connectionsRouter } from "./routes/connections.js";
+import { remoteRouter } from "./routes/remote.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./routes/auth.js";
 import { setupRouter } from "./routes/setup.js";
@@ -61,7 +65,11 @@ export function createApp() {
   app.use(express.json({ limit: "2mb" }));
   app.use(defaultEmptyBody);
   app.use(cookieParser());
-  app.use(apiRateLimiter);
+  // Verbundene Installationen: Fehlversuche begrenzen, dann Aufrufe im Namen einer Person auf die normalen Routen leiten. Sie haben
+  // eine eigene Grenze je Verbindung (peerGateway.ts), alle anderen die je Absender-Adresse.
+  app.use("/api/peer", peerFailureLimiter);
+  app.use(peerGateway);
+  app.use((req, res, next) => (req.peer ? next() : apiRateLimiter(req, res, next)));
   app.use(requireSameOrigin);
 
   app.get("/api/health", (_req, res) => {
@@ -70,6 +78,9 @@ export function createApp() {
 
   app.use("/api/auth", authRateLimiter, authRouter);
   app.use("/api/setup", authRateLimiter, setupRouter);
+  app.use("/api/peer/v1", peerRouter);
+  app.use("/api/connections", connectionsRouter);
+  app.use("/api/remote", remoteRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/audit-log", auditRouter);
   app.use("/api/settings/backups", backupsRouter);

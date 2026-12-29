@@ -85,7 +85,7 @@ export async function computeConsumption(
     prisma.spoolWeightLog.aggregate({ where: scope, _min: { at: true } }),
     prisma.printJob.findMany({
       where: { ...printJobsOfInventories(inventoryIds), startedAt: { gte: from, lte: to } },
-      select: { filamentUsedG: true, printer: { select: { name: true } } },
+      select: { filamentUsedG: true, printerName: true, printer: { select: { name: true } } },
       take: MAX_LOG_ROWS
     })
   ]);
@@ -112,7 +112,7 @@ export async function computeConsumption(
   }
   const byPrinter = new Map<string, number>();
   for (const job of printJobs) {
-    add(byPrinter, job.printer.name, job.filamentUsedG);
+    add(byPrinter, job.printer?.name ?? job.printerName ?? "", job.filamentUsedG);
   }
 
   return {

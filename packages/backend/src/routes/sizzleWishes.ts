@@ -19,7 +19,10 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { toPublicProduct } from "../services/sizzleCatalogService.js";
 import { bulkUpdateWishes } from "../services/sizzleWishService.js";
 
+import { wisherIdOf, wisherOf } from "../services/guestWishlist.js";
+
 export const sizzleWishesRouter = Router();
+// Gaeste erreichen ueber eine Verbindung nur Lesen, Anlegen, Aendern und Loeschen einzelner Wuensche (services/peerAllowlist.ts).
 
 const idParamSchema = z.string().uuid();
 const WISH_INCLUDE = { product: true } as const;
@@ -104,8 +107,10 @@ sizzleWishesRouter.post(
     const input = createSizzleWishInputSchema.parse(req.body);
     const user = getAuthenticatedUser(req);
     await findActiveProductOrThrow(input.productId);
+    // Gaeste verbundener Installationen: je Person ein eigener Wunsch (ggf. unter ihrem hiesigen Konto)
+    const wisher = await wisherOf(req);
     const open = await prisma.sizzleWish.findFirst({
-      where: { productId: input.productId, addedByUserId: user.id, status: "OPEN", inOrder: false }
+      where: { productId: input.productId, addedByUserId: wisher.id, status: "OPEN", inOrder: false }
     });
     if (open) {
       const merged = await prisma.sizzleWish.update({
@@ -118,7 +123,7 @@ sizzleWishesRouter.post(
       return;
     }
     const created = await prisma.sizzleWish.create({
-      data: { productId: input.productId, quantity: input.quantity, note: input.note, addedByUserId: user.id, addedByName: user.username },
+      data: { productId: input.productId, quantity: input.quantity, note: input.note, addedByUserId: wisher.id, addedByName: wisher.username },
       include: WISH_INCLUDE
     });
     await recordAudit({ actor: actorFromRequest(req), action: "CREATE", area: "SIZZLE", entityId: created.id, description: describeWish(created), after: snapshot(created) });
@@ -180,8 +185,12 @@ sizzleWishesRouter.patch(
     const user = getAuthenticatedUser(req);
     const before = await findWishOrThrow(id);
 
-    if (SIZZLE_CONTENT_FIELDS.some((field) => input[field] !== undefined) && user.role !== "ADMIN" && user.id !== before.addedByUserId) {
+    if (SIZZLE_CONTENT_FIELDS.some((field) => input[field] !== undefined) && user.role !== "ADMIN" && wisherIdOf(req) !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn ändern.");
+    }
+    // Status, Bestellliste und Preis bleiben bei der SizzleBrothers-Bestellung beim Gastgeber
+    if (req.peer && (input.status !== undefined || input.inOrder !== undefined || input.unitPriceCents !== undefined)) {
+      throw new AppError("FORBIDDEN", "Das verwaltet der Gastgeber der Sammelbestellung.");
     }
     const product = input.productId ? await findActiveProductOrThrow(input.productId) : before.product;
     const finalInOrder = input.inOrder ?? before.inOrder;
@@ -216,7 +225,7 @@ sizzleWishesRouter.delete(
     const id = idParamSchema.parse(req.params.id);
     const user = getAuthenticatedUser(req);
     const before = await findWishOrThrow(id);
-    if (user.role !== "ADMIN" && user.id !== before.addedByUserId) {
+    if (user.role !== "ADMIN" && wisherIdOf(req) !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn löschen.");
     }
     await prisma.sizzleWish.delete({ where: { id } });

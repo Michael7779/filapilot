@@ -14,6 +14,28 @@ enum UserRole {
 enum SpoolArchiveReason {
   MANUAL
   CLOUD_REMOVED
+  // In eine andere Installation verschoben: der Eintrag bleibt fuer Statistik und Drucke, zaehlt nicht mehr im Bestand und wird
+  // weder vom Abgleich noch von Hand wiederhergestellt.
+  TRANSFERRED
+}
+
+// HOST: die andere Installation ruft diese auf. CLIENT: diese ruft die andere auf.
+enum PeerDirection {
+  HOST
+  CLIENT
+}
+
+// OUT: Spulen verlassen diese Installation. IN: Spulen kommen an.
+enum TransferDirection {
+  OUT
+  IN
+}
+
+enum TransferStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  REJECTED
 }
 
 enum WeightLogSource {
@@ -88,6 +110,8 @@ model User {
   resetTokenExpiresAt      DateTime?
   // Neueste Version des Aenderungsverlaufs, die dieser Nutzer schon gesehen hat (pro Konto, nicht pro Browser).
   lastSeenChangelogVersion String?
+  // Gastkonto einer Person aus einer verbundenen Installation: kann sich nicht anmelden (siehe PeerPerson).
+  isGuest                  Boolean           @default(false)
   createdAt                DateTime          @default(now())
   updatedAt                DateTime          @updatedAt
   sessions                 Session[]
@@ -97,8 +121,105 @@ model User {
   sizzleWishesAdded        SizzleWish[]      @relation("SizzleWishAddedBy")
   sizzleWishesUpdated      SizzleWish[]      @relation("SizzleWishUpdatedBy")
   sizzleCostsUpdated       SizzleOrderCost[] @relation("SizzleCostUpdatedBy")
+  peerGuest                PeerPerson?       @relation("PeerGuest")
+  peerLinks                PeerPerson[]      @relation("PeerLinkedAccount")
+  peerUses                 PeerUser[]
 
   @@map("users")
+}
+
+// Verbindung zu einer anderen FilaPilot-Installation (Admin-Konfiguration, gehoert zu den Settings). Schluessel liegen bei HOST nur als
+// Pruefsumme vor, bei CLIENT verschluesselt wie das E-Mail-Passwort.
+model PeerConnection {
+  id              String        @id @default(uuid())
+  direction       PeerDirection
+  name            String
+  // Nur CLIENT: Adresse der Gegenstelle und Zugangsschluessel
+  baseUrl         String?
+  tokenEncrypted  String?
+  // Nur HOST: Pruefsummen von Einladungscode (bis zum Einloesen) und Zugangsschluessel
+  inviteHash      String?
+  inviteExpiresAt DateTime?
+  tokenHash       String?
+  peerVersion     String?
+  // false: vom Admin angehalten oder nach einer Wiederherstellung noch nicht bestaetigt
+  enabled         Boolean       @default(true)
+  createdByName   String
+  createdAt       DateTime      @default(now())
+  lastSeenAt      DateTime?
+  persons         PeerPerson[]
+  users           PeerUser[]
+
+  @@index([tokenHash])
+  @@index([inviteHash])
+  @@map("peer_connections")
+}
+
+// HOST: eine Person der Gegenstelle, ihr Gastkonto und was sie darf. Die Lager-Rollen stehen wie bei allen Konten in InventoryMember.
+model PeerPerson {
+  id                  String         @id @default(uuid())
+  connectionId        String
+  connection          PeerConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  // Kennung des Kontos in der anderen Installation
+  remoteUserId        String
+  remoteName          String
+  userId              String         @unique
+  user                User           @relation("PeerGuest", fields: [userId], references: [id], onDelete: Cascade)
+  // Eigenes Konto derselben Person in dieser Installation: ihre Wuensche zaehlen dann dort mit
+  accountUserId       String?
+  accountUser         User?          @relation("PeerLinkedAccount", fields: [accountUserId], references: [id], onDelete: SetNull)
+  printers            Boolean        @default(false)
+  camera              Boolean        @default(false)
+  light               Boolean        @default(false)
+  filamentOrder       Boolean        @default(false)
+  filamentOrderManage Boolean        @default(false)
+  sizzleOrder         Boolean        @default(false)
+  // false: die Gegenstelle fuehrt die Person nicht mehr
+  active              Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+
+  @@unique([connectionId, remoteUserId])
+  @@map("peer_persons")
+}
+
+// CLIENT: welche eigenen Konten eine Verbindung benutzen duerfen
+model PeerUser {
+  id           String         @id @default(uuid())
+  connectionId String
+  connection   PeerConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, userId])
+  @@map("peer_users")
+}
+
+// Ein Verschieben von Spulen zwischen Installationen. Dieselbe Kennung auf beiden Seiten verhindert doppeltes Einspielen. connectionId
+// ist bewusst ohne Fremdschluessel (die Spur bleibt nach dem Loeschen der Verbindung); null = per Datei.
+model Transfer {
+  id            String            @id
+  direction     TransferDirection
+  status        TransferStatus    @default(PENDING)
+  connectionId  String?
+  // Name der Gegenseite, fuer die Anzeige
+  peerName      String?
+  // Lager beim Absender; bei IN das Ziel-Lager (erst nach dem Einspielen)
+  inventoryId   String?
+  inventoryName String
+  spoolCount    Int
+  // Kennungen der betroffenen Spulen
+  spoolIds      Json
+  // Was mitgeht (nur OUT): { history, wholeInventory, sameBambuAccount, printerIds }
+  options       Json              @default("{}")
+  // Nur IN ueber eine Verbindung: der empfangene Inhalt bis zur Bestaetigung
+  payload       Json?
+  createdByName String
+  createdAt     DateTime          @default(now())
+  completedAt   DateTime?
+
+  @@index([status])
+  @@index([connectionId])
+  @@map("transfers")
 }
 
 // Instanzweite Wunschliste (nicht pro Lager) fuer eine Sammelbestellung: jeder eingeloggte Nutzer sieht und ergaenzt
@@ -110,17 +231,17 @@ enum WishlistKind {
 }
 
 model WishlistItem {
-  id              String         @id @default(uuid())
+  id              String           @id @default(uuid())
   // Filament oder Zubehoer & Ersatzteile; Zubehoer hat kein Material, keine Farbe und keine Lieferform.
-  kind            WishlistKind   @default(FILAMENT)
+  kind            WishlistKind     @default(FILAMENT)
   // Adresse der Produktseite (nur Zubehoer, nur https) - wird angezeigt, nie vom Server abgerufen.
   shopUrl         String?
   // Beim automatischen Pruefen wurde "ausverkauft" gesehen: wird der Wunsch lieferbar, bekommt der Besitzer eine Mail (danach false).
-  restockWatch    Boolean        @default(false)
+  restockWatch    Boolean          @default(false)
   title           String
   note            String?
-  quantity        Int            @default(1)
-  status          WishlistStatus @default(OPEN)
+  quantity        Int              @default(1)
+  status          WishlistStatus   @default(OPEN)
   // Spule, Nachfuellung oder egal. Wie Status und Preis von jedem aktiven Nutzer setzbar (Entscheidung fuer die Bestellung,
   // kein Inhalt des Wunsches); bestehende Wuensche stehen auf egal.
   delivery        WishlistDelivery @default(ANY)
@@ -129,28 +250,28 @@ model WishlistItem {
   stockedAt       DateTime?
   // Gehoert zur tatsaechlichen Bestellliste der Sammelbestellung (instanzweit, wie der Status von jedem aktiven
   // Nutzer setzbar). Die Bestellliste ist keine eigene Tabelle, sondern die Auswahl aus der Wunschliste.
-  inOrder         Boolean        @default(false)
+  inOrder         Boolean          @default(false)
   // Preis je Spule in Cent fuer die Abrechnung der Sammelbestellung (null = noch nicht eingetragen); wie Status und
   // Auswahl von jedem aktiven Nutzer setzbar.
   unitPriceCents  Int?
   // Optionaler Verweis auf einen Stammdaten-Eintrag (aus den Dropdowns im Formular) - der Titel bleibt aber
   // die massgebliche, frei editierbare Anzeige; loeschen von Hersteller/Material entfernt nur den Verweis.
   manufacturerId  String?
-  manufacturer    Manufacturer?  @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
+  manufacturer    Manufacturer?    @relation(fields: [manufacturerId], references: [id], onDelete: SetNull)
   materialId      String?
-  material        Material?      @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  material        Material?        @relation(fields: [materialId], references: [id], onDelete: SetNull)
   // Optionale Wunschfarbe aus der Farbauswahl (Name + Hex wie bei Spool.colorName/colorHex) - bewusst als Text und
   // nicht als Verweis, weil es keine Farb-Tabelle gibt; die Farbvorschlaege kommen aus dem Katalog im shared-Paket.
   colorName       String?
   colorHex        String?
   addedByUserId   String?
-  addedByUser     User?          @relation("WishlistAddedBy", fields: [addedByUserId], references: [id], onDelete: SetNull)
+  addedByUser     User?            @relation("WishlistAddedBy", fields: [addedByUserId], references: [id], onDelete: SetNull)
   addedByName     String
-  createdAt       DateTime       @default(now())
+  createdAt       DateTime         @default(now())
   updatedByUserId String?
-  updatedByUser   User?          @relation("WishlistUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  updatedByUser   User?            @relation("WishlistUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
   updatedByName   String?
-  updatedAt       DateTime       @updatedAt
+  updatedAt       DateTime         @updatedAt
   // Bestellnummer aus der Bestaetigung des Shops, wenn der Wunsch aus einer hochgeladenen Bestellbestaetigung in die Bestellliste kam
   // (null = nicht daraus). Verhindert, dass dieselbe Bestellung zweimal uebernommen wird, und dass ein Wunsch zwei Bestellungen dient.
   orderRef        String?
@@ -306,21 +427,21 @@ model AuditLog {
 
 // Ein Lager: ein benannter Filament-Bestand mit eigenen Spulen, Druckern und Mitgliedern (siehe docs/design/lager.md).
 model Inventory {
-  id              String            @id @default(uuid())
-  name            String
-  color           String            @default("#2F6FED")
+  id                String            @id @default(uuid())
+  name              String
+  color             String            @default("#2F6FED")
   // Standard-Lagerort fuer neue Spulen in diesem Lager; null = keiner
-  defaultLocation String?
+  defaultLocation   String?
   // Leergewicht und "Wiegen" in diesem Lager verwenden (Besitzer koennen beides abschalten)
-  tareWeightEnabled Boolean @default(true)
-  createdAt       DateTime          @default(now())
-  members         InventoryMember[]
-  spools          Spool[]
-  printers        Printer[]
-  bambuConnection BambuConnection?
+  tareWeightEnabled Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  members           InventoryMember[]
+  spools            Spool[]
+  printers          Printer[]
+  bambuConnection   BambuConnection?
   // Drucker anderer Lager, die dieses Lager mitnutzt, und die darauf gebuchten Drucke
-  sharedPrinters  PrinterShare[]
-  printJobs       PrintJob[]
+  sharedPrinters    PrinterShare[]
+  printJobs         PrintJob[]
 
   @@map("inventories")
 }
@@ -419,62 +540,64 @@ model Manufacturer {
 }
 
 model Spool {
-  id                 String              @id @default(uuid())
-  materialId         String
-  material           Material            @relation(fields: [materialId], references: [id])
-  manufacturerId     String
-  manufacturer       Manufacturer        @relation(fields: [manufacturerId], references: [id])
-  colorName          String
-  colorHex           String?
+  id                      String              @id @default(uuid())
+  materialId              String
+  material                Material            @relation(fields: [materialId], references: [id])
+  manufacturerId          String
+  manufacturer            Manufacturer        @relation(fields: [manufacturerId], references: [id])
+  colorName               String
+  colorHex                String?
   // Zweite Farbe fuer zweifarbiges Filament (z.B. Bambu Dual-Color); null = einfarbig.
-  colorHex2          String?
-  initialWeightG     Int
-  remainingWeightG   Int
+  colorHex2               String?
+  initialWeightG          Int
+  remainingWeightG        Int
   // Leergewicht der Spule ohne Filament (g); optional, ermoeglicht "Wiegen": Restgewicht = gemessenes Gewicht - Tara.
-  tareWeightG        Int?
-  photoUrl           String?
+  tareWeightG             Int?
+  photoUrl                String?
   // Freie Notiz (z.B. Charge, Eindruck beim Drucken).
-  note               String?
+  note                    String?
   // Werte der Admin-definierten Zusatzfelder, Schluessel = CustomFieldDefinition.id. Nie blind vom Client
   // uebernommen - die Route validiert jeden Schluessel/Wert gegen die bekannten Definitionen (siehe customFields.ts).
-  customFields       Json                @default("{}")
-  purchasePriceCents Int?
+  customFields            Json                @default("{}")
+  purchasePriceCents      Int?
   // true = Nachfuellung (Filament ohne Spule), false = Filament mit Spule. Nur bei ungeoeffneten Spulen von Bedeutung
   // (die Oberflaeche zeigt es dann); steuert die Preis-Vorbelegung beim Anlegen.
-  isRefill           Boolean             @default(false)
-  purchasedAt        DateTime?
-  location           String?
+  isRefill                Boolean             @default(false)
+  purchasedAt             DateTime?
+  location                String?
   // Pflicht: jede Spule gehoert zu genau einem Lager (seit 0.42.0; vorher optional wegen der Datenuebernahme in die Lager).
-  inventoryId        String
-  inventory          Inventory           @relation(fields: [inventoryId], references: [id], onDelete: Restrict)
+  inventoryId             String
+  inventory               Inventory           @relation(fields: [inventoryId], references: [id], onDelete: Restrict)
   // Spulen-ID der Bambu-Cloud beim Import (der Import erkennt damit schon importierte Spulen und aktualisiert deren Restgewicht).
   // Bewusst KEINE Datenbank-Eindeutigkeit (@@unique): "prisma db push" verlangt fuer eine neue Eindeutigkeitsregel auf einer
   // gefuellten Tabelle eine Freigabe (--accept-data-loss), und das Update-Skript bricht dann ab. Die Eindeutigkeit stellt der
   // Import im Code sicher (Pruefung innerhalb der Transaktion).
-  bambuCloudId       String?
+  bambuCloudId            String?
   // Lager, dessen Bambu-Konto diese Spule kennt, wenn sie von dort woanders hin verschoben wurde; null = das eigene.
   // Bewusst ohne Fremdschluessel: nach dem Loeschen jenes Lagers bleibt der Wert ohne Wirkung.
   bambuAccountInventoryId String?
   // Spulen-ID aus Spoolman beim Import (erkennt schon importierte Spulen je Lager, wie bambuCloudId). Bewusst
   // KEINE Datenbank-Eindeutigkeit, aus demselben Grund wie bei bambuCloudId (siehe dort).
-  spoolmanId         String?
+  spoolmanId              String?
   // null = noch ungeoeffnet/unbenutzt (z.B. frisch manuell angelegt, noch nie gewogen/verbraucht/im AMS erkannt).
   // Gesetzt bei: Cloud-/Spoolman-Import (dem Drucker/Dienst bereits bekannt), erster echter Gewichtsaenderung
   // (Druck, Wiegen, manuelle Bearbeitung), erster AMS-Zuordnung, oder manuell ueber "Als geoeffnet markieren".
-  openedAt           DateTime?
+  openedAt                DateTime?
   // Archivierte Spulen zaehlen im Verbrauch weiter mit, nicht mehr im Restbestand.
-  archivedAt         DateTime?
-  archiveReason      SpoolArchiveReason?
-  createdAt          DateTime            @default(now())
+  archivedAt              DateTime?
+  archiveReason           SpoolArchiveReason?
+  // Waehrend eines laufenden Verschiebens gesetzt: die Spule ist so lange gesperrt (siehe Transfer)
+  transferId              String?
+  createdAt               DateTime            @default(now())
   // Zeitpunkt der letzten inhaltlichen Aenderung (manuell durch einen Nutzer, oder durch den Bambu-Cloud-Abgleich/
   // Druckverbrauch, aber nur wenn sich dabei wirklich ein Wert geaendert hat) - siehe Spool.md R26. null = noch nie
   // geaendert, die Oberflaeche zeigt dann createdAt. Bewusst getrennt von Prisma's eigenem @updatedAt (das Feld
   // weiter unten), das bei JEDEM update()-Aufruf feuert, auch ohne echte Wertaenderung.
-  lastModifiedAt     DateTime?
-  updatedAt          DateTime            @updatedAt
-  printJobs          PrintJob[]
-  amsSlotAssignments AmsSlotAssignment[]
-  weightLogs         SpoolWeightLog[]
+  lastModifiedAt          DateTime?
+  updatedAt               DateTime            @updatedAt
+  printJobs               PrintJob[]
+  amsSlotAssignments      AmsSlotAssignment[]
+  weightLogs              SpoolWeightLog[]
 
   @@index([materialId])
   @@index([manufacturerId])
@@ -483,6 +606,7 @@ model Spool {
   @@index([inventoryId, spoolmanId])
   @@index([inventoryId, archivedAt])
   @@index([inventoryId, openedAt])
+  @@index([transferId])
   @@map("spools")
 }
 
@@ -532,6 +656,8 @@ model Printer {
   // Kamerabild eines Cloud-Druckers (Heimnetz); lokale Drucker nutzen ipAddress/accessCode.
   cameraIpAddress     String?
   cameraAccessCode    String?
+  // In eine andere Installation umgezogen: ausgeblendet und getrennt, aber nicht geloescht (sonst verschwaenden die Druckauftraege)
+  transferredAt       DateTime?
 
   @@index([inventoryId])
   @@map("printers")
@@ -572,16 +698,18 @@ model AmsSlotAssignment {
 }
 
 model PrintJob {
-  id            String    @id @default(uuid())
-  printerId     String
+  id            String     @id @default(uuid())
+  // Leer nur bei mitgenommenem Verlauf, wenn der Drucker nicht mit umgezogen ist (dann steht sein Name in printerName)
+  printerId     String?
   // Loeschen von Drucker oder Spule raeumt die zugehoerigen Auftraege mit auf (wie beim Gewichtsverlauf einer Spule).
-  printer       Printer   @relation(fields: [printerId], references: [id], onDelete: Cascade)
+  printer       Printer?   @relation(fields: [printerId], references: [id], onDelete: Cascade)
+  printerName   String?
   spoolId       String
-  spool         Spool     @relation(fields: [spoolId], references: [id], onDelete: Cascade)
+  spool         Spool      @relation(fields: [spoolId], references: [id], onDelete: Cascade)
   name          String
   filamentUsedG Float
   costCents     Int?
-  succeeded     Boolean   @default(true)
+  succeeded     Boolean    @default(true)
   startedAt     DateTime
   finishedAt    DateTime?
   // "<Auftrag der Bambu-Cloud>:<Slot>", damit derselbe Druck nie zweimal gebucht wird. Bewusst keine
@@ -643,28 +771,28 @@ model Settings {
 // die Werte, die ein Admin geaendert oder fuer eine weitere Art angelegt hat. Loeschen einer Zeile stellt den Standard wieder her.
 // typeKey = kleingeschriebene Art, damit "pla" und "PLA" dieselbe Zeile sind.
 model MaterialProfile {
-  id             String   @id @default(uuid())
-  typeKey        String   @unique
-  type           String
-  printability   Int
-  strength       Int
-  toughness      Int
-  heatResistance Int
+  id              String   @id @default(uuid())
+  typeKey         String   @unique
+  type            String
+  printability    Int
+  strength        Int
+  toughness       Int
+  heatResistance  Int
   // Formstabil bis (Grad Celsius); leer = Standardwert der Art
   heatResistanceC Int?
-  flexibility    Int
-  uvResistance   Int
-  nozzleMinC     Int
-  nozzleMaxC     Int
-  bedMinC        Int
-  bedMaxC        Int
-  enclosure      Boolean
-  drying         Int
-  abrasive       Boolean
-  odor           Int
-  warping        Int
-  useCases       String
-  updatedAt      DateTime @updatedAt
+  flexibility     Int
+  uvResistance    Int
+  nozzleMinC      Int
+  nozzleMaxC      Int
+  bedMinC         Int
+  bedMaxC         Int
+  enclosure       Boolean
+  drying          Int
+  abrasive        Boolean
+  odor            Int
+  warping         Int
+  useCases        String
+  updatedAt       DateTime @updatedAt
 
   @@map("material_profiles")
 }

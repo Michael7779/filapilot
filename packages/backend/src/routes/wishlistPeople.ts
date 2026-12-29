@@ -3,6 +3,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { sendData } from "../lib/apiResult.js";
 import { requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { listWishlistPeople } from "../services/wishlistPeople.js";
+import { wisherOf } from "../services/guestWishlist.js";
 
 export const wishlistPeopleRouter = Router();
 
@@ -14,7 +15,9 @@ wishlistPeopleRouter.get(
   "/people",
   requireAuth,
   requirePasswordAlreadyChanged,
-  asyncHandler(async (_req, res) => {
-    sendData(res, await listWishlistPeople());
+  asyncHandler(async (req, res) => {
+    // Gaeste verbundener Installationen sehen keine Kontenliste - nur, unter welchem Namen ihre Wuensche stehen
+    const people = req.peer ? [await wisherOf(req).then(({ id, username }) => ({ id, username }))] : await listWishlistPeople();
+    sendData(res, people);
   })
 );

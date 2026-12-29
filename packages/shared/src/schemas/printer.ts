@@ -173,6 +173,8 @@ export const amsSlotViewSchema = z.object({
   remainingPercent: z.number().min(0).max(100).nullable(),
   spoolId: z.string().uuid().nullable(),
   spoolLabel: z.string().nullable(),
+  // Nur fuer Gaeste verbundener Installationen: belegt mit einer Spule, die ihnen nicht freigegeben ist
+  occupied: z.boolean().optional(),
   // Lager der zugeordneten Spule (bei geteilten Druckern nicht immer das des Druckers)
   inventoryId: z.string().uuid().optional(),
   inventoryName: z.string().optional(),

@@ -32,7 +32,8 @@ export const spoolSchema = z.object({
   openedAt: z.coerce.date().nullable(),
   // Archiviert = nicht mehr im Bestand, aber im Verbrauch weiter gezaehlt. Nur ueber die Archiv-Routen aenderbar.
   archivedAt: z.coerce.date().nullable(),
-  archiveReason: z.enum(["MANUAL", "CLOUD_REMOVED"]).nullable(),
+  // TRANSFERRED = in eine andere Installation verschoben (laesst sich nicht wiederherstellen)
+  archiveReason: z.enum(["MANUAL", "CLOUD_REMOVED", "TRANSFERRED"]).nullable(),
   createdAt: z.coerce.date(),
   // Letzte inhaltliche Aenderung (manuell oder durch Cloud-Sync/Druckverbrauch mit echter Wertaenderung); vom
   // Server verwaltet, nie vom Client setzbar. null = noch nie geaendert - die Oberflaeche faellt dann auf

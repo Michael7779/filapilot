@@ -40,7 +40,8 @@ export async function removingSuperAdmin<T>(userId: string, action: (tx: Prisma.
 
 export async function findUserOrThrow(id: string) {
   const user = await prisma.user.findUnique({ where: { id } });
-  if (!user) {
+  // Gastkonten gehoeren zu ihrer Verbindung und werden nur dort verwaltet
+  if (!user || user.isGuest) {
     throw new AppError("NOT_FOUND", "Benutzer wurde nicht gefunden.");
   }
   return user;

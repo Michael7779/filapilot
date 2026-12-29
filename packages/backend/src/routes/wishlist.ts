@@ -15,7 +15,8 @@ import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from
 import { omitUndefined } from "../lib/omitUndefined.js";
 import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditService.js";
 import { findWisherOrThrow } from "../services/wishlistPeople.js";
-import { WISHLIST_INCLUDE, toPublic, describeItem, contentSnapshot, wisherFields, findItemOrThrow, assertCatalogRefsExist, assertDeliveryDecided, assertKindFits, changesShopTarget, assertUpdateFitsKind, assertBulkDeliveryDecided, describeBulkChanges } from "../services/wishlistRules.js";
+import { assertGuestKeepsWisher, assertGuestMayChange, assertMayManageOrder, wisherIdOf, wisherOf } from "../services/guestWishlist.js";
+import { WISHLIST_INCLUDE, toPublic, describeItem, contentSnapshot, wisherFields, findItemOrThrow, AWAITING_GUEST, assertCatalogRefsExist, assertDeliveryDecided, assertKindFits, changesShopTarget, assertUpdateFitsKind, assertBulkDeliveryDecided, describeBulkChanges } from "../services/wishlistRules.js";
 
 export const wishlistRouter = Router();
 
@@ -56,12 +57,15 @@ wishlistRouter.delete(
   "/done",
   ...requireActiveUser,
   asyncHandler(async (req, res) => {
-    const done = await prisma.wishlistItem.findMany({ where: { status: "DONE" }, select: { id: true } });
+    assertMayManageOrder(req);
+    // Erledigte Artikel von Gaesten, die sie noch nicht in ihr Lager uebernommen haben, bleiben stehen
+    const where = { status: "DONE" as const, NOT: AWAITING_GUEST };
+    const done = await prisma.wishlistItem.findMany({ where, select: { id: true } });
     if (done.length === 0) {
       sendData(res, { deleted: 0 });
       return;
     }
-    await prisma.wishlistItem.deleteMany({ where: { status: "DONE" } });
+    await prisma.wishlistItem.deleteMany({ where: { id: { in: done.map((item) => item.id) } } });
     // Nebenkosten (Versand/Rabatt) gehoeren zu einer laufenden Sammelbestellung: ist fuer einen Hersteller nichts mehr auf
     // der Liste, verschwinden sie mit, damit sie nicht in die naechste Bestellung rutschen.
     await prisma.wishlistOrderCost.deleteMany({ where: { manufacturer: { wishlistItems: { none: {} } } } });
@@ -84,7 +88,8 @@ wishlistRouter.post(
     assertKindFits(input);
     await assertCatalogRefsExist(input.manufacturerId, input.materialId);
     const user = getAuthenticatedUser(req);
-    const wisher = input.addedByUserId ? await findWisherOrThrow(input.addedByUserId) : user;
+    assertGuestKeepsWisher(req, input.addedByUserId);
+    const wisher = input.addedByUserId && !req.peer ? await findWisherOrThrow(input.addedByUserId) : await wisherOf(req);
     const created = await prisma.wishlistItem.create({
       data: { ...input, addedByUserId: wisher.id, addedByName: wisher.username },
       include: WISHLIST_INCLUDE
@@ -120,6 +125,7 @@ wishlistRouter.put(
   "/costs/:manufacturerId",
   ...requireActiveUser,
   asyncHandler(async (req, res) => {
+    assertMayManageOrder(req);
     const manufacturerId = idParamSchema.parse(req.params.manufacturerId);
     const input = setWishlistOrderCostInputSchema.parse(req.body);
     const user = getAuthenticatedUser(req);
@@ -156,6 +162,7 @@ wishlistRouter.patch(
   asyncHandler(async (req, res) => {
     const input = bulkUpdateWishlistInputSchema.parse(req.body);
     const user = getAuthenticatedUser(req);
+    await assertGuestMayChange(req, input.ids);
     await assertBulkDeliveryDecided(input);
     const result = await prisma.wishlistItem.updateMany({
       where: { id: { in: input.ids } },
@@ -192,8 +199,10 @@ wishlistRouter.patch(
     const user = getAuthenticatedUser(req);
     const before = await findItemOrThrow(id);
 
+    assertGuestKeepsWisher(req, input.addedByUserId);
+    await assertGuestMayChange(req, [id]);
     const touchesContent = CONTENT_FIELDS.some((field) => input[field] !== undefined);
-    if (touchesContent && user.role !== "ADMIN" && user.id !== before.addedByUserId) {
+    if (touchesContent && user.role !== "ADMIN" && wisherIdOf(req) !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn ändern.");
     }
     assertUpdateFitsKind(before, input);
@@ -230,7 +239,7 @@ wishlistRouter.delete(
     const id = idParamSchema.parse(req.params.id);
     const user = getAuthenticatedUser(req);
     const before = await findItemOrThrow(id);
-    if (user.role !== "ADMIN" && user.id !== before.addedByUserId) {
+    if (user.role !== "ADMIN" && wisherIdOf(req) !== before.addedByUserId) {
       throw new AppError("FORBIDDEN", "Nur wer den Wunsch hinzugefügt hat oder ein Admin darf ihn löschen.");
     }
     await prisma.wishlistItem.delete({ where: { id } });

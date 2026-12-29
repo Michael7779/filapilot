@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const printJobSchema = z.object({
   id: z.string().uuid(),
-  printerId: z.string().uuid(),
+  // null: uebernommener Druck, dessen Drucker nicht mit umgezogen ist
+  printerId: z.string().uuid().nullable(),
   spoolId: z.string().uuid(),
   name: z.string().min(1).max(120),
   filamentUsedG: z.number().min(0),

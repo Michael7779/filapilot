@@ -15,6 +15,7 @@ import { actorFromRequest, recordAudit, recordUpdate } from "../services/auditSe
 import { sendData, AppError } from "../lib/apiResult.js";
 import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from "../middleware/auth.js";
 import { toPublicPrinter } from "../lib/mappers.js";
+import { printerStatusFor, printersFor } from "../services/guestView.js";
 import { findPrinterOrThrow, PRINTER_INCLUDE } from "../lib/findPrinter.js";
 import { omitUndefined } from "../lib/omitUndefined.js";
 import {
@@ -139,10 +140,7 @@ printersRouter.get(
       scope = [inventoryId];
     }
     const printers = await prisma.printer.findMany({ where: printersOfInventories(scope), include: PRINTER_INCLUDE, orderBy: { name: "asc" } });
-    sendData(
-      res,
-      printers.map((printer) => toPublicPrinter(printer))
-    );
+    sendData(res, await printersFor(user, printers.map((printer) => toPublicPrinter(printer))));
   })
 );
 
@@ -154,7 +152,7 @@ printersRouter.get(
     const id = idParamSchema.parse(req.params.id);
     const printer = await findPrinterOrThrow(id);
     await requirePrinterRole(getAuthenticatedUser(req), printer, "VIEWER");
-    sendData(res, getLatestStatus(id));
+    sendData(res, await printerStatusFor(getAuthenticatedUser(req), getLatestStatus(id)));
   })
 );
 

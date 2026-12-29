@@ -28,7 +28,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     }
 
     const user = await findUserBySessionToken(rawToken);
-    if (!user) {
+    if (!user || user.isGuest) {
       next(new AppError("UNAUTHORIZED", "Sitzung ungültig oder abgelaufen."));
       return;
     }

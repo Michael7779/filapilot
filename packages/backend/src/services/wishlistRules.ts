@@ -89,6 +89,9 @@ export async function wisherFields(userId: string | undefined): Promise<{ addedB
   return userId ? { addedByName: (await findWisherOrThrow(userId)).username } : {};
 }
 
+// Artikel eines Gasts aus einer verbundenen Installation, die er noch nicht in sein eigenes Lager uebernommen hat
+export const AWAITING_GUEST = { inOrder: true, stockedAt: null, addedByUser: { is: { isGuest: true } } } as const;
+
 export async function findItemOrThrow(id: string): Promise<WishlistRow> {
   const item = await prisma.wishlistItem.findUnique({ where: { id }, include: WISHLIST_INCLUDE });
   if (!item) {

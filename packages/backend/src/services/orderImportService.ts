@@ -109,7 +109,7 @@ export async function previewOrderImport(content: string): Promise<OrderImportPr
   const [imported, importedAccessories, users] = await Promise.all([
     order.orderNumber ? prisma.wishlistItem.count({ where: { orderRef: order.orderNumber } }) : Promise.resolve(0),
     order.orderNumber ? prisma.wishlistItem.count({ where: { orderRef: order.orderNumber, kind: "ACCESSORY" } }) : Promise.resolve(0),
-    prisma.user.findMany({ where: { canUseFilament: true }, select: { id: true, username: true }, orderBy: { username: "asc" } })
+    prisma.user.findMany({ where: { canUseFilament: true, isGuest: false }, select: { id: true, username: true }, orderBy: { username: "asc" } })
   ]);
   return {
     orderNumber: order.orderNumber,

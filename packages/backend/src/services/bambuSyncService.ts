@@ -18,7 +18,7 @@ interface LinkedSpool {
   initialWeightG: number;
   remainingWeightG: number;
   archivedAt: Date | null;
-  archiveReason: "MANUAL" | "CLOUD_REMOVED" | null;
+  archiveReason: "MANUAL" | "CLOUD_REMOVED" | "TRANSFERRED" | null;
   colorName: string;
   note: string | null;
   manufacturer: { name: string };
@@ -65,7 +65,8 @@ async function syncOne(
     return;
   }
   // Von Hand archivierte Spulen bleiben unangetastet.
-  if (existing.archivedAt && existing.archiveReason === "MANUAL") {
+  // Von Hand archivierte und in eine andere Installation verschobene Spulen holt der Abgleich nie zurueck
+  if (existing.archivedAt && (existing.archiveReason === "MANUAL" || existing.archiveReason === "TRANSFERRED")) {
     summary.skipped += 1;
     return;
   }

@@ -1,0 +1,27 @@
+# Verbundene Installationen
+
+Entwurf und Begründungen: [docs/design/instanzen-verbinden.md](../design/instanzen-verbinden.md). Begriffe: **Gastgeber** gibt etwas
+frei, **Mitnutzer** ist die Installation bzw. Person, die es mitbenutzt.
+
+## Verbindung und Freigaben
+
+| ID | Anforderung | Status | Test |
+|---|---|---|---|
+| V1 | Nur Admins sehen und verwalten Verbindungen; anonym 401, ohne Admin-Rolle 403 | erfüllt | `tests/security/peerConnection.test.ts` |
+| V2 | Ein Admin erzeugt einen Einladungscode (einmal verwendbar, 24 Stunden gültig); die andere Installation löst ihn ein | erfüllt | `tests/security/peerConnection.test.ts` |
+| V3 | Als Adresse nur `https://`, `http://` nur im privaten Netz; keine Zugangsdaten, kein Pfad | erfüllt | `tests/security/peerConnection.test.ts` |
+| V4 | Zugangsschlüssel liegen beim Gastgeber nur als Prüfsumme und beim Mitnutzer verschlüsselt vor und verlassen den Server nicht | erfüllt | `tests/security/peerConnection.test.ts` |
+| V5 | Je Person: Lager (ansehen oder bearbeiten, nie Besitzer), Drucker, Kamera (Standard aus), Kammerlicht, Sammelbestellungen | erfüllt | `tests/security/peerConnection.test.ts` |
+| V6 | Für die Gegenstelle gibt es nur ausdrücklich erlaubte Routen, alles andere antwortet 404 | erfüllt | `tests/security/peerConnection.test.ts` |
+| V7 | Gastkonten können sich nicht anmelden, kein Passwort zurücksetzen und erscheinen nicht in Konto- oder Mitglieder-Auswahlen | erfüllt | `tests/security/peerConnection.test.ts` |
+| V8 | Angehaltene oder getrennte Verbindungen und entfernte Personen verlieren den Zugriff sofort; mit der Verbindung verschwinden ihre Gastkonten | erfüllt | `tests/security/peerConnection.test.ts` |
+| V9 | Änderungen von Gästen stehen mit Name und Installation im Änderungsprotokoll | erfüllt | `tests/security/peerConnection.test.ts` |
+
+## Fremdes Lager und Drucker
+
+| ID | Anforderung | Status | Test |
+|---|---|---|---|
+| V10 | Die mitnutzende Installation reicht Aufrufe ihrer freigeschalteten Konten an den Gastgeber weiter (andere Konten 404) | erfüllt | `tests/integration/peerProxy.test.ts`, `tests/security/peerConnection.test.ts` |
+| V11 | Weitergereicht werden nur JSON, geprüfte Bilder und Dateien zum Herunterladen; Adressfelder nur als `https` bzw. eigener Foto-Pfad | erfüllt | `tests/integration/peerProxy.test.ts` |
+| V12 | Ist der Gastgeber nicht erreichbar, kommt eine verständliche Meldung (502), ohne die eigene Anmeldung zu verwerfen | erfüllt | `tests/integration/peerProxy.test.ts` |
+| V13 | Gäste sehen weder Drucker-IP noch Seriennummer und bei geteilten Druckern fremde Fächer nur als belegt | erfüllt | `tests/security/peerConnection.test.ts` |

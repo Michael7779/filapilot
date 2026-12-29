@@ -7,7 +7,9 @@ import { printJobsOfInventories } from "./printJobScope.js";
 
 interface PrintJobRow {
   id: string;
-  printerId: string;
+  printerId: string | null;
+  // Nur bei mitgenommenem Verlauf ohne Drucker gesetzt
+  printerName: string | null;
   spoolId: string;
   name: string;
   filamentUsedG: number;
@@ -16,7 +18,7 @@ interface PrintJobRow {
   startedAt: Date;
   finishedAt: Date | null;
   inventory: { name: string } | null;
-  printer: { name: string; inventory: { name: string } };
+  printer: { name: string; inventory: { name: string } } | null;
   spool: { colorName: string; material: { name: string } };
 }
 
@@ -31,9 +33,9 @@ function toPublic(job: PrintJobRow): PrintJobWithNames {
     succeeded: job.succeeded,
     startedAt: job.startedAt,
     finishedAt: job.finishedAt,
-    printerName: job.printer.name,
+    printerName: job.printer?.name ?? job.printerName ?? "",
     spoolLabel: `${job.spool.material.name} ${job.spool.colorName}`,
-    inventoryName: job.inventory?.name ?? job.printer.inventory.name
+    inventoryName: job.inventory?.name ?? job.printer?.inventory.name ?? null
   };
 }
 
