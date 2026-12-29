@@ -35,6 +35,7 @@ export async function findReturningSpools(db: Db, inventoryIds: string[], accoun
     where: {
       inventoryId: { in: inventoryIds },
       bambuCloudId: { not: null, notIn: presentCloudIds },
+      transferId: null,
       AND: [
         { OR: [{ archivedAt: null }, { archiveReason: "CLOUD_REMOVED" }] },
         { OR: [{ inventoryId: accountInventoryId, bambuAccountInventoryId: null }, { bambuAccountInventoryId: accountInventoryId }] }
@@ -84,9 +85,9 @@ export function returningFor(spools: readonly ReturningSpool[], seen: SeenSpool)
 export async function restoreArchivedSpool(context: ImportContext, spool: MappedSpool, targetSpoolId: string): Promise<boolean> {
   const target = await context.tx.spool.findUnique({
     where: { id: targetSpoolId },
-    select: { id: true, inventoryId: true, archivedAt: true, archiveReason: true, bambuCloudId: true, remainingWeightG: true, initialWeightG: true, note: true }
+    select: { id: true, inventoryId: true, archivedAt: true, archiveReason: true, transferId: true, bambuCloudId: true, remainingWeightG: true, initialWeightG: true, note: true }
   });
-  if (!target || target.inventoryId !== context.inventoryId || !target.archivedAt || target.archiveReason !== "CLOUD_REMOVED" || !target.bambuCloudId) {
+  if (!target || target.inventoryId !== context.inventoryId || !target.archivedAt || target.archiveReason !== "CLOUD_REMOVED" || target.transferId || !target.bambuCloudId) {
     return false;
   }
   const remaining = Math.min(spool.remainingG, target.initialWeightG);

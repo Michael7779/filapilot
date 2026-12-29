@@ -8,6 +8,7 @@ import { getAuthenticatedUser, requireAuth, requirePasswordAlreadyChanged } from
 import { describeSpool } from "../lib/auditSnapshots.js";
 import { actorFromRequest, recordAudit } from "../services/auditService.js";
 import { requireAccessToObjectInventory } from "../services/inventoryAccess.js";
+import { assertNotInTransfer } from "../services/transferLock.js";
 
 // Gemountet unter /api/spools (wie spoolPhotos.ts) - definiert selbst den vollen Unterpfad.
 export const spoolDryingRouter = Router();
@@ -55,6 +56,7 @@ spoolDryingRouter.post(
     const input = createDryingLogInputSchema.parse(req.body);
     const spool = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
+    assertNotInTransfer(spool);
     await recordAudit({
       actor: actorFromRequest(req),
       action: "EVENT",

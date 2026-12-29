@@ -97,7 +97,7 @@ export function recognizeSpool(stock: readonly StockSpool[], seen: SeenSpool): R
 // Alle Spulen der Lager, die noch mit keiner Cloud- oder Spoolman-Spule verbunden sind.
 export async function loadStock(db: Db, inventoryIds: string[]): Promise<StockSpool[]> {
   const spools = await db.spool.findMany({
-    where: { inventoryId: { in: inventoryIds }, archivedAt: null, bambuCloudId: null, spoolmanId: null },
+    where: { inventoryId: { in: inventoryIds }, archivedAt: null, transferId: null, bambuCloudId: null, spoolmanId: null },
     select: {
       id: true,
       inventoryId: true,

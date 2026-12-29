@@ -34,7 +34,7 @@ export interface ImportContext {
   summary: BambuImportSummary;
   manufacturers: Map<string, string>;
   materials: CatalogMaterial[];
-  existing: Map<string | null, { id: string; initialWeightG: number; remainingWeightG: number }>;
+  existing: Map<string | null, { id: string; initialWeightG: number; remainingWeightG: number; transferId: string | null }>;
   auditEvents: SpoolAuditEvent[];
 }
 
@@ -87,7 +87,7 @@ export async function ensureMaterial(context: ImportContext, spool: MappedSpool,
 async function importOne(context: ImportContext, spool: MappedSpool): Promise<void> {
   const already = context.existing.get(spool.cloudId);
   if (already) {
-    if (context.input.updateExisting) {
+    if (context.input.updateExisting && !already.transferId) {
       const remaining = Math.min(spool.remainingG, already.initialWeightG);
       await context.tx.spool.update({ where: { id: already.id }, data: { remainingWeightG: remaining } });
       await recordWeightChange(
@@ -134,13 +134,14 @@ export async function linkExistingSpool(context: ImportContext, spool: MappedSpo
       archivedAt: true,
       bambuCloudId: true,
       spoolmanId: true,
+      transferId: true,
       remainingWeightG: true,
       initialWeightG: true,
       note: true,
       colorHex: true
     }
   });
-  if (!target || target.inventoryId !== context.inventoryId || target.archivedAt || target.bambuCloudId || target.spoolmanId) {
+  if (!target || target.inventoryId !== context.inventoryId || target.archivedAt || target.transferId || target.bambuCloudId || target.spoolmanId) {
     return false;
   }
   const remaining = Math.min(spool.remainingG, target.initialWeightG);
@@ -259,7 +260,7 @@ export async function importSelected(
     async (tx) => {
       const existing = await tx.spool.findMany({
         where: { inventoryId, bambuCloudId: { in: selected.map((spool) => spool.cloudId) } },
-        select: { id: true, bambuCloudId: true, initialWeightG: true, remainingWeightG: true }
+        select: { id: true, bambuCloudId: true, initialWeightG: true, remainingWeightG: true, transferId: true }
       });
       const context = await buildImportContext(tx, {
         inventoryId,

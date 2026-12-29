@@ -19,6 +19,8 @@ interface LinkedSpool {
   remainingWeightG: number;
   archivedAt: Date | null;
   archiveReason: "MANUAL" | "CLOUD_REMOVED" | "TRANSFERRED" | null;
+  // Gesetzt, solange die Spule gerade in eine andere Installation verschoben wird
+  transferId: string | null;
   colorName: string;
   note: string | null;
   manufacturer: { name: string };
@@ -66,7 +68,7 @@ async function syncOne(
   }
   // Von Hand archivierte Spulen bleiben unangetastet.
   // Von Hand archivierte und in eine andere Installation verschobene Spulen holt der Abgleich nie zurueck
-  if (existing.archivedAt && (existing.archiveReason === "MANUAL" || existing.archiveReason === "TRANSFERRED")) {
+  if (existing.transferId || (existing.archivedAt && (existing.archiveReason === "MANUAL" || existing.archiveReason === "TRANSFERRED"))) {
     summary.skipped += 1;
     return;
   }
@@ -117,7 +119,7 @@ async function syncOne(
 
 // In FilaPilot mit Cloud-ID, in der Cloud nicht mehr vorhanden: als erledigt archivieren - ausser die Liste sieht falsch aus.
 async function archiveMissing(context: ImportContext, linked: LinkedSpool[], cloudIds: Set<string>, summary: BambuSyncSummary): Promise<void> {
-  const active = linked.filter((spool) => !spool.archivedAt);
+  const active = linked.filter((spool) => !spool.archivedAt && !spool.transferId);
   const missing = active.filter((spool) => !cloudIds.has(spool.bambuCloudId ?? ""));
   if (missing.length === 0) {
     return;
@@ -197,6 +199,7 @@ export async function syncInventoryFromCloud(
           id: true,
           inventoryId: true,
           inventory: { select: { id: true, name: true } },
+          transferId: true,
           bambuCloudId: true,
           initialWeightG: true,
           remainingWeightG: true,

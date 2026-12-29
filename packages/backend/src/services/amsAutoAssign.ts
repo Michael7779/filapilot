@@ -192,7 +192,7 @@ async function assignForPrinters(
   logPlacements(cloud, printers);
   const spools = await prisma.spool.findMany({
     // Auch Spulen, die von diesem Konto-Lager in ein anderes verschoben wurden
-    where: { OR: [{ inventoryId: inventory.id }, { bambuAccountInventoryId: inventory.id }], archivedAt: null, bambuCloudId: { not: null } },
+    where: { OR: [{ inventoryId: inventory.id }, { bambuAccountInventoryId: inventory.id }], archivedAt: null, transferId: null, bambuCloudId: { not: null } },
     select: { id: true, inventoryId: true, bambuCloudId: true }
   });
   const run: Run = { inventory, actor, cloud, spools: new Map(spools.map((spool) => [spool.bambuCloudId, spool])), result };

@@ -18,7 +18,7 @@ export function inventoriesOfPrinter(printer: SharedPrinter): string[] {
 
 // Alle Drucker, die eines der Lager benutzt (eigene und geteilte).
 export function printersOfInventories(inventoryIds: string[]): Prisma.PrinterWhereInput {
-  return { OR: [{ inventoryId: { in: inventoryIds } }, { shares: { some: { inventoryId: { in: inventoryIds } } } }] };
+  return { transferredAt: null, OR: [{ inventoryId: { in: inventoryIds } }, { shares: { some: { inventoryId: { in: inventoryIds } } } }] };
 }
 
 // Die Lager eines Druckers aus der Datenbank (leer, wenn es ihn nicht gibt).

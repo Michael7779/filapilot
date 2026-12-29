@@ -42,8 +42,8 @@ const groupOf = (spool: SpoolWithNames): string => `${spool.manufacturerId}:${ma
 // Auftrag zusammenfuehren kann.
 export async function cleanupOverview(inventoryId: string): Promise<CleanupOverview> {
   const [cloud, unopened] = await Promise.all([
-    prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null }, archivedAt: null }, include: WITH_NAMES, orderBy: { createdAt: "asc" } }),
-    prisma.spool.findMany({ where: { inventoryId, ...unused() }, include: WITH_NAMES, orderBy: { createdAt: "asc" } })
+    prisma.spool.findMany({ where: { inventoryId, bambuCloudId: { not: null }, archivedAt: null, transferId: null }, include: WITH_NAMES, orderBy: { createdAt: "asc" } }),
+    prisma.spool.findMany({ where: { inventoryId, ...unused(), transferId: null }, include: WITH_NAMES, orderBy: { createdAt: "asc" } })
   ]);
   const byGroup = new Map<string, SpoolWithNames[]>();
   for (const spool of unopened) {
@@ -111,10 +111,10 @@ async function priceMovedJobs(tx: Prisma.TransactionClient, cloudId: string, tar
 
 async function mergeOne(tx: Prisma.TransactionClient, inventoryId: string, merge: CleanupInput["merges"][number]): Promise<Merged> {
   const cloud = await tx.spool.findFirst({
-    where: { id: merge.cloudSpoolId, inventoryId, bambuCloudId: { not: null }, archivedAt: null },
+    where: { id: merge.cloudSpoolId, inventoryId, bambuCloudId: { not: null }, archivedAt: null, transferId: null },
     include: WITH_NAMES
   });
-  const targetWhere = cloud ? { id: merge.targetSpoolId, inventoryId, ...unused(), manufacturerId: cloud.manufacturerId } : null;
+  const targetWhere = cloud ? { id: merge.targetSpoolId, inventoryId, ...unused(), transferId: null, manufacturerId: cloud.manufacturerId } : null;
   const target = targetWhere ? await tx.spool.findFirst({ where: targetWhere, include: WITH_NAMES }) : null;
   if (!cloud || !target || !targetWhere || groupOf(cloud) !== groupOf(target)) {
     throw conflict();

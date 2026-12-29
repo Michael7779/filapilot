@@ -4,6 +4,7 @@ import { prisma } from "../prisma.js";
 import { AppError } from "../lib/apiResult.js";
 import { requireInventoryRole } from "./inventoryAccess.js";
 import { inventoriesOfPrinter, type SharedPrinter } from "./printerSharing.js";
+import { assertNotInTransfer } from "./transferLock.js";
 
 function spoolLabel(spool: { colorName: string; material: { name: string } }): string {
   return `${spool.material.name} ${spool.colorName}`;
@@ -69,7 +70,7 @@ export async function assignAmsSlot(
     await clearSlot(user, printerId, inventories, slotIndex);
     return;
   }
-  const spool = await prisma.spool.findUnique({ where: { id: spoolId }, select: { inventoryId: true, archivedAt: true } });
+  const spool = await prisma.spool.findUnique({ where: { id: spoolId }, select: { inventoryId: true, archivedAt: true, transferId: true, archiveReason: true } });
   if (!spool) {
     throw new AppError("VALIDATION_ERROR", "Spule wurde nicht gefunden.");
   }
@@ -77,6 +78,7 @@ export async function assignAmsSlot(
     throw new AppError("VALIDATION_ERROR", "Die Spule muss aus einem Lager stammen, das diesen Drucker nutzt.");
   }
   await requireInventoryRole(user, spool.inventoryId, "EDITOR");
+  assertNotInTransfer(spool);
   if (spool.archivedAt) {
     throw new AppError("VALIDATION_ERROR", "Eine archivierte Spule kann keinem Slot zugeordnet werden.");
   }

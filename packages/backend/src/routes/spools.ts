@@ -26,6 +26,7 @@ import { requireActiveUser, idParamSchema, SPOOL_INCLUDE, inventoryOf, findSpool
 import { assertMaterialExists, assertMaterialMatchesManufacturer, assertManufacturerExists, resolveCustomFields } from "../services/spoolValidation.js";
 
 import { relocateSpools } from "../services/spoolMoveService.js";
+import { assertNotInTransfer } from "../services/transferLock.js";
 
 export const spoolsRouter = Router();
 
@@ -220,6 +221,7 @@ spoolsRouter.patch(
 
     const before = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(user, before.inventoryId, "EDITOR");
+    assertNotInTransfer(before);
     // Verschieben: auch im Ziel-Lager muss der Benutzer bearbeiten duerfen.
     if (input.inventoryId && input.inventoryId !== before.inventoryId) {
       await requireInventoryRole(user, input.inventoryId, "EDITOR");

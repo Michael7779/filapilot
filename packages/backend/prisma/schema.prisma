@@ -197,26 +197,31 @@ model PeerUser {
 // Ein Verschieben von Spulen zwischen Installationen. Dieselbe Kennung auf beiden Seiten verhindert doppeltes Einspielen. connectionId
 // ist bewusst ohne Fremdschluessel (die Spur bleibt nach dem Loeschen der Verbindung); null = per Datei.
 model Transfer {
-  id            String            @id
-  direction     TransferDirection
-  status        TransferStatus    @default(PENDING)
-  connectionId  String?
+  // Auf beiden Seiten dieselbe Kennung
+  id              String
+  direction       TransferDirection
+  status          TransferStatus    @default(PENDING)
+  connectionId    String?
   // Name der Gegenseite, fuer die Anzeige
-  peerName      String?
+  peerName        String?
   // Lager beim Absender; bei IN das Ziel-Lager (erst nach dem Einspielen)
-  inventoryId   String?
-  inventoryName String
-  spoolCount    Int
+  inventoryId     String?
+  inventoryName   String
+  spoolCount      Int
   // Kennungen der betroffenen Spulen
-  spoolIds      Json
+  spoolIds        Json
   // Was mitgeht (nur OUT): { history, wholeInventory, sameBambuAccount, printerIds }
-  options       Json              @default("{}")
+  options         Json              @default("{}")
   // Nur IN ueber eine Verbindung: der empfangene Inhalt bis zur Bestaetigung
-  payload       Json?
-  createdByName String
-  createdAt     DateTime          @default(now())
-  completedAt   DateTime?
+  payload         Json?
+  createdByName   String
+  createdByUserId String?
+  createdAt       DateTime          @default(now())
+  completedAt     DateTime?
+  // Die Gegenseite spielt das Angebot gerade ein - so lange laesst es sich nicht zurueckziehen
+  claimedAt       DateTime?
 
+  @@id([id, direction])
   @@index([status])
   @@index([connectionId])
   @@map("transfers")

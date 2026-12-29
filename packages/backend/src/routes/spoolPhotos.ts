@@ -15,6 +15,7 @@ import {
   readPhoto,
   savePhoto
 } from "../services/spoolPhotoService.js";
+import { assertNotInTransfer } from "../services/transferLock.js";
 
 export const spoolPhotosRouter = Router();
 
@@ -61,6 +62,8 @@ spoolPhotosRouter.put(
     const id = idParamSchema.parse(req.params.id);
     const spool = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
+
+    assertNotInTransfer(spool);
     if (!(await getSettings()).photoUploadEnabled) {
       throw new AppError("FORBIDDEN", "Foto-Upload ist in den Einstellungen ausgeschaltet.");
     }
@@ -111,6 +114,8 @@ spoolPhotosRouter.delete(
     const id = idParamSchema.parse(req.params.id);
     const spool = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(getAuthenticatedUser(req), spool.inventoryId, "EDITOR");
+
+    assertNotInTransfer(spool);
     if (spool.photoUrl) {
       await prisma.spool.update({ where: { id }, data: { photoUrl: null } });
       await deletePhoto(id);

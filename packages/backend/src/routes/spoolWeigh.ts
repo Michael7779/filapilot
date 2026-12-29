@@ -10,6 +10,7 @@ import { spoolSnapshot } from "../lib/auditSnapshots.js";
 import { actorFromRequest, recordUpdate } from "../services/auditService.js";
 import { requireAccessToObjectInventory } from "../services/inventoryAccess.js";
 import { recordWeightChange } from "../services/spoolWeightLog.js";
+import { assertNotInTransfer } from "../services/transferLock.js";
 
 // Gemountet unter /api/spools (wie spoolPhotos.ts/spoolDrying.ts) - definiert selbst den vollen Unterpfad.
 export const spoolWeighRouter = Router();
@@ -43,6 +44,7 @@ spoolWeighRouter.post(
     const input = createWeighInputSchema.parse(req.body);
     const before = await findSpoolOrThrow(id);
     await requireAccessToObjectInventory(getAuthenticatedUser(req), before.inventoryId, "EDITOR");
+    assertNotInTransfer(before);
     if (!before.inventory.tareWeightEnabled) {
       throw new AppError("CONFLICT", "Leergewicht und Wiegen sind für dieses Lager ausgeschaltet.");
     }

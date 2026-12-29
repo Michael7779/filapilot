@@ -11,6 +11,15 @@ export const apiRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 300,
   standardHeaders: true,
+  legacyHeaders: false,
+  // Beim Verschieben folgt Foto auf Foto; diese Aufrufe haben ihre eigene Grenze (peerTransferLimiter)
+  skip: (req) => req.path.toLowerCase().startsWith("/api/peer/v1/transfers")
+});
+
+export const peerTransferLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: process.env.NODE_ENV === "test" ? 100_000 : 2500,
+  standardHeaders: true,
   legacyHeaders: false
 });
 

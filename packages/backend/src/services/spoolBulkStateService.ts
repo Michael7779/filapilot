@@ -4,6 +4,7 @@ import { AppError } from "../lib/apiResult.js";
 import { describeSpool } from "../lib/auditSnapshots.js";
 import { prisma } from "../prisma.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
+import { assertNotInTransfer } from "./transferLock.js";
 
 const SPOOL_INCLUDE = { material: true, manufacturer: true, inventory: true } as const;
 type SpoolRow = Prisma.SpoolGetPayload<{ include: typeof SPOOL_INCLUDE }>;
@@ -30,6 +31,7 @@ export async function bulkSetSpoolState(input: BulkSpoolStateInput, actor: Audit
     if (spools.length !== input.spoolIds.length) {
       throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
     }
+    spools.forEach(assertNotInTransfer);
     const due = spools.filter((spool) => action.applies(spool));
     const now = new Date();
     await tx.spool.updateMany({ where: { id: { in: due.map((spool) => spool.id) } }, data: { ...action.data(now), lastModifiedAt: now } });

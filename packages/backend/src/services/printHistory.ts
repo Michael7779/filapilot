@@ -172,7 +172,7 @@ async function recordTasks(run: Run, printers: CloudPrinter[], history: ParsedHi
 
 async function checkHistory(inventoryId: string, run: Run): Promise<void> {
   const rows = await prisma.printer.findMany({
-    where: { inventoryId, connectionMode: "CLOUD" },
+    where: { inventoryId, connectionMode: "CLOUD", transferredAt: null },
     select: { id: true, name: true, serialNumber: true, historyFrom: true, inventoryId: true, shares: { select: { inventoryId: true } } }
   });
   const printers = rows.map((row) => ({ ...row, inventoryIds: inventoriesOfPrinter(row) }));

@@ -6,7 +6,7 @@ export const PRINTER_INCLUDE = { inventory: true, shares: { select: { inventoryI
 
 // Drucker samt Lagern oder 404 - Grundlage aller Drucker-Routen.
 export async function findPrinterOrThrow(id: string) {
-  const printer = await prisma.printer.findUnique({ where: { id }, include: PRINTER_INCLUDE });
+  const printer = await prisma.printer.findFirst({ where: { id, transferredAt: null }, include: PRINTER_INCLUDE });
   if (!printer) {
     throw new AppError("NOT_FOUND", "Drucker wurde nicht gefunden.");
   }

@@ -13,6 +13,7 @@ import { logger } from "../logger.js";
 import { AppError } from "../lib/apiResult.js";
 import { disconnectPrinter } from "./printerRuntime.js";
 import { deletePhoto } from "./spoolPhotoService.js";
+import { assertInventoryNotInTransfer } from "./transferLock.js";
 
 type Actor = Pick<User, "id" | "role">;
 
@@ -132,6 +133,7 @@ export interface DeletedInventorySummary {
 // Transaktion - schlaegt etwas fehl, bleibt alles unveraendert. Foto-Dateien und Drucker-Verbindungen werden erst
 // nach dem erfolgreichen Loeschen aufgeraeumt.
 export async function deleteInventoryWithContents(id: string): Promise<DeletedInventorySummary> {
+  await assertInventoryNotInTransfer(id);
   const [spools, printers] = await Promise.all([
     prisma.spool.findMany({ where: { inventoryId: id }, select: { id: true } }),
     prisma.printer.findMany({ where: { inventoryId: id }, select: { id: true } })

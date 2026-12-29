@@ -62,6 +62,14 @@ describe("Wiederherstellung - Ablauf (Kommandos nachgestellt, keine echte Datenb
     await prisma.$disconnect();
   });
 
+  it("haelt nach dem Einspielen alle Verbindungen an - eine alte Sicherung schaltet keine Freigabe wieder ein", async () => {
+    const connection = await prisma.peerConnection.create({ data: { direction: "HOST", name: "Alt", createdByName: "admin", enabled: true } });
+    const { finished } = await startRestore(TIMESTAMP, deps({ syncSchema: false }));
+    await finished;
+    assert.equal((await prisma.peerConnection.findUniqueOrThrow({ where: { id: connection.id } })).enabled, false);
+    await prisma.peerConnection.delete({ where: { id: connection.id } });
+  });
+
   it("sichert zuerst den aktuellen Stand, spielt dann in einer Transaktion ein und meldet 'done'", async () => {
     let psqlArgs: string[] = [];
     const { finished } = await startRestore(

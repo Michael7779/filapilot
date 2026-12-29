@@ -33,6 +33,7 @@ export async function findUnopenedMatch(
       colorHex: { not: null },
       openedAt: null,
       archivedAt: null,
+      transferId: null,
       bambuCloudId: null,
       spoolmanId: null
     },

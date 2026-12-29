@@ -5,6 +5,7 @@ import { AppError } from "../lib/apiResult.js";
 import { describeSpool, spoolSnapshot } from "../lib/auditSnapshots.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { linkedInventoryIds, printersOfInventories } from "./printerSharing.js";
+import { assertInventoryNotInTransfer, assertNotInTransfer } from "./transferLock.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -42,6 +43,7 @@ export async function moveAllSpools(sourceId: string, targetId: string): Promise
   }
   return prisma.$transaction(
     async (tx) => {
+      await assertInventoryNotInTransfer(sourceId, tx);
       const ids = (await tx.spool.findMany({ where: { inventoryId: sourceId }, select: { id: true } })).map((spool) => spool.id);
       await relocateSpools(tx, ids, sourceId, targetId);
       return ids.length;
@@ -59,6 +61,7 @@ export async function moveSelectedSpools(input: MoveSelectedSpoolsInput, actor: 
       if (spools.length !== input.spoolIds.length) {
         throw new AppError("NOT_FOUND", "Spule wurde nicht gefunden.");
       }
+      spools.forEach(assertNotInTransfer);
       await relocateSpools(tx, input.spoolIds, input.inventoryId, input.targetInventoryId);
       return spools;
     },

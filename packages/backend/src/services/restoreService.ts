@@ -17,6 +17,7 @@ import { backupFileNames } from "./backupCatalog.js";
 import { assertBackupHasInventories } from "./backupCompatibility.js";
 import { recordAudit, type AuditActor } from "./auditService.js";
 import { connectAllPrinters, disconnectAllPrinters } from "./printerRuntime.js";
+import { pauseConnections } from "./peerPause.js";
 
 const execFile = promisify(execFileCallback);
 
@@ -166,6 +167,9 @@ async function performRestore(
     }
 
     setStep("finish", timestamp);
+    // Eine aeltere Sicherung koennte beendete Freigaben wieder aufleben lassen: alle Verbindungen bleiben aus, bis ein Admin sie
+    // bewusst wieder einschaltet
+    await pauseConnections();
     await deps.afterAllRestored();
     status = { state: "done", step: null, timestamp, message: warning };
     logger.info("Backup wiederhergestellt", { timestamp });

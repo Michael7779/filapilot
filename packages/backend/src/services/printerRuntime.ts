@@ -262,7 +262,7 @@ export function disconnectPrinter(printerId: string): void {
 // damit sie das neue Token benutzen bzw. den Grund "keine Verbindung" zeigen.
 export async function reconnectCloudPrinters(inventoryId: string): Promise<void> {
   cloudUserIds.delete(inventoryId);
-  const printers = await prisma.printer.findMany({ where: { inventoryId, connectionMode: "CLOUD" } });
+  const printers = await prisma.printer.findMany({ where: { inventoryId, connectionMode: "CLOUD", transferredAt: null } });
   for (const printer of printers) {
     connectPrinter(printer);
   }
@@ -276,7 +276,7 @@ export function reconnectCloudPrintersInBackground(inventoryId: string): void {
 }
 
 export async function connectAllPrinters(): Promise<void> {
-  const printers = await prisma.printer.findMany({ include: { shares: { select: { inventoryId: true } } } });
+  const printers = await prisma.printer.findMany({ where: { transferredAt: null }, include: { shares: { select: { inventoryId: true } } } });
   for (const { shares, ...printer } of printers) {
     setSharedInventories(printer.id, shares.map((share) => share.inventoryId));
     connectPrinter(printer);

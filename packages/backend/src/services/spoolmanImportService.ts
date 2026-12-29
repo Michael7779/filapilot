@@ -16,6 +16,8 @@ interface ExistingSpool {
   spoolmanId: string | null;
   initialWeightG: number;
   remainingWeightG: number;
+  // Gesetzt, solange die Spule gerade in eine andere Installation verschoben wird
+  transferId: string | null;
 }
 
 interface SpoolmanImportContext {
@@ -32,7 +34,7 @@ interface SpoolmanImportContext {
 // Bereits importierte Spule (gleiche Spoolman-ID): nur das Restgewicht wird uebernommen, wie beim Bambu-Abgleich.
 async function updateExistingSpoolmanSpool(context: SpoolmanImportContext, already: ExistingSpool, spool: MappedSpoolmanSpool): Promise<void> {
   const remaining = Math.min(spool.remainingG, already.initialWeightG);
-  if (remaining === already.remainingWeightG) {
+  if (already.transferId || remaining === already.remainingWeightG) {
     context.summary.skipped += 1;
     return;
   }
@@ -96,9 +98,9 @@ async function linkExistingUnopenedSpoolmanSpool(
 ): Promise<void> {
   const target = await context.tx.spool.findUnique({
     where: { id: targetSpoolId },
-    select: { id: true, remainingWeightG: true, initialWeightG: true }
+    select: { id: true, remainingWeightG: true, initialWeightG: true, transferId: true }
   });
-  if (!target) {
+  if (!target || target.transferId) {
     return createSpoolmanSpool(context, spool);
   }
   const remaining = Math.min(spool.remainingG, target.initialWeightG);
@@ -201,7 +203,7 @@ export async function importSpoolmanEntries(
     async (tx: Prisma.TransactionClient) => {
       const existingRows = await tx.spool.findMany({
         where: { inventoryId, spoolmanId: { in: mapped.map((spool) => spool.spoolmanId) } },
-        select: { id: true, spoolmanId: true, initialWeightG: true, remainingWeightG: true }
+        select: { id: true, spoolmanId: true, initialWeightG: true, remainingWeightG: true, transferId: true }
       });
       const context: SpoolmanImportContext = {
         tx,

@@ -3,12 +3,14 @@ import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { env } from "./env.js";
-import { authRateLimiter, apiRateLimiter, peerFailureLimiter } from "./middleware/rateLimit.js";
+import { authRateLimiter, apiRateLimiter, peerFailureLimiter, peerTransferLimiter } from "./middleware/rateLimit.js";
 import { peerGateway } from "./middleware/peerGateway.js";
 import { peerRouter } from "./routes/peer.js";
 import { connectionsRouter } from "./routes/connections.js";
 import { remoteRouter } from "./routes/remote.js";
 import { groupOrderRouter } from "./routes/groupOrder.js";
+import { transfersRouter } from "./routes/transfers.js";
+import { peerTransfersRouter } from "./routes/peerTransfers.js";
 import { wishlistGuestRouter } from "./routes/wishlistGuest.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./routes/auth.js";
@@ -64,7 +66,10 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }));
   app.use(rejectUnusualEncoding);
-  app.use(express.json({ limit: "2mb" }));
+  // Pakete zum Verschieben sind groesser; ihre Routen lesen sie selbst, erst nach der Anmeldung (routes/transfers.ts)
+  const standardJson = express.json({ limit: "2mb" });
+  const readsOwnBody = /^\/api\/(transfers\/(preview|import)|peer\/v1\/transfers)\/?$/i;
+  app.use((req, res, next) => (readsOwnBody.test(req.path) ? next() : standardJson(req, res, next)));
   app.use(defaultEmptyBody);
   app.use(cookieParser());
   // Verbundene Installationen: Fehlversuche begrenzen, dann Aufrufe im Namen einer Person auf die normalen Routen leiten. Sie haben
@@ -80,7 +85,9 @@ export function createApp() {
 
   app.use("/api/auth", authRateLimiter, authRouter);
   app.use("/api/setup", authRateLimiter, setupRouter);
+  app.use("/api/peer/v1/transfers", peerTransferLimiter, peerTransfersRouter);
   app.use("/api/peer/v1", peerRouter);
+  app.use("/api/transfers", ...requireFilamentAccess, transfersRouter);
   app.use("/api/connections", connectionsRouter);
   app.use("/api/remote", remoteRouter);
   app.use("/api/group-order", groupOrderRouter);

@@ -35,3 +35,15 @@ frei, **Mitnutzer** ist die Installation bzw. Person, die es mitbenutzt.
 | V16 | Noch nicht übernommene Artikel von Gästen bleiben beim Abschließen und Leeren stehen und werden nicht zum Anlegen im eigenen Bestand vorgeschlagen | erfüllt | `tests/security/groupOrder.test.ts` |
 | V17 | Eigene Artikel lassen sich genau einmal als Spulen in ein eigenes Lager übernehmen | erfüllt | `tests/security/groupOrder.test.ts` |
 | V18 | Eigene Wünsche (Filament und SizzleBrothers) lassen sich in die Sammelbestellung schicken; hier werden sie erst danach entfernt | erfüllt | `tests/security/groupOrder.test.ts` |
+
+## Spulen und Lager verschieben
+
+| ID | Anforderung | Status | Test |
+|---|---|---|---|
+| V19 | Einzelne Spulen braucht „bearbeiten", ganze Lager und Drucker „Besitzer"; über eine Verbindung nur Admins | erfüllt | `tests/security/transfers.test.ts` |
+| V20 | Während des Verschiebens sind die Spulen gesperrt (Ändern, Löschen, Archivieren, Wiegen, Trocknen, Foto, Verschieben, AMS, Abgleich); Abbrechen gibt sie frei | erfüllt | `tests/security/transfers.test.ts` |
+| V21 | Abgegebene Spulen bleiben als Eintrag für die Statistik und lassen sich nicht wiederherstellen; abgegebene Drucker werden ausgeblendet | erfüllt | `tests/security/transfers.test.ts` |
+| V22 | Per Datei und über die Verbindung; ankommende Spulen erst nach Bestätigung, dieselbe Übergabe nie doppelt | erfüllt | `tests/security/transfers.test.ts` |
+| V23 | Kein Drucker-Zugangscode im Paket; die Cloud-Kennung nur bei gemeinsamem Bambu-Konto | erfüllt | `tests/security/transfers.test.ts` |
+| V24 | Zurückkehrende Spulen beleben ihren alten Eintrag, nur mit Bearbeiten-Recht in dessen Lager | erfüllt | `tests/security/transfers.test.ts` |
+| V25 | Nach dem Wiederherstellen einer Sicherung bleiben alle Verbindungen aus, bis ein Admin sie einschaltet | erfüllt | `tests/integration/restoreService.test.ts` |
