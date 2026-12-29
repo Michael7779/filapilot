@@ -29,7 +29,9 @@ export const wishlistStockEntrySchema = z.object({
   orderedAt: z.string().nullable(),
   blockReason: wishlistStockBlockReasonSchema.nullable(),
   // Lager der Person, die den Wunsch hatte, soweit der anfragende Nutzer dort bearbeiten darf
-  suggestedInventoryId: z.string().uuid().nullable()
+  suggestedInventoryId: z.string().uuid().nullable(),
+  // Wunsch eines Gasts aus einer verbundenen Installation: er uebernimmt ihn selbst, hier nur auf ausdrueckliche Wahl
+  fromGuest: z.boolean()
 });
 export type WishlistStockEntry = z.infer<typeof wishlistStockEntrySchema>;
 

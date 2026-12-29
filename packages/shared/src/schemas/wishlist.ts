@@ -132,5 +132,9 @@ export const setWishlistOrderCostInputSchema = z.object({ shippingCents: priceCe
 export type SetWishlistOrderCostInput = z.infer<typeof setWishlistOrderCostInputSchema>;
 
 // "Bestellung erledigt": die bestellten Eintraege, die der Client in der Rueckfrage gezaehlt hat
-export const completeWishlistOrderInputSchema = z.object({ itemIds: z.array(z.string().uuid()).min(1).max(500) }).strict();
+// includeGuests: auch Artikel von Gaesten entfernen, die sie noch nicht in ihre Installation uebernommen haben
+export const completeWishlistOrderInputSchema = z.object({ itemIds: z.array(z.string().uuid()).min(1).max(500), includeGuests: z.boolean().optional() }).strict();
 export type CompleteWishlistOrderInput = z.infer<typeof completeWishlistOrderInputSchema>;
+
+// "Wunschliste leeren"
+export const clearWishlistInputSchema = z.object({ includeGuests: z.boolean().optional() }).strict();

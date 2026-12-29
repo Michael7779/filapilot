@@ -8,6 +8,8 @@ import { peerGateway } from "./middleware/peerGateway.js";
 import { peerRouter } from "./routes/peer.js";
 import { connectionsRouter } from "./routes/connections.js";
 import { remoteRouter } from "./routes/remote.js";
+import { groupOrderRouter } from "./routes/groupOrder.js";
+import { wishlistGuestRouter } from "./routes/wishlistGuest.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./routes/auth.js";
 import { setupRouter } from "./routes/setup.js";
@@ -81,6 +83,7 @@ export function createApp() {
   app.use("/api/peer/v1", peerRouter);
   app.use("/api/connections", connectionsRouter);
   app.use("/api/remote", remoteRouter);
+  app.use("/api/group-order", groupOrderRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/audit-log", auditRouter);
   app.use("/api/settings/backups", backupsRouter);
@@ -107,6 +110,7 @@ export function createApp() {
   app.use("/api/print-jobs", ...filament, printJobsRouter);
   app.use("/api/custom-field-definitions", ...filament, customFieldDefinitionsRouter);
   app.use("/api/wishlist", ...filament, wishlistClearRouter);
+  app.use("/api/wishlist", ...filament, wishlistGuestRouter);
   app.use("/api/wishlist", ...filament, wishlistPeopleRouter);
   app.use("/api/wishlist", ...filament, wishlistStockRouter);
   app.use("/api/wishlist", ...filament, wishlistAvailabilityRouter);

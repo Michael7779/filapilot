@@ -25,6 +25,7 @@ const DEFAULT_SPOOL_WEIGHT_G = 1000;
 const MAX_COUNT_PER_ENTRY = 50;
 
 const ITEM_INCLUDE = {
+  addedByUser: { select: { isGuest: true } },
   manufacturer: { select: { name: true } },
   material: { select: { name: true, manufacturerId: true, priceRefillCents: true, priceWithSpoolCents: true } }
 } as const;
@@ -80,7 +81,8 @@ export async function buildStockPreview(user: Actor): Promise<WishlistStockPrevi
     addedByName: item.addedByName,
     orderedAt: item.orderedAt?.toISOString().slice(0, 10) ?? null,
     blockReason: blockReasonOf(item),
-    suggestedInventoryId: suggestions.get(item.id) ?? null
+    suggestedInventoryId: item.addedByUser?.isGuest ? null : (suggestions.get(item.id) ?? null),
+    fromGuest: item.addedByUser?.isGuest ?? false
   }));
   return { entries, inventories };
 }

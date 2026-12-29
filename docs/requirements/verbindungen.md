@@ -25,3 +25,13 @@ frei, **Mitnutzer** ist die Installation bzw. Person, die es mitbenutzt.
 | V11 | Weitergereicht werden nur JSON, geprüfte Bilder und Dateien zum Herunterladen; Adressfelder nur als `https` bzw. eigener Foto-Pfad | erfüllt | `tests/integration/peerProxy.test.ts` |
 | V12 | Ist der Gastgeber nicht erreichbar, kommt eine verständliche Meldung (502), ohne die eigene Anmeldung zu verwerfen | erfüllt | `tests/integration/peerProxy.test.ts` |
 | V13 | Gäste sehen weder Drucker-IP noch Seriennummer und bei geteilten Druckern fremde Fächer nur als belegt | erfüllt | `tests/security/peerConnection.test.ts` |
+
+## Sammelbestellung über Installationen
+
+| ID | Anforderung | Status | Test |
+|---|---|---|---|
+| V14 | Gäste sehen in der Sammelbestellung keine Kontenliste und tragen nur unter eigenem Namen ein | erfüllt | `tests/security/groupOrder.test.ts` |
+| V15 | Gäste ändern und löschen nur eigene Artikel; mit „mitverwalten" auch Status, Preis, Bestellliste und Versand, nie fremden Inhalt | erfüllt | `tests/security/groupOrder.test.ts` |
+| V16 | Noch nicht übernommene Artikel von Gästen bleiben beim Abschließen und Leeren stehen und werden nicht zum Anlegen im eigenen Bestand vorgeschlagen | erfüllt | `tests/security/groupOrder.test.ts` |
+| V17 | Eigene Artikel lassen sich genau einmal als Spulen in ein eigenes Lager übernehmen | erfüllt | `tests/security/groupOrder.test.ts` |
+| V18 | Eigene Wünsche (Filament und SizzleBrothers) lassen sich in die Sammelbestellung schicken; hier werden sie erst danach entfernt | erfüllt | `tests/security/groupOrder.test.ts` |
