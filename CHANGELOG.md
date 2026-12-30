@@ -8,6 +8,14 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.87.0] - 2026-12-30
+
+### Hinzugefuegt
+- Druckdatei prüfen geht jetzt auch mit .stl und normaler .3mf: FilaPilot schätzt aus der Form grob den Verbrauch und sagt „reicht deutlich“, „knapp – bitte slicen“ oder „reicht nicht“. Genau wird es weiterhin nur mit der geslicten Datei.
+
+### Hinweis zum Update
+- Die Update-Aufgabe erledigt alles selbst, die Datenbank bleibt unverändert.
+
 ## [0.86.0] - 2026-12-30
 
 ### Hinzugefuegt

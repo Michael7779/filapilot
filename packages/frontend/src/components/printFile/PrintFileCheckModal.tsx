@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SpoolWithRelations } from "@filapilot/shared";
 import { candidateSpools, filamentsOfPlates } from "../../lib/printFile/matchSpools.js";
-import { PrintFileError, readPrintFile, type PrintFile, type PrintFileProblem } from "../../lib/printFile/readPrintFile.js";
+import { loadFile, type LoadedFile } from "../../lib/printFile/loadFile.js";
+import { PrintFileError, type PrintFileProblem } from "../../lib/printFile/readPrintFile.js";
 import { sortAlphabetically } from "../../lib/sortAlphabetically.js";
 import { Dialog } from "../Dialog.js";
 import { WishlistFileDrop } from "../WishlistFileDrop.js";
+import { ModelEstimate } from "./ModelEstimate.js";
 import { PrintFileResult } from "./PrintFileResult.js";
 
 interface PrintFileCheckModalProps {
@@ -14,14 +16,12 @@ interface PrintFileCheckModalProps {
   onClose: () => void;
 }
 
-interface Loaded {
-  fileName: string;
-  print: PrintFile;
-}
+type Loaded = LoadedFile & { fileName: string };
 
-const ACCEPTED = ".3mf,.gcode,.gco,.g";
+const ACCEPTED = ".3mf,.stl,.gcode,.gco,.g";
 
-// Geslicte Datei waehlen und sehen, ob die Spulen im Bestand dafuer reichen. Es wird nichts gespeichert oder gebucht.
+// Datei waehlen und sehen, ob die Spulen im Bestand dafuer reichen: genau bei geslicten Dateien, geschaetzt bei STL und
+// 3MF-Projekten. Es wird nichts gespeichert oder gebucht.
 export function PrintFileCheckModal({ spools, isAll, onClose }: PrintFileCheckModalProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -39,7 +39,7 @@ export function PrintFileCheckModal({ spools, isAll, onClose }: PrintFileCheckMo
     setPlate(null);
     setPicked({});
     try {
-      setLoaded({ fileName: file.name, print: await readPrintFile(file) });
+      setLoaded({ fileName: file.name, ...(await loadFile(file)) });
     } catch (error) {
       setProblem(error instanceof PrintFileError ? error.reason : "unreadable");
     } finally {
@@ -47,9 +47,9 @@ export function PrintFileCheckModal({ spools, isAll, onClose }: PrintFileCheckMo
     }
   }
 
-  const filaments = loaded ? filamentsOfPlates(loaded.print.plates, plate) : [];
+  const filaments = loaded?.kind === "sliced" ? filamentsOfPlates(loaded.print.plates, plate) : [];
   const chosen = filaments.map((filament) => picked[filament.slot] ?? candidateSpools(filament, spools)[0]?.id ?? "");
-  const plates = loaded?.print.plates ?? [];
+  const plates: readonly { number: number }[] = (loaded?.kind === "sliced" ? loaded.print.plates : loaded?.model.plates) ?? [];
   const plateLabel = (number: number | null): string =>
     number === null ? t("spools.fileCheck.allPlates") : t("spools.fileCheck.plate", { number });
 
@@ -86,7 +86,8 @@ export function PrintFileCheckModal({ spools, isAll, onClose }: PrintFileCheckMo
           </select>
         </label>
       )}
-      {loaded && (
+      {loaded?.kind === "model" && <ModelEstimate key={loaded.fileName} model={loaded.model} plate={plate} spools={spools} isAll={isAll} />}
+      {loaded?.kind === "sliced" && (
         <PrintFileResult
           filaments={filaments}
           chosen={chosen}

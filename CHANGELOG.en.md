@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.87.0] - 2026-12-30
+
+### Added
+- Check print file now also works with .stl and plain .3mf files: FilaPilot roughly estimates the consumption from the shape and says “clearly enough”, “close – slice the file” or “not enough”. Only the sliced file gives the exact amount.
+
 ## [0.86.0] - 2026-12-30
 
 ### Added

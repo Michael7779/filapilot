@@ -337,9 +337,19 @@
   Gramm da, bei mehreren Platten waehlbar je Platte oder zusammen. Vorgeschlagen wird eine Spule derselben Materialart (nie archiviert oder leer):
   gleiches Produkt vor aehnlicher Farbe, dann genug Rest, angebrochen, kleinerer Rest; ohne passende Art stehen alle Spulen zur Wahl. Die
   Anzeige nennt den Rest danach bzw. die fehlende Menge und ob weitere Spulen desselben Filaments reichen; mehrere Filamente aus derselben
-  Spule zaehlen zusammen. Ungeslicte Projektdateien und G-Code ohne Grammangabe werden mit Erklaerung abgelehnt; laesst sich im G-Code die
+  Spule zaehlen zusammen. G-Code ohne Grammangabe wird mit Erklaerung abgelehnt (ungeslicte Dateien: bis 0.86.0 abgelehnt, seither R54); laesst sich im G-Code die
   Filament-Nummer nicht zuordnen, wird keine Farbe geraten.
   Threat-Model: Missbrauch waere eine praeparierte Datei (auch von Dritten zugeschickt), die den Browser der waehlenden Person lahmlegt oder
   Inhalte einschleust. Groessen beim Lesen und Entpacken sind begrenzt, alle Werte werden nur als Text angezeigt, nichts geht an den Server.
   Test: `packages/frontend/tests/unit/printFile.test.ts`, `packages/frontend/tests/unit/printFileMatch.test.ts`,
+  `packages/frontend/tests/unit/printFileCheck.test.tsx`
+- **R54**: Ab 0.87.0: "Druckdatei pruefen" nimmt auch `.stl` und ungeslicte `.3mf`-Projekte an und schaetzt den Verbrauch im Browser aus dem
+  Netz (dichte Huelle aus Waenden, Deckel und Boden plus Fuellung; Stuetzen und Spuelabfall fehlen). Ein Bambu-/Orca-Projekt liefert Filamente,
+  Farbe, Dichte, Waende, Fuellung (auch je Objekt/Teil), Platten und Lage; Aenderungs-, Blocker- und Abzugsteile und nicht druckbare Objekte
+  zaehlen nicht. Bei STL und schlichter 3MF waehlt man Material, Waende und Fuellung. Angezeigt wird keine Grammzahl, nur "reicht deutlich" (ab dem
+  1,5-Fachen, bei zu erwartenden Stuetzen dem 2,5-Fachen, je plus 5 g), "reicht nicht" (unter drei Vierteln) oder "knapp - bitte slicen", immer
+  als Schaetzung gekennzeichnet; Hinweise bei Ueberhaengen und bemalten Flaechen. Die Schaetzung wurde an 48 Vergleichswerten aus Bambu Studio
+  2.9.2 geprueft (P1S, 0,20 mm, PETG; meist einfache Testkoerper): ohne Stuetzen ab 1 g zwischen 20 % zu hoch und 6 % zu niedrig.
+  Threat-Model: wie R53 (praeparierte Datei). Dateigroesse, entpackte Menge, Verschachtelung und Dreiecke sind begrenzt, nichts geht an den Server.
+  Test: `packages/frontend/tests/unit/printFileModel.test.ts`, `packages/frontend/tests/unit/printFileEstimate.test.ts`,
   `packages/frontend/tests/unit/printFileCheck.test.tsx`
