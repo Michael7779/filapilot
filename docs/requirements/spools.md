@@ -331,6 +331,8 @@
   Feld "gezaehlt"; sortiert nach Lager (nur "Alle Lager"), Lagerort (ohne Lagerort dahinter nach Material), Material und Farbe; Kaestchen zum Abhaken,
   Notiz als Bemerkung, sechs Leerzeilen fuer Fundstuecke; im Kopf Lager, Datum, Anzahl ("x von y" bei Filter) und Unterschriftsfelder. Beim Drucken wird
   nur das Blatt ausgegeben, ueber mehrere Seiten mit wiederholter Kopfzeile und Seitenzahl. Keine neue Route, keine neue Abfrage.
+  Ab 0.87.1 stehen "Druckdatei pruefen" und "Inventurliste drucken" als Knoepfe im Kopf der Seite neben "Aus Cloud aktualisieren".
+  Test: `packages/frontend/tests/unit/spoolPageHeader.test.tsx`
   Test: `packages/frontend/tests/unit/inventorySheet.test.tsx`; Vorschau im Browser und Ausdruck als PDF mit Edge geprueft.
 - **R53**: Ab 0.86.0: "Druckdatei pruefen" auf der Spulen-Seite (auch fuer Betrachter). Eine geslicte `.gcode.3mf` oder G-Code-Datei wird
   ausschliesslich im Browser gelesen (kein Upload, keine neue Route, nichts gespeichert oder gebucht). Je Filament stehen Profilname, Farbe und

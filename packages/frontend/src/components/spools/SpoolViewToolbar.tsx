@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SpoolWithRelations } from "@filapilot/shared";
 import type { useSpoolDensity } from "../../hooks/useSpoolDensity.js";
 import type { useSpoolPreferences } from "../../hooks/useSpoolPreferences.js";
-import { PrintFileCheckModal } from "../printFile/PrintFileCheckModal.js";
 import { SpoolDensitySwitch, SpoolViewSwitch } from "../SpoolViewControls.js";
 
 type Preferences = ReturnType<typeof useSpoolPreferences>;
@@ -19,9 +16,6 @@ interface SpoolViewToolbarProps {
   setView: Preferences["setView"];
   density: Density["density"];
   setDensity: Density["setDensity"];
-  onPrintSheet: () => void;
-  spools: readonly SpoolWithRelations[];
-  isAll: boolean;
 }
 
 export function SpoolViewToolbar({
@@ -33,13 +27,9 @@ export function SpoolViewToolbar({
   view,
   setView,
   density,
-  setDensity,
-  onPrintSheet,
-  spools,
-  isAll
+  setDensity
 }: SpoolViewToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
-  const [fileCheckOpen, setFileCheckOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <label className="flex w-fit items-center gap-2 text-sm text-[var(--color-text-secondary)]">
@@ -66,16 +56,9 @@ export function SpoolViewToolbar({
             ))}
           </span>
         )}
-        <button type="button" onClick={() => setFileCheckOpen(true)} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
-          {t("spools.fileCheck.button")}
-        </button>
-        <button type="button" onClick={onPrintSheet} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
-          {t("spools.sheet.button")}
-        </button>
         {view === "list" && <SpoolDensitySwitch density={density} onChange={setDensity} />}
         <SpoolViewSwitch view={view} onChange={setView} />
       </div>
-      {fileCheckOpen && <PrintFileCheckModal spools={spools} isAll={isAll} onClose={() => setFileCheckOpen(false)} />}
     </div>
   );
 }

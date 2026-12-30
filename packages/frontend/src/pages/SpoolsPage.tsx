@@ -208,6 +208,7 @@ export function SpoolsPage(): React.JSX.Element {
         connection={connection}
         syncing={syncing}
         selectedId={selectedId}
+        isAll={isAll}
         spools={spools}
         manufacturers={manufacturers}
         handleSync={handleSync}
@@ -216,8 +217,9 @@ export function SpoolsPage(): React.JSX.Element {
         setBulkOpen={setBulkOpen}
         load={load}
         openCreate={openCreate}
+        onPrintSheet={() => setSheetOpen(true)}
       />
-      {isAll && <p className="text-sm text-[var(--color-text-secondary)]">{t("spools.allHint")}</p>}
+      {isAll &&<p className="text-sm text-[var(--color-text-secondary)]">{t("spools.allHint")}</p>}
       {syncNotice && <p className="text-sm text-[var(--color-text-secondary)]">{syncNotice}</p>}
       {connection && <BambuSyncStatus info={connection} onAssignPending={() => void handleSync()} canAssign={canEdit} busy={syncing} />}
       <SpoolViewToolbar
@@ -230,9 +232,6 @@ export function SpoolsPage(): React.JSX.Element {
         setView={setView}
         density={density}
         setDensity={setDensity}
-        onPrintSheet={() => setSheetOpen(true)}
-        spools={spools}
-        isAll={isAll}
       />
       {exportError && <p className="text-sm text-[var(--color-danger)]">{exportError}</p>}
       {actionNotice && <p className="text-sm text-[var(--color-text-secondary)]">{actionNotice}</p>}

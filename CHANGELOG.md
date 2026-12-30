@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.87.1] - 2026-12-30
+
+### Geändert
+- „Druckdatei prüfen“ und „Inventurliste drucken“ sind jetzt richtige Knöpfe oben auf der Spulen-Seite, direkt neben „Aus Cloud aktualisieren“.
+
 ## [0.87.0] - 2026-12-30
 
 ### Hinzugefuegt

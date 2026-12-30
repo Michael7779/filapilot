@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.87.1] - 2026-12-30
+
+### Changed
+- “Check print file” and “Print inventory list” are now proper buttons at the top of the spool page, right next to “Update from cloud”.
+
 ## [0.87.0] - 2026-12-30
 
 ### Added
