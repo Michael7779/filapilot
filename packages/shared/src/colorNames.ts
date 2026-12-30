@@ -117,6 +117,13 @@ const LEGACY_COLOR_NAMES: { name: string; hex: string }[] = [
   { name: "Beige", hex: "#D8C3A0" }
 ];
 
+// Abstand zweier "#RRGGBB"-Farben, wie das Auge ihn etwa empfindet (CIELAB); 0 = gleich, ueber 50 = deutlich anders.
+export function perceivedColorDistance(hexA: string, hexB: string): number {
+  const [al, aa, ab] = toLab(hexA);
+  const [bl, ba, bb] = toLab(hexB);
+  return Math.hypot(al - bl, aa - ba, ab - bb);
+}
+
 export function legacyNearestColorName(hex: string | null): string {
   if (!hex) {
     return "Unbekannt";

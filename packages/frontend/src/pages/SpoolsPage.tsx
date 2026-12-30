@@ -231,6 +231,8 @@ export function SpoolsPage(): React.JSX.Element {
         density={density}
         setDensity={setDensity}
         onPrintSheet={() => setSheetOpen(true)}
+        spools={spools}
+        isAll={isAll}
       />
       {exportError && <p className="text-sm text-[var(--color-danger)]">{exportError}</p>}
       {actionNotice && <p className="text-sm text-[var(--color-text-secondary)]">{actionNotice}</p>}

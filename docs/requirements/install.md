@@ -41,3 +41,5 @@
 - **R7**: Ab 0.75.0: Der Server laeuft im Container ohne Root-Rechte (unter dem Besitzer des Sicherungsordners bzw. `node`); nur wenn der Ordner dann nicht beschreibbar ist, mit Warnung als root. Test: `scripts/test-entrypoint.sh`
 - **R8**: Ab 0.75.0: Die Oberflaeche wird mit Schutz-Kopfzeilen ausgeliefert (Skripte nur von der eigenen Adresse, kein Einbetten, keine Referrer-Weitergabe). Test: `packages/frontend/tests/unit/securityHeaders.test.ts`
 - **R9**: Ab 0.75.0: Die Logdatei ist auf 5 x 5 MB begrenzt, `/api/health` nennt die installierte Version, alte Images werden nach einem Update entfernt. Test: `packages/backend/tests/unit/operations.test.ts`
+- **R10**: Ab 0.86.0: Kein Dienst kann sich zusaetzliche Rechte holen (`no-new-privileges`), und das Backend hat eine Funktionspruefung gegen
+  `/api/health`. Test: `packages/backend/tests/unit/composeHardening.test.ts`

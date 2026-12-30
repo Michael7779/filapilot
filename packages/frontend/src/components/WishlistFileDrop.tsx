@@ -7,10 +7,12 @@ interface WishlistFileDropProps {
   // Name der zuletzt gewaehlten Datei (leer, solange keine gewaehlt wurde)
   fileName: string | null;
   onFile: (file: File) => void;
+  // Andere Beschriftungen als beim Import der Bestellmail
+  texts?: { title: string; hint: string; change: string; label: string };
 }
 
 // Ablagefeld fuer eine Datei: ziehen und ablegen oder anklicken (oeffnet die Dateiauswahl). Auch per Tastatur erreichbar.
-export function WishlistFileDrop({ accept, disabled, fileName, onFile }: WishlistFileDropProps): React.JSX.Element {
+export function WishlistFileDrop({ accept, disabled, fileName, onFile, texts }: WishlistFileDropProps): React.JSX.Element {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -43,15 +45,15 @@ export function WishlistFileDrop({ accept, disabled, fileName, onFile }: Wishlis
           <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
           <path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" />
         </svg>
-        <span className="text-sm font-medium">{fileName ?? t("wishlist.orderImport.dropTitle")}</span>
-        <span className="text-xs text-[var(--color-text-muted)]">{fileName ? t("wishlist.orderImport.dropChange") : t("wishlist.orderImport.dropHint")}</span>
+        <span className="text-sm font-medium">{fileName ?? texts?.title ?? t("wishlist.orderImport.dropTitle")}</span>
+        <span className="text-xs text-[var(--color-text-muted)]">{fileName ? (texts?.change ?? t("wishlist.orderImport.dropChange")) : (texts?.hint ?? t("wishlist.orderImport.dropHint"))}</span>
       </button>
       <input
         ref={input}
         type="file"
         accept={accept}
         tabIndex={-1}
-        aria-label={t("wishlist.orderImport.file")}
+        aria-label={texts?.label ?? t("wishlist.orderImport.file")}
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

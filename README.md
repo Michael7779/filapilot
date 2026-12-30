@@ -18,6 +18,7 @@ nutzen will, installiert es auf seiner eigenen Hardware.
   bei Erstanmeldung
 - Statistik-Dashboard (Verbrauch, Kosten, Material-Verteilung)
 - QR-Label-Druck pro Spule
+- Druckdatei prüfen: aus einer geslicten Datei (.gcode.3mf, G-Code) sehen, ob das Filament reicht
 - Pro Konto anpassbare Akzentfarbe
 - Wunschliste für Sammelbestellungen, Filament-Vergleich mit Beratung, Import aus Spoolman, Export als Excel/CSV/JSON
 - Oberfläche auf Deutsch (englische Texte sind vorbereitet, ein Umschalter fehlt noch)

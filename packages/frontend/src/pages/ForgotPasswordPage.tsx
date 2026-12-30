@@ -60,6 +60,9 @@ export function ForgotPasswordPage(): React.JSX.Element {
           </form>
         )}
 
+        {/* Ohne eingerichteten E-Mail-Versand kommt kein Link an */}
+        <p className="text-xs text-[var(--color-text-muted)]">{t("auth.noMailHint")}</p>
+
         <a href="/login" className="self-center text-xs font-medium" style={{ color: "var(--accent)" }}>
           {t("auth.backToLogin")}
         </a>

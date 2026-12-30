@@ -1,14 +1,12 @@
 // Materialnamen kommen aus verschiedenen Quellen und werden dort verschieden geschrieben: die Bambu-Cloud meldet "ASA-Aero",
 // Shop und Stammdaten schreiben "ASA Aero". Ein Vergleich Zeichen fuer Zeichen legte daraus zwei Materialien an, und die
 // ungeoeffnete Spule im Bestand wurde nicht mehr gefunden.
+import { materialKey } from "@filapilot/shared";
 import { CATALOG_MATERIALS } from "./catalogData.js";
 
-const exactKey = (value: string): string => value.trim().toLowerCase();
+export { materialKey };
 
-// Gross-/Kleinschreibung, Leerzeichen, Binde- und Unterstriche unterscheiden kein Material ("+" dagegen schon: "PLA+").
-export function materialKey(name: string): string {
-  return name.toLowerCase().replace(/[\s_-]+/g, "");
-}
+const exactKey = (value: string): string => value.trim().toLowerCase();
 
 // Der Name, unter dem das Material mitgeliefert wird - null, wenn es keines von diesem Hersteller ist.
 export function catalogMaterialName(vendor: string, name: string): string | null {

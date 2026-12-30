@@ -7,6 +7,17 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.86.0] - 2026-12-30
+
+### Added
+- Check print file (Spools page): choose a sliced file (.gcode.3mf or G-code) and see a matching spool for each filament and whether enough is left. The file stays on your device and nothing is booked.
+
+### Changed
+- The “Forgot password” page now explains what to do if no email arrives.
+
+### Security
+- The server components can no longer gain additional privileges.
+
 ## [0.85.1] - 2026-12-29
 
 ### Fixed

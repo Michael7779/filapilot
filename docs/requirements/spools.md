@@ -332,3 +332,14 @@
   Notiz als Bemerkung, sechs Leerzeilen fuer Fundstuecke; im Kopf Lager, Datum, Anzahl ("x von y" bei Filter) und Unterschriftsfelder. Beim Drucken wird
   nur das Blatt ausgegeben, ueber mehrere Seiten mit wiederholter Kopfzeile und Seitenzahl. Keine neue Route, keine neue Abfrage.
   Test: `packages/frontend/tests/unit/inventorySheet.test.tsx`; Vorschau im Browser und Ausdruck als PDF mit Edge geprueft.
+- **R53**: Ab 0.86.0: "Druckdatei pruefen" auf der Spulen-Seite (auch fuer Betrachter). Eine geslicte `.gcode.3mf` oder G-Code-Datei wird
+  ausschliesslich im Browser gelesen (kein Upload, keine neue Route, nichts gespeichert oder gebucht). Je Filament stehen Profilname, Farbe und
+  Gramm da, bei mehreren Platten waehlbar je Platte oder zusammen. Vorgeschlagen wird eine Spule derselben Materialart (nie archiviert oder leer):
+  gleiches Produkt vor aehnlicher Farbe, dann genug Rest, angebrochen, kleinerer Rest; ohne passende Art stehen alle Spulen zur Wahl. Die
+  Anzeige nennt den Rest danach bzw. die fehlende Menge und ob weitere Spulen desselben Filaments reichen; mehrere Filamente aus derselben
+  Spule zaehlen zusammen. Ungeslicte Projektdateien und G-Code ohne Grammangabe werden mit Erklaerung abgelehnt; laesst sich im G-Code die
+  Filament-Nummer nicht zuordnen, wird keine Farbe geraten.
+  Threat-Model: Missbrauch waere eine praeparierte Datei (auch von Dritten zugeschickt), die den Browser der waehlenden Person lahmlegt oder
+  Inhalte einschleust. Groessen beim Lesen und Entpacken sind begrenzt, alle Werte werden nur als Text angezeigt, nichts geht an den Server.
+  Test: `packages/frontend/tests/unit/printFile.test.ts`, `packages/frontend/tests/unit/printFileMatch.test.ts`,
+  `packages/frontend/tests/unit/printFileCheck.test.tsx`

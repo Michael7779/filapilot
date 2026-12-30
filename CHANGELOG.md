@@ -8,6 +8,20 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.86.0] - 2026-12-30
+
+### Hinzugefuegt
+- Druckdatei prüfen (Seite „Spulen“): Du wählst eine geslicte Datei (.gcode.3mf oder G-Code) und siehst zu jedem Filament die passende Spule und ob der Rest reicht. Die Datei bleibt auf deinem Gerät, gebucht wird nichts.
+
+### Geändert
+- Die Seite „Passwort vergessen“ erklärt jetzt, was du tun kannst, wenn keine E-Mail ankommt.
+
+### Sicherheit
+- Die Programmteile auf dem Server können sich keine zusätzlichen Rechte mehr verschaffen.
+
+### Hinweis zum Update
+- Die Update-Aufgabe erledigt alles selbst, die Datenbank bleibt unverändert. Neu in docker-compose.yml: `no-new-privileges` für alle Dienste und eine Funktionsprüfung für das Backend (im Container Manager als „healthy“ sichtbar).
+
 ## [0.85.1] - 2026-12-29
 
 ### Behoben

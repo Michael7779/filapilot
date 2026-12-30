@@ -88,3 +88,5 @@ wirklich verschickt wurde).
 - **R20**: Aendernde Anfragen und der Aufbau der Live-Verbindung werden nur von der eigenen Oberflaeche angenommen (403 bei fremder Herkunft, auch anderer Port desselben Servers). Test: `packages/backend/tests/security/originCheck.test.ts`, `packages/backend/tests/unit/sameOrigin.test.ts`
 - **R21**: Abgelaufene Sitzungen werden beim Start und danach taeglich geloescht. Test: `packages/backend/tests/integration/sessionCleanup.test.ts`
 - **R22**: Anfragen mit anderer Kodierung als identity/gzip/deflate werden vor dem Lesen abgewiesen (400); eine Anfrage ohne Inhalt gilt als leeres Objekt. Test: `packages/backend/tests/security/requestEncoding.test.ts`, `packages/backend/tests/unit/requestEncodingCheck.test.ts`, `packages/backend/tests/unit/defaultEmptyBody.test.ts`
+- **R23**: Ab 0.86.0: Die Seite "Passwort vergessen" nennt den Weg ohne E-Mail (Admin setzt zurueck, sonst Notfall-Befehl am Server laut
+  Installationsanleitung). Test: `packages/frontend/tests/unit/forgotPasswordPage.test.tsx`

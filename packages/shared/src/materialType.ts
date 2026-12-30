@@ -22,6 +22,11 @@ export function materialTypeOf(materialName: string): string {
   return MATERIAL_TYPE_RULES.find((rule) => rule.pattern.test(name))?.type ?? name;
 }
 
+// Gross-/Kleinschreibung, Leerzeichen, Binde- und Unterstriche unterscheiden kein Material ("+" dagegen schon: "PLA+").
+export function materialKey(name: string): string {
+  return name.toLowerCase().replace(/[\s_-]+/g, "");
+}
+
 // Meldet der Drucker im Fach eine andere Materialart als die der zugeordneten Spule? Ohne Meldung: nein.
 export function differsFromReportedMaterial(materialName: string, reportedMaterial: string | null): boolean {
   return Boolean(reportedMaterial) && materialTypeOf(materialName).toUpperCase() !== materialTypeOf(reportedMaterial ?? "").toUpperCase();
