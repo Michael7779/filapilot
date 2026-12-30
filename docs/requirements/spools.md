@@ -349,7 +349,7 @@
   zaehlen nicht. Bei STL und schlichter 3MF waehlt man Material, Waende und Fuellung. Angezeigt wird keine Grammzahl, nur "reicht deutlich" (ab dem
   1,5-Fachen, bei zu erwartenden Stuetzen dem 2,5-Fachen, je plus 5 g), "reicht nicht" (unter drei Vierteln) oder "knapp - bitte slicen", immer
   als Schaetzung gekennzeichnet; Hinweise bei Ueberhaengen und bemalten Flaechen. Die Schaetzung wurde an 48 Vergleichswerten aus Bambu Studio
-  2.9.2 geprueft (P1S, 0,20 mm, PETG; meist einfache Testkoerper): ohne Stuetzen ab 1 g zwischen 20 % zu hoch und 6 % zu niedrig.
+  2.9.2 geprueft (P1S, 0,20 mm, PETG; meist einfache Testkoerper): ohne Stuetzen ab 1 g zwischen 26 % zu hoch und 6 % zu niedrig.
   Threat-Model: wie R53 (praeparierte Datei). Dateigroesse, entpackte Menge, Verschachtelung und Dreiecke sind begrenzt, nichts geht an den Server.
   Test: `packages/frontend/tests/unit/printFileModel.test.ts`, `packages/frontend/tests/unit/printFileEstimate.test.ts`,
   `packages/frontend/tests/unit/printFileCheck.test.tsx`
