@@ -32,7 +32,7 @@
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
-    "vite-plugin-pwa": "^0.21.2",
+    "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1"
   }
 }
