@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.87.3] - 2027-01-01
+
+### Sicherheit
+- Ein Baustein für die Live-Verbindungen wurde aktualisiert. Über zwei darin bekannt gewordene Schwachstellen hätte jemand den Server lahmlegen können.
+
 ## [0.87.2] - 2027-01-01
 
 ### Geändert

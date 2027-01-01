@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.87.3] - 2027-01-01
+
+### Security
+- A component behind the live connections was updated. Two newly published weaknesses in it could have let someone stall the server.
+
 ## [0.87.2] - 2027-01-01
 
 ### Changed
