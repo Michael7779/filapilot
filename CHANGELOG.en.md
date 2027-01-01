@@ -7,6 +7,11 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.87.4] - 2027-01-01
+
+### Changed
+- When the Bambu Cloud sign-in has expired, the connection no longer disappears silently. The spool page and the dashboard tell you to sign in again.
+
 ## [0.87.3] - 2027-01-01
 
 ### Security

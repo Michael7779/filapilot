@@ -54,7 +54,7 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
 - **R9** ✅ Verbindung pro Lager (0.14.4): nur der Besitzer merkt/trennt sie (Bearbeiter beim Anmelden mit Merken 403, Bambu wird dann nicht angefragt), Status
   sehen ab Betrachter, Abgleich und Auswahl-Import ab Bearbeiter (Fremde 404, anonym 401); je Lager ein eigenes Konto/Token; das Token liegt nur
   verschluesselt in der Datenbank (`BambuConnection`), nie in Antworten, Protokoll oder Log; nicht entschluesselbar = nicht verbunden; ein abgelehntes
-  Token (401) loescht die Verbindung; das Lager loeschen loescht sie mit. Test: `tests/security/bambuConnection.test.ts`
+  Token (401) wird geloescht (ab 0.87.4 bleibt der Hinweis "abgelaufen", siehe R31); das Lager loeschen loescht sie mit. Test: `tests/security/bambuConnection.test.ts`
 - **R10** ✅ Abgleich ohne Auswahl: neue Spulen (Status 0/ohne) anlegen, Restgewicht aus der Cloud uebernehmen (Verlauf `CLOUD_SYNC`), in der Cloud entfernte
   archivieren (`CLOUD_REMOVED`), Zurueckgekehrte wiederherstellen, von Hand archivierte nie anfassen; bei leerer, unvollstaendiger oder ungewoehnlich
   lueckenhafter Liste wird nichts archiviert. Tests: `tests/security/bambuConnection.test.ts`, `tests/unit/bambuCloudClient.test.ts`
@@ -67,7 +67,7 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   die echte Cloud ist seit 2026-11-23 geprueft (Anzahl, Hersteller, Material, Farbe, Gewicht; siehe OP-B1).
 - **R-AUTO**: Ab 0.16.0: `Settings.bambuAutoSyncMinutes` (0 = aus, sonst 60/180/360/720/1440; nur Admin aenderbar, andere Werte 400) steuert den automatischen Abgleich
   aller gemerkten Verbindungen (`services/bambuAutoSync.ts`, Pruefung alle 5 Minuten, nacheinander mit Pause). Faellig = letzter Versuch (auch fehlgeschlagen) laenger als das
-  Intervall her; Fehler werden am Lager vermerkt (`lastSyncError`) und nicht sofort wiederholt; 401 der Cloud trennt die Verbindung; das Archivieren hat dieselben Schutzgrenzen wie
+  Intervall her; Fehler werden am Lager vermerkt (`lastSyncError`) und nicht sofort wiederholt; nach einem 401 der Cloud gilt die Anmeldung als abgelaufen und wird nicht mehr versucht (R31); das Archivieren hat dieselben Schutzgrenzen wie
   beim manuellen Abgleich. Die Spulen-Seite zeigt Zeit/Art des letzten Abgleichs. Tests: `tests/integration/bambuAutoSync.test.ts`, `tests/security/settings.test.ts`
   Offen (OP-B7): Bei mehreren Instanzen mit demselben Bambu-Konto wuerden beide abgleichen (nicht vorgesehen).
 - **R11** ✅ Ab 0.20.1: Import UND Abgleich (manuell wie automatisch) schreiben zusaetzlich zum einen Sammel-Eintrag am Lager
@@ -197,9 +197,17 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   damaligen Ergebnis entsprechen. Tests: `tests/unit/bambuMapping.test.ts`, `tests/unit/bambuConnector.test.ts`,
   `tests/integration/bambuSyncService.test.ts`.
 - **R29**: Ab 0.87.2 (Befund 2027-01-01: "Bambu hat unerwartet geantwortet ... HTTP 401"): Lehnt die Cloud eine Anfrage mit gemerktem Token mit 401 ab,
-  gilt die Anmeldung auch bei leerer oder nicht lesbarer Antwort als abgelaufen (Verbindung wird verworfen, wie bisher). Ein 401 beim Anmelden
+  gilt die Anmeldung auch bei leerer oder nicht lesbarer Antwort als abgelaufen (Folgen siehe R31). Ein 401 beim Anmelden
   selbst bleibt "Zugangsdaten pruefen". Test: `tests/unit/bambuCloudClient.test.ts`
 - **R30**: Ab 0.87.2: Besteht eine gemerkte Verbindung, entfaellt auf der Spulen-Seite der Knopf "Aus Bambu-Cloud importieren"; denselben Dialog
   (neu anmelden, trennen, Spulen auswaehlen) oeffnet "Verbindung verwalten" in der Statuszeile. "Aus Spoolman importieren" steht als Link bei den
   Exporten. Beides nur fuer Konten, die importieren duerfen (Bearbeiter/Besitzer, eigenes Lager); die Routen sind unveraendert.
   Tests: `packages/frontend/tests/unit/spoolPageHeader.test.tsx`, `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`
+- **R31**: Ab 0.87.4: Lehnt Bambu die gemerkte Anmeldung ab, wird das Token sofort geloescht, die Zeile bleibt mit `rejectedAt` (neue Spalte, optional).
+  Die Spulen-Seite sagt, dass die Anmeldung abgelaufen ist, und bietet dem Besitzer "Neu anmelden" an (anderen: der Besitzer muss sich neu
+  anmelden); im Anmelde-Dialog kann der Besitzer die Verbindung entfernen. Dashboard: "Anmeldung abgelaufen". Bis zum neuen Anmelden: kein
+  automatischer Abgleich, Abgleich und Auswahl-Import 400, Cloud-Drucker melden "Anmeldung abgelehnt". Threat-Model: Ohne Besitzerrecht darf
+  niemand die abgelaufene Verbindung weiterbenutzen, ersetzen oder entfernen (Bearbeiter 403, Fremde 404), und es bleibt kein Token gespeichert.
+  Tests: `tests/security/bambuConnection.test.ts`, `tests/integration/bambuAutoSync.test.ts`, `tests/security/printerCloudMode.test.ts`,
+  `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`, `packages/frontend/tests/unit/bambuLoginStep.test.tsx`,
+  `packages/frontend/tests/unit/dashboardSignals.test.ts`

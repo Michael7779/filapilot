@@ -14,6 +14,18 @@ interface BambuSyncStatusProps {
 
 export function BambuSyncStatus({ info, onAssignPending, canAssign = false, busy = false, onManage }: BambuSyncStatusProps): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
+  if (info.expired) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-danger)]">
+        <span>{onManage ? t("bambu.status.expired") : t("bambu.status.expiredOther")}</span>
+        {onManage && (
+          <button type="button" onClick={onManage} className="font-semibold" style={{ color: "var(--accent)" }}>
+            {t("bambu.reconnect")}
+          </button>
+        )}
+      </p>
+    );
+  }
   if (!info.connected) {
     return null;
   }

@@ -471,6 +471,8 @@ model BambuConnection {
   lastSyncError     String?
   // Neue Cloud-Spulen, die auf eine Antwort warten (passt eine ungeoeffnete Spule im Bestand?) - fuer den Hinweis auf dem Dashboard
   pendingSpoolCount Int       @default(0)
+  // Bambu hat die Anmeldung abgelehnt (abgelaufen): Das Token ist dann geloescht, die Zeile bleibt fuer den Hinweis bis zum neuen Anmelden
+  rejectedAt        DateTime?
 
   @@map("bambu_connections")
 }

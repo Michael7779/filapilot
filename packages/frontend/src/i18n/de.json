@@ -853,7 +853,9 @@
       "failed": "Letzter Versuch fehlgeschlagen ({{date}}): {{reason}}",
       "pending": "{{count}} neue Spule(n) aus der Bambu-Cloud warten darauf, dass du die passende Spule im Bestand wählst.",
       "assignNow": "Jetzt zuordnen",
-      "manage": "Verbindung verwalten"
+      "manage": "Verbindung verwalten",
+      "expired": "Die Anmeldung bei der Bambu-Cloud ist abgelaufen. Es wird nichts mehr abgeglichen, bis du dich neu anmeldest.",
+      "expiredOther": "Die Anmeldung bei der Bambu-Cloud ist abgelaufen. Der Besitzer des Lagers muss sich neu anmelden."
     },
     "questions": {
       "useOpened": "Meine Spule „{{label}}“ (gilt schon als geöffnet, {{remaining}} g)",
@@ -915,6 +917,8 @@
     "syncing": "Gleiche ab …",
     "pick": "Spulen auswählen …",
     "reconnect": "Neu anmelden",
+    "expiredShort": "Die gemerkte Anmeldung ist abgelaufen.",
+    "removeConnection": "Verbindung entfernen",
     "disconnect": "Verbindung trennen",
     "disconnectConfirm": "Die gemerkte Verbindung zu Bambu für dieses Lager wirklich trennen?",
     "syncHint": "Der Abgleich übernimmt das Restgewicht aller Spulen aus der Cloud, legt neue Spulen an und archiviert Spulen, die in der Cloud entfernt wurden. Bei Spulen aus der Cloud gewinnt die Cloud.",

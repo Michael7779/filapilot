@@ -123,7 +123,8 @@ describe("Hinweis auf wartende Cloud-Spulen auf der Spulen-Seite", () => {
     lastSyncAuto: true,
     lastSyncError: null,
     autoSyncMinutes: 60,
-    pendingSpools
+    pendingSpools,
+    expired: false
   });
 
   it("zeigt den Hinweis nur bei wartenden Spulen und den Knopf nur, wenn man zuordnen darf", () => {
@@ -134,6 +135,17 @@ describe("Hinweis auf wartende Cloud-Spulen auf der Spulen-Seite", () => {
     const readOnly = renderToStaticMarkup(<BambuSyncStatus info={info(2)} onAssignPending={() => undefined} />);
     assert.match(readOnly, /warten darauf, dass du/);
     assert.doesNotMatch(readOnly, /Jetzt zuordnen/);
+  });
+
+  it("sagt bei abgelehnter Anmeldung, dass man sich neu anmelden muss - mit Link nur fuer den, der es darf", () => {
+    const expired = { ...info(0), connected: false, expired: true };
+    const owner = renderToStaticMarkup(<BambuSyncStatus info={expired} onManage={() => undefined} />);
+    assert.match(owner, /Anmeldung bei der Bambu-Cloud ist abgelaufen/);
+    assert.match(owner, /<button[^>]*>Neu anmelden<\/button>/);
+    const other = renderToStaticMarkup(<BambuSyncStatus info={expired} />);
+    assert.match(other, /Der Besitzer des Lagers muss sich neu anmelden/);
+    assert.doesNotMatch(other, /<button/);
+    assert.equal(renderToStaticMarkup(<BambuSyncStatus info={{ ...expired, expired: false }} />), "");
   });
 
   it("fuehrt ueber 'Verbindung verwalten' zum Bambu-Dialog - nur fuer Konten, die ihn oeffnen duerfen", () => {

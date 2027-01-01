@@ -27,7 +27,8 @@ export async function runAutoSyncOnce(options: AutoSyncOptions = {}): Promise<nu
   if (bambuAutoSyncMinutes <= 0) {
     return 0;
   }
-  const connections = await prisma.bambuConnection.findMany({ select: { inventoryId: true, lastAttemptAt: true } });
+  // Abgelaufene Anmeldungen werden nicht mehr versucht - erst ein neues Anmelden hilft
+  const connections = await prisma.bambuConnection.findMany({ where: { rejectedAt: null }, select: { inventoryId: true, lastAttemptAt: true } });
   const due = connections.filter((connection) => isDue(connection.lastAttemptAt, bambuAutoSyncMinutes, now));
   let attempted = 0;
   for (const connection of due) {
@@ -38,7 +39,7 @@ export async function runAutoSyncOnce(options: AutoSyncOptions = {}): Promise<nu
     try {
       await runCloudSync(connection.inventoryId, SYSTEM_ACTOR, true);
     } catch (err) {
-      // Der Grund steht bereits am Lager (lastSyncError) bzw. die Verbindung wurde bei Ablauf verworfen.
+      // Der Grund steht bereits am Lager (lastSyncError) bzw. die Anmeldung gilt jetzt als abgelaufen.
       logger.warn("Automatischer Bambu-Abgleich fehlgeschlagen", {
         inventoryId: connection.inventoryId,
         reason: err instanceof AppError ? err.message : "unbekannt"

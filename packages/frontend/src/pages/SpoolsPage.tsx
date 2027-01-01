@@ -81,10 +81,10 @@ export function SpoolsPage(): React.JSX.Element {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { selectedId, isAll, canEdit, isOwner, inventory } = useCurrentInventory();
   const inventories = useInventoryStore((state) => state.inventories);
-  const { importOpen, setImportOpen, spoolmanImportOpen, setSpoolmanImportOpen, openImport, openSpoolmanImport } = useImportDialogs(canEdit);
   const editableInventories = inventories.filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR");
   const data = useSpoolPageData(selectedId, showArchived);
   const { spools, materials, manufacturers, customFieldDefinitions, loading, loadError, connection, load } = data;
+  const { importOpen, setImportOpen, spoolmanImportOpen, setSpoolmanImportOpen, openSpoolmanImport, manageConnection } = useImportDialogs(canEdit, isOwner, connection);
   const sync = useSpoolSync(selectedId, data, canEdit);
   const { syncing, syncNotice, handleSync } = sync;
   const actions = useSpoolActions({ selectedId, showArchived, load, reloadWishlist });
@@ -226,7 +226,7 @@ export function SpoolsPage(): React.JSX.Element {
           onAssignPending={() => void handleSync()}
           canAssign={canEdit}
           busy={syncing}
-          onManage={openImport}
+          onManage={manageConnection}
         />
       )}
       <SpoolViewToolbar

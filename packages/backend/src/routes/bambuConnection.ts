@@ -25,7 +25,7 @@ const syncRateLimiter = createBambuRateLimiter(process.env.NODE_ENV === "test" ?
 // verbinden; das gemerkte Token koennte ausgelesen werden (Antwort, Protokoll, Log, Datenbank-Dump); ein fehlerhafter oder leerer
 // Abgleich koennte zu Unrecht viele Spulen archivieren. Serverseitig erzwungen: Status lesen VIEWER, Abgleich und Auswahl-Import
 // EDITOR, Trennen (und Verbinden beim Anmelden) nur OWNER; ohne Zugriff 404; das Token wird verschluesselt gespeichert und nie
-// zurueckgegeben, geloggt oder protokolliert; bei Ablauf (401 der Cloud) wird es geloescht; nicht entschluesselbar = nicht
+// zurueckgegeben, geloggt oder protokolliert; bei Ablauf (401 der Cloud) wird es geloescht, nur der Hinweis 'abgelaufen' bleibt; nicht entschluesselbar = nicht
 // verbunden; Verbindung gehoert zu genau einem Lager und wird mit ihm geloescht; Archivieren nur bei vollstaendiger, nicht leerer
 // und nicht verdaechtig lueckenhafter Liste. Negativ-Tests: kein Cookie 401, Fremder 404, Betrachter/Bearbeiter beim Trennen 403,
 // Betrachter beim Abgleich 403, Token nie in Antworten/Protokoll, abgelaufenes Token wird geloescht, leere Liste archiviert nichts.

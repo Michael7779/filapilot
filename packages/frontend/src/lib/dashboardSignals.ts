@@ -63,6 +63,9 @@ export type BambuSignal =
 // Zuordnung warten, bald ablaufendes Token (in dieser Rangfolge, es wird nur das wichtigste gemeldet). Ohne Verbindung gibt es nichts
 // zu warnen.
 export function bambuSignal(info: BambuConnectionInfo, now: Date): BambuSignal | null {
+  if (info.expired) {
+    return { kind: "tokenExpired" };
+  }
   if (!info.connected) {
     return null;
   }

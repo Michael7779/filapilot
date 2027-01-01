@@ -118,7 +118,7 @@ describe("Automatischer Bambu-Abgleich", () => {
     assert.equal((await getConnectionInfo(lager)).lastSyncError, null);
   });
 
-  it("merkt Fehler mit Grund und versucht nicht sofort erneut; abgelaufenes Token verwirft die Verbindung", async () => {
+  it("merkt Fehler mit Grund und versucht nicht sofort erneut; eine abgelaufene Anmeldung wird nicht weiter versucht", async () => {
     await setInterval(60);
     failWith = new BambuCloudError("blocked");
     assert.equal(await runAutoSyncOnce({ now, pauseMs: 0 }), 1);
@@ -130,6 +130,9 @@ describe("Automatischer Bambu-Abgleich", () => {
     await prisma.bambuConnection.updateMany({ data: { lastAttemptAt: null } });
     failWith = new BambuCloudError("unauthorized");
     await runAutoSyncOnce({ now, pauseMs: 0 });
-    assert.equal((await getConnectionInfo(lager)).connected, false);
+    const expired = await getConnectionInfo(lager);
+    assert.deepEqual([expired.connected, expired.expired], [false, true]);
+    // Auch wenn das Intervall laengst um ist: ohne neue Anmeldung wird Bambu nicht mehr gefragt
+    assert.equal(await runAutoSyncOnce({ now: new Date(Date.now() + 24 * 60 * 60_000), pauseMs: 0 }), 0);
   });
 });

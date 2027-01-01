@@ -109,6 +109,7 @@ export function BambuImportModal({
             handleLogin={handleLogin}
             handleFile={handleFile}
             close={close}
+            onRemove={connection?.expired && isOwner ? () => void handleDisconnect() : undefined}
           />
         )}
 

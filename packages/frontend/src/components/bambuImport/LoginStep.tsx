@@ -21,15 +21,25 @@ interface LoginStepProps {
   handleLogin: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   handleFile: (file: File | undefined) => Promise<void>;
   close: () => void;
+  // Nur bei abgelaufener Verbindung und nur fuer den Besitzer: den Hinweis samt Verbindung entfernen
+  onRemove?: (() => void) | undefined;
 }
 
 export function LoginStep(props: LoginStepProps): React.JSX.Element {
   const { account, setAccount, password, setPassword, region, setRegion, remember, setRemember } = props;
-  const { isOwner, busy, fileInput, handleLogin, handleFile, close } = props;
+  const { isOwner, busy, fileInput, handleLogin, handleFile, close, onRemove } = props;
   const { t, i18n } = useTranslation();
   const regionLabel = (value: BambuRegion): string => t(`bambu.region.${value}`);
   return (
     <form onSubmit={(event) => void handleLogin(event)} className="flex flex-col gap-3">
+      {onRemove && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-danger)]">
+          <span>{t("bambu.expiredShort")}</span>
+          <button type="button" disabled={busy} onClick={onRemove} className="text-xs font-medium underline disabled:opacity-60">
+            {t("bambu.removeConnection")}
+          </button>
+        </p>
+      )}
       <p className="text-sm text-[var(--color-text-secondary)]">{t("bambu.intro")}</p>
       <label className={labelClass}>
         {t("bambu.account")}

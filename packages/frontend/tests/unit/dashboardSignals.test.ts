@@ -23,6 +23,7 @@ function connection(overrides: Partial<BambuConnectionInfo> = {}): BambuConnecti
     lastSyncError: null,
     autoSyncMinutes: 360,
     pendingSpools: 0,
+    expired: false,
     ...overrides
   };
 }
@@ -90,6 +91,10 @@ describe("backupSignal - Sicherungen im Blick", () => {
 describe("bambuSignal - Bambu-Cloud-Verbindung im Blick", () => {
   it("meldet nichts ohne Verbindung (nichts eingerichtet = nichts zu warnen)", () => {
     assert.equal(bambuSignal(connection({ connected: false, lastSyncError: "x" }), NOW), null);
+  });
+
+  it("meldet eine von Bambu abgelehnte Anmeldung, obwohl nicht mehr verbunden", () => {
+    assert.deepEqual(bambuSignal(connection({ connected: false, expired: true }), NOW), { kind: "tokenExpired" });
   });
 
   it("meldet nichts bei gesunder Verbindung", () => {

@@ -37,7 +37,8 @@ export async function saveConnection(input: {
     lastAttemptAt: null,
     lastSyncAuto: false,
     lastSyncError: null,
-    pendingSpoolCount: 0
+    pendingSpoolCount: 0,
+    rejectedAt: null
   };
   await prisma.bambuConnection.upsert({
     where: { inventoryId: input.inventoryId },
@@ -49,7 +50,7 @@ export async function saveConnection(input: {
 // Das gemerkte Token eines Lagers, oder null (keine Verbindung / nicht entschluesselbar, z.B. nach einem Umzug mit anderem SESSION_SECRET).
 export async function getStoredToken(inventoryId: string): Promise<{ region: BambuRegion; token: string } | null> {
   const row = await prisma.bambuConnection.findUnique({ where: { inventoryId } });
-  if (!row) {
+  if (!row || row.rejectedAt) {
     return null;
   }
   const region = bambuRegionSchema.safeParse(row.region);
@@ -68,12 +69,29 @@ export async function getStoredToken(inventoryId: string): Promise<{ region: Bam
 export async function getConnectionInfo(inventoryId: string): Promise<BambuConnectionInfo> {
   const { bambuAutoSyncMinutes } = await getSettings();
   const usable = await getStoredToken(inventoryId);
-  const row = usable ? await prisma.bambuConnection.findUnique({ where: { inventoryId } }) : null;
+  const row = await prisma.bambuConnection.findUnique({ where: { inventoryId } });
+  // Nicht verbunden: nichts eingerichtet, Token nicht lesbar - oder von Bambu abgelehnt, dann bleibt sichtbar, wer wann verbunden war
+  const rejected = row?.rejectedAt ? row : null;
   if (!usable || !row) {
-    return { connected: false, region: null, connectedByName: null, connectedAt: null, tokenExpiresAt: null, lastSyncAt: null, lastSyncSummary: null, lastAttemptAt: null, lastSyncAuto: false, lastSyncError: null, autoSyncMinutes: bambuAutoSyncMinutes, pendingSpools: 0 };
+    return {
+      connected: false,
+      expired: rejected !== null,
+      region: null,
+      connectedByName: rejected?.connectedByName ?? null,
+      connectedAt: rejected?.connectedAt.toISOString() ?? null,
+      tokenExpiresAt: null,
+      lastSyncAt: rejected?.lastSyncAt?.toISOString() ?? null,
+      lastSyncSummary: null,
+      lastAttemptAt: null,
+      lastSyncAuto: false,
+      lastSyncError: null,
+      autoSyncMinutes: bambuAutoSyncMinutes,
+      pendingSpools: 0
+    };
   }
   return {
     connected: true,
+    expired: false,
     region: usable.region,
     connectedByName: row.connectedByName,
     connectedAt: row.connectedAt.toISOString(),
@@ -86,6 +104,19 @@ export async function getConnectionInfo(inventoryId: string): Promise<BambuConne
     autoSyncMinutes: bambuAutoSyncMinutes,
     pendingSpools: row.pendingSpoolCount
   };
+}
+
+// Bambu lehnt die Anmeldung ab: Das Token wird sofort geloescht und nicht weiter benutzt. Die Zeile bleibt, damit die Oberflaeche
+// sagen kann, dass man sich neu anmelden muss (neues Anmelden oder Trennen raeumt sie auf).
+export async function markRejected(inventoryId: string): Promise<void> {
+  await prisma.bambuConnection.updateMany({
+    where: { inventoryId },
+    data: { rejectedAt: new Date(), tokenEncrypted: "", tokenExpiresAt: null, lastSyncError: null, pendingSpoolCount: 0 }
+  });
+}
+
+export async function isRejected(inventoryId: string): Promise<boolean> {
+  return (await prisma.bambuConnection.count({ where: { inventoryId, rejectedAt: { not: null } } })) > 0;
 }
 
 export async function deleteConnection(inventoryId: string): Promise<boolean> {

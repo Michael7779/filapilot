@@ -1,7 +1,7 @@
 import type { Printer } from "@prisma/client";
 import type { BambuRegion, PrinterLiveStatus } from "@filapilot/shared";
 import { BambuCloudError, getBambuCloudClient } from "./bambuCloudClient.js";
-import { getStoredToken } from "./bambuConnectionService.js";
+import { getStoredToken, isRejected } from "./bambuConnectionService.js";
 import { broadcastPrinterStatus } from "../socket.js";
 import { prisma } from "../prisma.js";
 import { logger } from "../logger.js";
@@ -145,7 +145,7 @@ function connectCloud(printer: Printer): ActiveConnection {
         return;
       }
       if (!stored) {
-        reportIssue(printer, "cloud_no_account");
+        reportIssue(printer, (await isRejected(printer.inventoryId)) ? "cloud_rejected" : "cloud_no_account");
         return;
       }
       const userId = await cloudUserId(printer.inventoryId, stored);

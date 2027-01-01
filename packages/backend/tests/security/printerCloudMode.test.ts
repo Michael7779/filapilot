@@ -5,7 +5,7 @@ import { createApp } from "../../src/app.js";
 import { revealAccessCode } from "../../src/lib/printerSecret.js";
 import { prisma } from "../../src/prisma.js";
 import { BambuCloudError, setBambuCloudClientForTests, type BambuCloudClient } from "../../src/services/bambuCloudClient.js";
-import { saveConnection } from "../../src/services/bambuConnectionService.js";
+import { markRejected, saveConnection } from "../../src/services/bambuConnectionService.js";
 import { disconnectAllPrinters, whenPrinterConnectStarted } from "../../src/services/printerRuntime.js";
 import {
   createInventoryWithMembers,
@@ -136,6 +136,16 @@ describe("Drucker ueber die Bambu Cloud - Negativ-Tests", () => {
     assert.equal(status.status, 200);
     assert.equal(status.body.data.connected, false);
     assert.equal(status.body.data.issue, "cloud_no_account");
+  });
+
+  it("zeigt 'cloud_rejected' statt 'keine Verbindung', wenn die Anmeldung schon als abgelaufen vermerkt ist", async () => {
+    await saveConnection({ inventoryId: lagerId, region: "global", token: SECRET_TOKEN, connectedByName: "cloudowner" });
+    await markRejected(lagerId);
+    const created = await request(app).post("/api/printers").set("Cookie", owner.cookie).send(cloudPrinter());
+    await whenPrinterConnectStarted(created.body.data.id);
+    const status = await request(app).get(`/api/printers/${created.body.data.id}/status`).set("Cookie", owner.cookie);
+    assert.equal(status.body.data.issue, "cloud_rejected");
+    await prisma.bambuConnection.deleteMany({ where: { inventoryId: lagerId } });
   });
 
   it("zeigt 'cloud_rejected', wenn die Cloud das gemerkte Token ablehnt - und gibt das Token nie preis", async () => {

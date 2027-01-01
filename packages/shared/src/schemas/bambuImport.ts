@@ -63,6 +63,8 @@ export type BambuSpool = z.infer<typeof bambuSpoolSchema>;
 
 export interface BambuConnectionInfo {
   connected: boolean;
+  // Bambu hat die gemerkte Anmeldung abgelehnt: nicht mehr verbunden, bis sich jemand neu anmeldet
+  expired: boolean;
   region: BambuRegion | null;
   connectedByName: string | null;
   connectedAt: string | null;

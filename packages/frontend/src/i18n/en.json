@@ -853,7 +853,9 @@
       "failed": "Last attempt failed ({{date}}): {{reason}}",
       "pending": "{{count}} new spool(s) from the Bambu Cloud are waiting for you to choose the matching spool in stock.",
       "assignNow": "Assign now",
-      "manage": "Manage connection"
+      "manage": "Manage connection",
+      "expired": "The Bambu Cloud sign-in has expired. Nothing is synced until you sign in again.",
+      "expiredOther": "The Bambu Cloud sign-in has expired. The owner of the inventory has to sign in again."
     },
     "questions": {
       "useOpened": "My spool \"{{label}}\" (already counts as opened, {{remaining}} g)",
@@ -915,6 +917,8 @@
     "syncing": "Syncing …",
     "pick": "Choose spools …",
     "reconnect": "Sign in again",
+    "expiredShort": "The saved sign-in has expired.",
+    "removeConnection": "Remove connection",
     "disconnect": "Disconnect",
     "disconnectConfirm": "Really disconnect the remembered Bambu connection for this inventory?",
     "syncHint": "The sync takes the remaining weight of all spools from the cloud, creates new spools and archives spools removed in the cloud. For spools from the cloud, the cloud wins.",

@@ -8,6 +8,11 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.87.4] - 2027-01-01
+
+### Geändert
+- Wenn die Anmeldung bei der Bambu-Cloud abgelaufen ist, verschwindet die Verbindung nicht mehr still. Auf der Spulen-Seite und im Dashboard steht, dass du dich neu anmelden musst.
+
 ## [0.87.3] - 2027-01-01
 
 ### Sicherheit

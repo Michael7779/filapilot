@@ -214,14 +214,56 @@ describe("Bambu-Verbindung pro Lager und Abgleich - Negativ-Tests und Ablauf", (
     assert.equal(await prisma.spool.count({ where: { archivedAt: { not: null } } }), 0);
   });
 
-  it("loescht die Verbindung, wenn Bambu das Token ablehnt (abgelaufen), und verlangt ohne Verbindung eine Anmeldung", async () => {
-    assert.equal((await call("post", base(lagerA) + "/sync", editor)).status, 400);
+  const info = async (user = viewer) => (await call("get", base(lagerA) + "/connection", user)).body.data;
+
+  async function expire(): Promise<void> {
     await connect();
     expireTokens = true;
     const expired = await call("post", base(lagerA) + "/sync", editor);
     assert.equal(expired.status, 400);
     assert.match(expired.body.error.message, /abgelaufen/);
-    assert.equal(await prisma.bambuConnection.count(), 0);
+    expireTokens = false;
+    lastToken = "";
+  }
+
+  it("verlangt ohne Verbindung eine Anmeldung", async () => {
+    assert.equal((await call("post", base(lagerA) + "/sync", editor)).status, 400);
+    assert.equal((await info()).expired, false);
+  });
+
+  it("loescht ein abgelehntes Token, behaelt aber den Hinweis 'abgelaufen'", async () => {
+    await expire();
+    const row = await prisma.bambuConnection.findFirstOrThrow();
+    assert.equal(row.tokenEncrypted, "");
+    assert.ok(row.rejectedAt);
+    const status = await info();
+    assert.deepEqual([status.connected, status.expired, status.connectedByName, status.pendingSpools], [false, true, row.connectedByName, 0]);
+    assert.ok(!JSON.stringify(status).includes("TOKEN-"));
+  });
+
+  it("benutzt eine abgelaufene Verbindung nicht mehr: Abgleich und Auswahl-Import 400, Bambu wird nicht gefragt", async () => {
+    await expire();
+    for (const url of ["/sync", "/from-connection"]) {
+      assert.equal((await call("post", base(lagerA) + url, editor)).status, 400, url);
+    }
+    assert.equal(lastToken, "");
+  });
+
+  it("laesst nur den Besitzer eine abgelaufene Verbindung entfernen oder neu anmelden", async () => {
+    await expire();
+    assert.equal((await call("delete", base(lagerA) + "/connection", editor)).status, 403);
+    assert.equal((await call("delete", base(lagerA) + "/connection", outsider)).status, 404);
+    assert.equal((await login(editor, lagerA, "fremd@example.test", true)).status, 403);
+    assert.equal((await info()).expired, true);
+    assert.equal((await call("delete", base(lagerA) + "/connection", owner)).body.data.removed, true);
+    assert.equal((await info()).expired, false);
+  });
+
+  it("ist nach neuem Anmelden wieder verbunden", async () => {
+    await expire();
+    await connect();
+    const status = await info();
+    assert.deepEqual([status.connected, status.expired], [true, false]);
   });
 
   it("behandelt ein nicht entschluesselbares Token (anderes SESSION_SECRET) als nicht verbunden", async () => {
