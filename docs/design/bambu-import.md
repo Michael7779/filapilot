@@ -31,7 +31,7 @@ Entwurf sieht deshalb einen **Datei-Weg** als Ausweichmöglichkeit vor.
 
 ## 3. Ablauf (Oberfläche)
 
-Spulen-Seite eines Lagers (Rolle Bearbeiter oder Besitzer) → **Aus Bambu-Cloud importieren**:
+Spulen-Seite eines Lagers (Rolle Bearbeiter oder Besitzer) → **Aus Bambu-Cloud importieren** (mit gemerkter Verbindung: **Verbindung verwalten**):
 1. **Anmelden:** E-Mail, Passwort, Region (Global/China). Hinweis: inoffiziell, Passwort wird nicht gespeichert.
    Alternativ: **JSON-Datei** mit der Filamentliste verwenden (Ausweichweg).
 2. **Code:** Verlangt Bambu einen E-Mail-Code, gibt man ihn ein. TFA per Authenticator-App wird mit klarer Meldung als nicht

@@ -8,6 +8,15 @@ Schreibregel: Die Punkte unter "Hinzugefuegt", "Geändert", "Behoben" und "Siche
 Technisches für Admins (Datenbank, Skripte, Einstellungen des Servers) steht unter "Hinweis zum Update" und
 erscheint nicht in der App.
 
+## [0.87.2] - 2027-01-01
+
+### Geändert
+- Ist die Bambu-Cloud verbunden, ist der Knopf „Aus Bambu-Cloud importieren“ weg. Neu anmelden, trennen und Spulen auswählen findest du unter „Verbindung verwalten“ in der Zeile mit der letzten Aktualisierung.
+- „Aus Spoolman importieren“ ist jetzt ein kleiner Link neben „Exportieren“.
+
+### Behoben
+- Wenn Bambu die gemerkte Anmeldung nicht mehr annimmt, stand dort „Bambu hat unerwartet geantwortet“. FilaPilot sagt jetzt, dass du dich neu anmelden musst.
+
 ## [0.87.1] - 2026-12-30
 
 ### Geändert

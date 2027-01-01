@@ -16,7 +16,6 @@ interface SpoolPageHeaderProps {
   manufacturers: Manufacturer[];
   handleSync: () => Promise<void>;
   setImportOpen: (open: boolean) => void;
-  setSpoolmanImportOpen: (open: boolean) => void;
   setBulkOpen: (open: boolean) => void;
   load: (silent?: boolean) => Promise<void>;
   openCreate: () => void;
@@ -35,7 +34,6 @@ export function SpoolPageHeader({
   manufacturers,
   handleSync,
   setImportOpen,
-  setSpoolmanImportOpen,
   setBulkOpen,
   load,
   openCreate,
@@ -63,15 +61,11 @@ export function SpoolPageHeader({
         </button>
         {canEdit && (
           <>
-            {own && (
-              <>
-                <button type="button" onClick={() => setImportOpen(true)} className={BUTTON}>
-                  {t("bambu.open")}
-                </button>
-                <button type="button" onClick={() => setSpoolmanImportOpen(true)} className={BUTTON}>
-                  {t("spoolman.open")}
-                </button>
-              </>
+            {/* Mit bestehender Verbindung fuehrt "Verbindung verwalten" in der Statuszeile zum selben Dialog */}
+            {own && !connection?.connected && (
+              <button type="button" onClick={() => setImportOpen(true)} className={BUTTON}>
+                {t("bambu.open")}
+              </button>
             )}
             <button type="button" onClick={() => setBulkOpen(true)} className={BUTTON}>
               {t("spools.bulk.open")}

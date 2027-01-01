@@ -852,7 +852,8 @@
       "autoOff": "automatic update off",
       "failed": "Last attempt failed ({{date}}): {{reason}}",
       "pending": "{{count}} new spool(s) from the Bambu Cloud are waiting for you to choose the matching spool in stock.",
-      "assignNow": "Assign now"
+      "assignNow": "Assign now",
+      "manage": "Manage connection"
     },
     "questions": {
       "useOpened": "My spool \"{{label}}\" (already counts as opened, {{remaining}} g)",
@@ -1388,7 +1389,7 @@
     "connectionFailed": "The connection could not be changed.",
     "accessCodeUnchanged": "leave empty to keep",
     "issueCloudNoAccount": "The inventory \"{{name}}\" has no saved Bambu connection. Please sign in under Spools → Import from Bambu Cloud and remember the connection.",
-    "issueCloudRejected": "Bambu rejected the saved sign-in of the inventory \"{{name}}\" (expired?). Please sign in again under Spools → Import from Bambu Cloud.",
+    "issueCloudRejected": "Bambu rejected the saved sign-in of the inventory \"{{name}}\" (expired?). Please sign in again under Spools → “Manage connection” or “Import from Bambu Cloud”.",
     "move": "Move to another inventory",
     "moveTitle": "Move “{{name}}”",
     "moveHint": "The printer moves to the other inventory together with its job history. The assignment of spools to AMS slots is cleared because it refers to spools of the old inventory. Sharing with other inventories ends.",

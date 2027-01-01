@@ -8,9 +8,11 @@ interface BambuSyncStatusProps {
   onAssignPending?: () => void;
   canAssign?: boolean;
   busy?: boolean;
+  // Oeffnet den Bambu-Dialog (neu anmelden, trennen, Spulen auswaehlen); fehlt, wenn das Konto ihn nicht oeffnen darf
+  onManage?: (() => void) | undefined;
 }
 
-export function BambuSyncStatus({ info, onAssignPending, canAssign = false, busy = false }: BambuSyncStatusProps): React.JSX.Element | null {
+export function BambuSyncStatus({ info, onAssignPending, canAssign = false, busy = false, onManage }: BambuSyncStatusProps): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   if (!info.connected) {
     return null;
@@ -24,6 +26,14 @@ export function BambuSyncStatus({ info, onAssignPending, canAssign = false, busy
           ? t("bambu.status.last", { date: format(info.lastSyncAt), how: info.lastSyncAuto ? t("bambu.status.auto") : t("bambu.status.manual") })
           : t("bambu.status.never")}
         {info.autoSyncMinutes > 0 ? ` · ${t("bambu.status.interval", { hours })}` : ` · ${t("bambu.status.autoOff")}`}
+        {onManage && (
+          <>
+            {" · "}
+            <button type="button" onClick={onManage} className="font-semibold" style={{ color: "var(--accent)" }}>
+              {t("bambu.status.manage")}
+            </button>
+          </>
+        )}
       </span>
       {info.lastSyncError && (
         <span className="text-[var(--color-danger)]">

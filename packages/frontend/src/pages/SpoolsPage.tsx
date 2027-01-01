@@ -35,6 +35,7 @@ import { type PhotoChange } from "../lib/spoolPhoto.js";
 import { useSpoolPageData } from "../hooks/useSpoolPageData.js";
 import { useSpoolSync } from "../hooks/useSpoolSync.js";
 import { useSpoolActions } from "../hooks/useSpoolActions.js";
+import { useImportDialogs } from "../hooks/useImportDialogs.js";
 import { SpoolPageHeader } from "../components/spools/SpoolPageHeader.js";
 import { SpoolViewToolbar } from "../components/spools/SpoolViewToolbar.js";
 import { SpoolPageDialogs } from "../components/spools/SpoolPageDialogs.js";
@@ -76,12 +77,11 @@ export function SpoolsPage(): React.JSX.Element {
   const [historySpool, setHistorySpool] = useState<SpoolWithRelations | null>(null);
   const [dryingSpool, setDryingSpool] = useState<SpoolWithRelations | null>(null);
   const [weighSpool, setWeighSpool] = useState<SpoolWithRelations | null>(null);
-  const [spoolmanImportOpen, setSpoolmanImportOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { selectedId, isAll, canEdit, isOwner, inventory } = useCurrentInventory();
   const inventories = useInventoryStore((state) => state.inventories);
+  const { importOpen, setImportOpen, spoolmanImportOpen, setSpoolmanImportOpen, openImport, openSpoolmanImport } = useImportDialogs(canEdit);
   const editableInventories = inventories.filter((inventory) => inventory.role === "OWNER" || inventory.role === "EDITOR");
   const data = useSpoolPageData(selectedId, showArchived);
   const { spools, materials, manufacturers, customFieldDefinitions, loading, loadError, connection, load } = data;
@@ -213,7 +213,6 @@ export function SpoolsPage(): React.JSX.Element {
         manufacturers={manufacturers}
         handleSync={handleSync}
         setImportOpen={setImportOpen}
-        setSpoolmanImportOpen={setSpoolmanImportOpen}
         setBulkOpen={setBulkOpen}
         load={load}
         openCreate={openCreate}
@@ -221,7 +220,15 @@ export function SpoolsPage(): React.JSX.Element {
       />
       {isAll &&<p className="text-sm text-[var(--color-text-secondary)]">{t("spools.allHint")}</p>}
       {syncNotice && <p className="text-sm text-[var(--color-text-secondary)]">{syncNotice}</p>}
-      {connection && <BambuSyncStatus info={connection} onAssignPending={() => void handleSync()} canAssign={canEdit} busy={syncing} />}
+      {connection && (
+        <BambuSyncStatus
+          info={connection}
+          onAssignPending={() => void handleSync()}
+          canAssign={canEdit}
+          busy={syncing}
+          onManage={openImport}
+        />
+      )}
       <SpoolViewToolbar
         showArchived={showArchived}
         setShowArchived={setShowArchived}
@@ -232,6 +239,7 @@ export function SpoolsPage(): React.JSX.Element {
         setView={setView}
         density={density}
         setDensity={setDensity}
+        onSpoolmanImport={openSpoolmanImport}
       />
       {exportError && <p className="text-sm text-[var(--color-danger)]">{exportError}</p>}
       {actionNotice && <p className="text-sm text-[var(--color-text-secondary)]">{actionNotice}</p>}

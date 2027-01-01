@@ -83,6 +83,28 @@ describe("Bambu-Cloud-Client (mit gefaelschten Antworten der Cloud)", () => {
     assert.equal((await failure(() => httpBambuCloudClient.getUserId("global", "tok"))).kind, "unauthorized");
   });
 
+  it("erkennt eine Ablehnung (401) auch ohne lesbare Antwort - echter Fall: gemeldet als 'unerwartet geantwortet'", async () => {
+    const calls = [
+      () => httpBambuCloudClient.listFilaments("global", "tok"),
+      () => httpBambuCloudClient.getUserId("global", "tok"),
+      () => httpBambuCloudClient.listTasks("global", "tok")
+    ];
+    for (const call of calls) {
+      for (const body of ["", "Unauthorized"]) {
+        fakeFetch([{ status: 401, body, type: "text/plain" }]);
+        const err = await failure(call);
+        assert.equal(err.kind, "unauthorized");
+        assert.equal(err.detail?.status, 401);
+        mock.restoreAll();
+      }
+    }
+  });
+
+  it("haelt ein 401 beim Anmelden nicht fuer eine abgelaufene Verbindung - dort sind die Zugangsdaten falsch", async () => {
+    fakeFetch([{ status: 401, body: '{"error":"falsch"}' }]);
+    assert.equal((await failure(() => httpBambuCloudClient.login("global", "a@b.de", "pw"))).kind, "credentials");
+  });
+
   it("liest die letzten Druckauftraege - feste Adresse, hoechstens wenige, bei Fehlern ohne Inhalte", async () => {
     const urls = fakeFetch([{ body: '{"total":1,"hits":[{"weight":5}]}' }, { body: '{"message":"GEHEIM"}' }]);
     assert.deepEqual(await httpBambuCloudClient.listTasks("global", "tok"), [{ weight: 5 }]);

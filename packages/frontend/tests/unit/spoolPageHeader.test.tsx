@@ -4,13 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { BambuConnectionInfo } from "@filapilot/shared";
 import "../../src/i18n/index.js";
 import { SpoolPageHeader } from "../../src/components/spools/SpoolPageHeader.js";
+import { SpoolViewToolbar } from "../../src/components/spools/SpoolViewToolbar.js";
 
-const connection = { connected: true } as BambuConnectionInfo;
-const render = (canEdit: boolean): string =>
+const render = (canEdit: boolean, connected = true): string =>
   renderToStaticMarkup(
     <SpoolPageHeader
       canEdit={canEdit}
-      connection={connection}
+      connection={{ connected } as BambuConnectionInfo}
       syncing={false}
       selectedId="a"
       isAll={false}
@@ -18,7 +18,6 @@ const render = (canEdit: boolean): string =>
       manufacturers={[]}
       handleSync={async () => undefined}
       setImportOpen={() => undefined}
-      setSpoolmanImportOpen={() => undefined}
       setBulkOpen={() => undefined}
       load={async () => undefined}
       openCreate={() => undefined}
@@ -38,5 +37,37 @@ describe("Spulen-Seite: Knoepfe im Kopf", () => {
     assert.ok(labels.includes("Inventurliste drucken"));
     assert.ok(!labels.includes("Neue Spule"));
     assert.ok(!labels.includes("Aus Bambu-Cloud importieren"));
+  });
+
+  it("bietet den Import aus der Bambu-Cloud nur an, solange keine Verbindung besteht", () => {
+    assert.ok(buttonLabels(render(true, false)).includes("Aus Bambu-Cloud importieren"));
+    assert.ok(!buttonLabels(render(true, true)).includes("Aus Bambu-Cloud importieren"));
+  });
+
+  it("hat keinen Spoolman-Knopf mehr, der steht als Link bei den Exporten", () => {
+    assert.ok(!buttonLabels(render(true, false)).includes("Aus Spoolman importieren"));
+  });
+});
+
+describe("Spulen-Seite: Spoolman-Link bei den Exporten", () => {
+  const toolbar = (onSpoolmanImport?: () => void): string =>
+    renderToStaticMarkup(
+      <SpoolViewToolbar
+        showArchived={false}
+        setShowArchived={() => undefined}
+        selectedId="a"
+        exporting={false}
+        handleExport={async () => undefined}
+        view="standard"
+        setView={() => undefined}
+        density="normal"
+        setDensity={() => undefined}
+        onSpoolmanImport={onSpoolmanImport}
+      />
+    );
+
+  it("zeigt ihn nur, wenn importiert werden darf", () => {
+    assert.ok(buttonLabels(toolbar(() => undefined)).includes("Aus Spoolman importieren"));
+    assert.ok(!buttonLabels(toolbar()).includes("Aus Spoolman importieren"));
   });
 });

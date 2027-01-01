@@ -196,3 +196,10 @@ Design: `docs/design/bambu-import.md`. Umgesetzt in Version 0.14.0.
   AMS-Faechern (leeres Fach ohne Material: keine Farbe). Der Abgleich berichtigt fruehere Importe nur, wenn Farbwert und Name noch genau dem
   damaligen Ergebnis entsprechen. Tests: `tests/unit/bambuMapping.test.ts`, `tests/unit/bambuConnector.test.ts`,
   `tests/integration/bambuSyncService.test.ts`.
+- **R29**: Ab 0.87.2 (Befund 2027-01-01: "Bambu hat unerwartet geantwortet ... HTTP 401"): Lehnt die Cloud eine Anfrage mit gemerktem Token mit 401 ab,
+  gilt die Anmeldung auch bei leerer oder nicht lesbarer Antwort als abgelaufen (Verbindung wird verworfen, wie bisher). Ein 401 beim Anmelden
+  selbst bleibt "Zugangsdaten pruefen". Test: `tests/unit/bambuCloudClient.test.ts`
+- **R30**: Ab 0.87.2: Besteht eine gemerkte Verbindung, entfaellt auf der Spulen-Seite der Knopf "Aus Bambu-Cloud importieren"; denselben Dialog
+  (neu anmelden, trennen, Spulen auswaehlen) oeffnet "Verbindung verwalten" in der Statuszeile. "Aus Spoolman importieren" steht als Link bei den
+  Exporten. Beides nur fuer Konten, die importieren duerfen (Bearbeiter/Besitzer, eigenes Lager); die Routen sind unveraendert.
+  Tests: `packages/frontend/tests/unit/spoolPageHeader.test.tsx`, `packages/frontend/tests/unit/bambuSyncQuestionsModal.test.tsx`

@@ -7,6 +7,15 @@ German file) are not translated and do not appear in the app.
 Rule: every version with user-visible items in CHANGELOG.md needs a matching entry here with the same number of items (checked by
 `packages/backend/tests/unit/changelog.test.ts`). Headings: Added, Changed, Fixed, Security.
 
+## [0.87.2] - 2027-01-01
+
+### Changed
+- When Bambu Cloud is connected, the “Import from Bambu Cloud” button is gone. Sign in again, disconnect and pick spools via “Manage connection” in the line showing the last update.
+- “Import from Spoolman” is now a small link next to “Export”.
+
+### Fixed
+- When Bambu no longer accepted the saved sign-in, the app said “Bambu responded unexpectedly”. It now tells you to sign in again.
+
 ## [0.87.1] - 2026-12-30
 
 ### Changed

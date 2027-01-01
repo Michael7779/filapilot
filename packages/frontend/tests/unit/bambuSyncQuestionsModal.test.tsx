@@ -135,4 +135,9 @@ describe("Hinweis auf wartende Cloud-Spulen auf der Spulen-Seite", () => {
     assert.match(readOnly, /warten darauf, dass du/);
     assert.doesNotMatch(readOnly, /Jetzt zuordnen/);
   });
+
+  it("fuehrt ueber 'Verbindung verwalten' zum Bambu-Dialog - nur fuer Konten, die ihn oeffnen duerfen", () => {
+    assert.match(renderToStaticMarkup(<BambuSyncStatus info={info(0)} onManage={() => undefined} />), /<button[^>]*>Verbindung verwalten<\/button>/);
+    assert.doesNotMatch(renderToStaticMarkup(<BambuSyncStatus info={info(0)} />), /Verbindung verwalten/);
+  });
 });

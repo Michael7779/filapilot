@@ -389,7 +389,7 @@ Ein **Lager** ist ein eigener Filament-Bestand mit eigenen Spulen, Druckern, Das
 
 ### Filamentliste aus Bambu Studio übernehmen
 
-Auf der Spulen-Seite eines Lagers (als Bearbeiter oder Besitzer) startet **Aus Bambu-Cloud importieren** einen kleinen Assistenten:
+Auf der Spulen-Seite eines Lagers (als Bearbeiter oder Besitzer) startet **Aus Bambu-Cloud importieren** einen kleinen Assistenten (besteht schon eine gemerkte Verbindung, öffnet ihn **Verbindung verwalten** unter den Knöpfen):
 Mit deinem Bambu-Konto anmelden (bei Bedarf den Code aus der E-Mail eingeben), die Vorschau ansehen, Spulen auswählen und importieren.
 Der Import ist einmalig, das Passwort wird nie gespeichert. Ein Besitzer kann beim Anmelden "Verbindung für dieses Lager merken" wählen: Dann wird nur der
 Zugang verschlüsselt gemerkt (jedes Lager hat seine eigene Verbindung), und auf der Spulen-Seite gibt es den Knopf "Aus Cloud aktualisieren", der das Lager

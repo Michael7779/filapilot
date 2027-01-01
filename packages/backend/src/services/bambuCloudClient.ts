@@ -87,6 +87,11 @@ async function request(method: "GET" | "POST", url: string, options: RequestOpti
   if (response.status === 403 || contentType.includes("text/html")) {
     throw new BambuCloudError("blocked", { step: options.step, status: response.status });
   }
+  // 401 auf eine Anfrage mit Token: die gemerkte Anmeldung gilt nicht mehr - auch wenn die Antwort leer oder kein JSON ist.
+  // Beim Anmelden selbst (ohne Token) sind dagegen die Zugangsdaten gemeint.
+  if (response.status === 401 && options.token) {
+    throw new BambuCloudError("unauthorized", { step: options.step, status: response.status });
+  }
   let parsed: unknown = {};
   try {
     parsed = text.trim() === "" && options.lenient ? {} : JSON.parse(text);
@@ -158,9 +163,6 @@ export const httpBambuCloudClient: BambuCloudClient = {
         `${BASE_URL[region]}/v1/design-user-service/my/filament/v2?offset=${offset}&limit=${PAGE_SIZE}`,
         { step: "Spulenliste", token }
       );
-      if (status === 401) {
-        throw new BambuCloudError("unauthorized", { step: "Spulenliste", status });
-      }
       if (status >= 400 || !Array.isArray(json.hits)) {
         throw invalid("Spulenliste", status, json);
       }
@@ -193,9 +195,6 @@ export const httpBambuCloudClient: BambuCloudClient = {
       step: "Nutzer-ID",
       token
     });
-    if (status === 401) {
-      throw new BambuCloudError("unauthorized", { step: "Nutzer-ID", status });
-    }
     const uid = typeof json.uid === "number" ? String(json.uid) : json.uid;
     // Nur Ziffern: der Wert wird Teil des MQTT-Benutzernamens.
     if (status >= 400 || typeof uid !== "string" || !/^\d{1,20}$/.test(uid)) {

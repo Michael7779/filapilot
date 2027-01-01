@@ -16,6 +16,8 @@ interface SpoolViewToolbarProps {
   setView: Preferences["setView"];
   density: Density["density"];
   setDensity: Density["setDensity"];
+  // Fehlt, wenn in diesem Lager nicht importiert werden darf
+  onSpoolmanImport?: (() => void) | undefined;
 }
 
 export function SpoolViewToolbar({
@@ -27,7 +29,8 @@ export function SpoolViewToolbar({
   view,
   setView,
   density,
-  setDensity
+  setDensity,
+  onSpoolmanImport
 }: SpoolViewToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
   return (
@@ -55,6 +58,11 @@ export function SpoolViewToolbar({
               </span>
             ))}
           </span>
+        )}
+        {onSpoolmanImport && (
+          <button type="button" onClick={onSpoolmanImport} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
+            {t("spoolman.open")}
+          </button>
         )}
         {view === "list" && <SpoolDensitySwitch density={density} onChange={setDensity} />}
         <SpoolViewSwitch view={view} onChange={setView} />

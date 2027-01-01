@@ -852,7 +852,8 @@
       "autoOff": "automatische Aktualisierung aus",
       "failed": "Letzter Versuch fehlgeschlagen ({{date}}): {{reason}}",
       "pending": "{{count}} neue Spule(n) aus der Bambu-Cloud warten darauf, dass du die passende Spule im Bestand wählst.",
-      "assignNow": "Jetzt zuordnen"
+      "assignNow": "Jetzt zuordnen",
+      "manage": "Verbindung verwalten"
     },
     "questions": {
       "useOpened": "Meine Spule „{{label}}“ (gilt schon als geöffnet, {{remaining}} g)",
@@ -1388,7 +1389,7 @@
     "connectionFailed": "Die Verbindung konnte nicht geändert werden.",
     "accessCodeUnchanged": "leer lassen = unverändert",
     "issueCloudNoAccount": "Das Lager „{{name}}“ hat keine gemerkte Bambu-Verbindung. Bitte unter Spulen → Aus Bambu-Cloud importieren anmelden und die Verbindung merken.",
-    "issueCloudRejected": "Bambu hat die gemerkte Anmeldung des Lagers „{{name}}“ abgelehnt (abgelaufen?). Bitte unter Spulen → Aus Bambu-Cloud importieren neu anmelden.",
+    "issueCloudRejected": "Bambu hat die gemerkte Anmeldung des Lagers „{{name}}“ abgelehnt (abgelaufen?). Bitte unter Spulen → „Verbindung verwalten“ bzw. „Aus Bambu-Cloud importieren“ neu anmelden.",
     "move": "In anderes Lager verschieben",
     "moveTitle": "„{{name}}“ verschieben",
     "moveHint": "Der Drucker wechselt samt Auftragsverlauf in das andere Lager. Die Zuordnung der Spulen zu den AMS-Fächern wird geleert, weil sie zu Spulen des alten Lagers gehört. Ein Teilen mit anderen Lagern endet dabei.",
